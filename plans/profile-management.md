@@ -1,0 +1,63 @@
+# Plan: profile management (Glowing Bars)
+
+Status: planned, not started. The export and import of #93 is built on this branch; the rest below comes next.
+
+## Today
+
+- Each character has exactly one profile, named after it ("Me - Forever (Human Priest)"), kept in the account's data.
+  The character's own data names it (`profileName`).
+- **Copy from** copies another profile's settings into the character's own; the two then live apart.
+- **Reset** puts the character's profile back to the defaults; **Delete** removes the profile of a deleted character.
+- **Export / Import** (#93, this branch): a profile as a `GB1:` string; imported into the character's profile or kept
+  as a profile of its own.
+- A character's own settings (what it learned, the welcome, the table's view, its added spells) are never in a profile.
+
+What is missing: a character cannot **switch** to another profile, so several characters cannot **share** one; a
+profile cannot be made, named or renamed by the player.
+
+## Goal: the familiar Profiles page (as AceDB's)
+
+1. **Active profile:** a dropdown of every profile; the one picked becomes this character's, after a reload. Several
+   characters on one profile share it: a change on one shows on all.
+2. **New profile:** a name typed in, starting from the defaults or as a copy of the active one; it becomes active.
+3. **Rename** the active profile.
+4. **Copy from** and **Reset**, as today.
+5. **Delete** any profile that no character uses.
+6. **The default for new characters:** a profile marked so; a new character uses it instead of one of its own. None
+   marked: as today.
+7. **Share** (#93): export and import, with two additions taken from WeakAuras:
+   - a **summary before an import**: the source profile's name, how many settings differ from yours, how many added
+     spells it brings; nothing changes until Import is clicked;
+   - a **larger, multi-line box** to paste into, so a whole string can be seen.
+
+## Design
+
+- **Who uses which profile:** each character's own data names its profile, and no other character can read that. The
+  account's data mirrors it (`characters[GUID].profileName`, written at every login), so the window can tell which
+  profiles are in use (Delete), and who shares the active one ("Used by: …").
+- **Rename** cannot rewrite another character's own data. The account keeps a map of old names to new
+  (`renamedProfiles`), followed at that character's next login, then the character's own data is updated.
+- **Delete** refuses a profile some character uses (by the mirror). Should one still point at a deleted profile (a
+  mirror never written), it gets one of its own at login, as today.
+- **Switching** changes the character's `profileName` and reloads: the addon reads its settings as it loads, as for
+  Copy from today. The settings of the character's own stay with it.
+- **Older builds:** the copy of the profile in the character's own data at logout stays as it is, so going back to an
+  older build keeps working.
+- **Where:** the profile operations in `ProfiledSettingsService` (`@wowkit/ui`); the window's rows in
+  `addons/glowing-bars/src/options/` (the Profiles window grows a little: Profile, Share, Characters).
+
+## Steps
+
+1. The mirror of who uses which profile, written at login; tests.
+2. Switching the active profile, and sharing it; tests (two characters on one profile, a change seen by both).
+3. New profile (from the defaults or a copy), Rename (with the map of old names), Delete of an unused one; tests.
+4. The default profile for new characters; tests.
+5. The import summary and the multi-line box; tests.
+6. A fuzz test: random sequences of switch, new, rename, copy, reset, delete and import, across several characters
+   and reloads; every character always lands on a profile that exists, and no setting of a character's own moves.
+7. Texts, tooltips (short), README, release notes.
+
+## Open questions
+
+- Should a switch also be offered per spec (as LibDualSpec does)? Not in the first round.
+- The default profile for new characters: on by default for the first profile made, or only when chosen?
