@@ -147,6 +147,39 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         return true;
     }
 
+    /** This character's profile's settings, as a copy, without any of a character's own: what an export carries. */
+    readProfileValues(): Record<string, unknown> {
+        const values: Record<string, unknown> = {};
+        for (const [key, value] of pairs(this.profile)) if (!this.isOwnKey(key as string)) values[key as string] = copyValue(value);
+        return values;
+    }
+
+    /** Settings from elsewhere (an import) replace this profile's, put right first, from the next load of the interface on. */
+    replaceProfile(values: Record<string, unknown>): void {
+        const clean = this.repairProfileValues(values);
+        for (const [key] of pairs(this.profile)) this.profile[key as string] = undefined;
+        for (const [key, value] of pairs(clean)) this.profile[key as string] = value;
+    }
+
+    /**
+     * A new profile of settings from elsewhere, put right first, for any character to copy; false when the name is taken.
+     * `extras` are kept beside them as they are (what the addon wants to hand the character that copies it).
+     */
+    saveProfile(name: string, values: Record<string, unknown>, extras: Record<string, unknown> = {}): boolean {
+        const profiles = (this.account.profiles ??= {});
+        if (profiles[name] !== undefined) return false;
+        const stored = this.repairProfileValues(values);
+        for (const [key, value] of pairs(extras)) stored[key as string] = copyValue(value);
+        profiles[name] = stored;
+        return true;
+    }
+
+    /** A copy of the profile of this name, as it is kept; undefined for none. */
+    readStoredProfile(name: string): Record<string, unknown> | undefined {
+        const stored = this.account.profiles?.[name];
+        return stored !== undefined ? (copyValue(stored) as Record<string, unknown>) : undefined;
+    }
+
     /** This character's profile back to the defaults, from the next load of the interface on. */
     resetProfile(): void {
         for (const [key] of pairs(this.profile)) this.profile[key as string] = undefined;
@@ -203,6 +236,23 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
     private findTable(key: keyof T): Record<string, unknown> {
         if (this.accountCharacterKeys.has(key as string)) return this.accountCharacter;
         return this.characterKeys.has(key as string) ? this.character : this.profile;
+    }
+
+    /**
+     * A profile's settings out of data from elsewhere: only the keys a profile has, each of its default's type, the rest
+     * the defaults; then put right as saved settings are (the repair runs on them as one set).
+     */
+    private repairProfileValues(values: Record<string, unknown>): Record<string, unknown> {
+        const all = this.createDefaults() as Record<string, unknown>;
+        for (const [key, byDefault] of pairs(this.createDefaults() as Record<string, unknown>)) {
+            const value = values[key as string];
+            if (!this.isOwnKey(key as string) && value !== undefined && type(value) === type(byDefault))
+                all[key as string] = copyValue(value);
+        }
+        this.repair?.(all as T);
+        const clean: Record<string, unknown> = {};
+        for (const [key, value] of pairs(all)) if (!this.isOwnKey(key as string)) clean[key as string] = value;
+        return clean;
     }
 
     /** Is the key a character's own, wherever it is kept? Who the character is (in the account's data) is no setting. */

@@ -115,3 +115,5 @@ import "./proc-rules-role-fuzz.spec";
 import "./proc-rules-stacks-brute.spec";
 import "./missing-debuff-brute.spec";
 import "./glow-on-brute.spec";
+import "./profile-share.spec";
+import "./profile-share-fuzz.spec";

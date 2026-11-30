@@ -9,6 +9,8 @@ import type { TextKey } from "../locale/texts.constants";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import { BASIC_WINDOW_WIDTH, WINDOW_HEIGHT } from "./style-table.constants";
 import { COMMAND } from "./table-command";
+import { ProfileShareRows } from "./profile-share-rows";
+import { ProfileShare } from "../settings/profile-share";
 
 const BUTTON_WIDTH = 80;
 /** Where the controls of a row start, as the settings window's do. */
@@ -18,6 +20,8 @@ const VARIABLE_PREFIX = "GlowingBars";
 
 export class ProfilesWindowService {
     private window: OptionsWindow | undefined;
+    /** The profile as a string to share, and one taken back in (the Share rows, and a copy of an imported profile). */
+    private readonly share: ProfileShare;
     private tab: OptionsTab | undefined;
     /** Was the profile copied or reset since the interface loaded, so a reload is wanted? */
     private isReloadWaiting = false;
@@ -26,7 +30,9 @@ export class ProfilesWindowService {
         private readonly settings: AddonSettingsService,
         private readonly locale: AddonLocale,
         private readonly messages: MessagesService,
-    ) {}
+    ) {
+        this.share = new ProfileShare(settings);
+    }
 
     /** Opens the window (built the first time); not in a fight. */
     open(): void {
@@ -66,6 +72,10 @@ export class ProfilesWindowService {
         this.addResetRow(tab, window);
         this.addDeleteRow(tab, window);
         this.addReloadRow(tab);
+        new ProfileShareRows(this.share, this.locale, this.messages).addRows(tab, {
+            controlLeft: CONTROL_LEFT,
+            confirmThenAskReload: (question, name, yesText, act) => this.confirmThenAskReload(window, question, name, yesText, act),
+        });
         this.tab = tab;
         return window;
     }
@@ -91,9 +101,12 @@ export class ProfilesWindowService {
         const button = this.createButton(row, CONTROL_LEFT, findChoiceWidth(tab));
         button.SetText("...");
         const pick = (value?: unknown) =>
-            this.confirmThenAskReload(window, "Q_COPY_PROFILE", value as string, "BTN_COPY", () =>
-                this.settings.copyProfile(value as string),
-            );
+            this.confirmThenAskReload(window, "Q_COPY_PROFILE", value as string, "BTN_COPY", () => {
+                if (!this.settings.copyProfile(value as string)) return false;
+                // A profile an import made carries the spells added in its string
+                this.share.takeImportedSpells(value as string);
+                return true;
+            });
         connectChoiceMenu(button, () =>
             this.settings
                 .listProfileNames()
