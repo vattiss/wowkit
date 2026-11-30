@@ -111,4 +111,7 @@ import "./character-spells.spec";
 import "./secret-auras-fuzz.spec";
 import "./tick-garbage.spec";
 import "./update-rate.spec";
+import "./proc-rules-role-fuzz.spec";
+import "./proc-rules-stacks-brute.spec";
+import "./missing-debuff-brute.spec";
 import "./glow-on-brute.spec";
