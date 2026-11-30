@@ -6,7 +6,7 @@
 import type { MessagesService, SoundKey } from "@wowkit/ui";
 import type { StyleService } from "../settings/style.service";
 import { WINDOW_ICONS_SETTINGS } from "../settings/settings.constants";
-import type { AddonSettingsService, ReminderType, Style } from "../settings/settings.interface";
+import type { AddonSettingsService, Style } from "../settings/settings.interface";
 import {
     type ActionBarsService,
     type BarFadeService,
@@ -28,9 +28,6 @@ import type { Reminders } from "./tick.interface";
 import type { CoveredWeaponButton } from "../reminders/reminders.interface";
 import { findGlowTargets, type GlowTargets } from "../glows/glow-place";
 import { pushAll, TYPES } from "./glow-types";
-
-/** The reminders that are a quiet hint, not a spell to cast now: they glow beside another reminder of the same spell. */
-const QUIET_HINTS: ReminderType[] = ["oldRank", "lowReagent", "lowStock"];
 
 /** The spells that glow in one color, glow % and animation: one glow shows them. */
 interface GlowGroup {
@@ -62,8 +59,6 @@ const SETTINGS_OF_THE_LOOK: string[] = [
 export class ShowRemindersService {
     /** The glows made so far, by the look they give (color, glow % and animation); one that is not needed any more is cleared, not dropped. */
     private readonly glows = new LuaMap<string, ButtonGlow>();
-    /** The spells put in a group at this look: one glow each (see listGroups). */
-    private readonly grouped = new LuaSet<number>();
     /** The spells of each type in the previous tick, to tell what is new. */
     private previous: number[][] = TYPES.map(() => []);
     /** The spells of each type in this tick. */
@@ -302,20 +297,12 @@ export class ShowRemindersService {
         return handSlot !== undefined && this.weaponHandSlot !== undefined && handSlot !== this.weaponHandSlot;
     }
 
-    /**
-     * The spells to glow, in groups of the same look. A spell two types remind of (Righteous Fury missing, and lit by a
-     * proc rule) glows once, in the look of the first type of the list: two glows on one button would cover each other.
-     * The quiet hints (an old rank, few reagents or items) are something else, and glow beside it.
-     */
+    /** The spells to glow, in groups of the same look. */
     private listGroups(): GlowGroup[] {
         const groups: GlowGroup[] = [];
-        for (const id of this.grouped) this.grouped.delete(id);
         for (let index = 0; index < TYPES.length; index++) {
             const reminderType = TYPES[index]!;
-            const isBySpell = !QUIET_HINTS.includes(reminderType.category);
             for (const id of this.current[index]!) {
-                if (isBySpell && this.grouped.has(id)) continue;
-                if (isBySpell) this.grouped.add(id);
                 const style = this.styles.getShownStyle(reminderType.category, id);
                 // A look on the icons and the same look only on the buttons are two glows, as are its places (its Glow on)
                 const targets = findGlowTargets(style.glowOn, reminderType.isOnIcons);

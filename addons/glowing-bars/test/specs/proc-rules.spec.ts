@@ -193,8 +193,8 @@ describe("Arcane Missiles by the proc rules", () => {
 describe("the paladin's built-in Righteous Fury rules", () => {
     const RIGHTEOUS_FURY: SpellDefinition = { id: 25780, name: "Righteous Fury", rank: 1, icon: 135962, isHelpful: true };
 
-    /** A paladin with Righteous Fury on button 1, the rules on, in this group role, with these saved settings too. */
-    function createTank(role: string | undefined, setUp?: (world: World) => void, saved: Record<string, unknown> = {}): World {
+    /** A paladin with Righteous Fury on button 1, the rules on, in this group role. */
+    function createTank(role: string | undefined, setUp?: (world: World) => void): World {
         const world = createWorld(
             (state) => {
                 playAs(state, PALADIN);
@@ -202,7 +202,7 @@ describe("the paladin's built-in Righteous Fury rules", () => {
                 state.bars[1] = RIGHTEOUS_FURY.id;
                 state.groupRole = role;
             },
-            { shouldUseProcRules: true, ...saved },
+            { shouldUseProcRules: true },
         );
         setUp?.(world);
         world.advance(1);
@@ -215,12 +215,6 @@ describe("the paladin's built-in Righteous Fury rules", () => {
 
     it("lights Righteous Fury for a tank without it", () => {
         expect(createTank("TANK").glowsOn(1)).toBe(1);
-    });
-
-    it("glows once with the Buffs tab's Righteous Fury on too: two glows on one button would cover each other", () => {
-        expect(createTank("TANK", undefined, { enabledBuffs: { RighteousFury: true } }).glowsOn(1)).toBe(1);
-        // Not a tank, the missing buff alone lights it
-        expect(createTank("HEALER", undefined, { enabledBuffs: { RighteousFury: true } }).glowsOn(1)).toBe(1);
     });
 
     it("keeps it dark while its buff is up, and for a healer, a damage dealer or a player with no role", () => {
