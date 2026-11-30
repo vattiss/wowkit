@@ -1,3 +1,4 @@
+<!-- Open this against `development`, not `main` (main only holds the releases). See CONTRIBUTING.md. -->
 <!-- The title follows Conventional Commits: feat(glowing-bars): the summary, in lower case, with no full stop. -->
 
 ## What and why

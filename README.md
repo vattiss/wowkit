@@ -31,6 +31,8 @@ Blizzard's own action bars are supported, and Bartender4's, Dominos's and Ellesm
 
 ## Development
 
+To send a change, see [CONTRIBUTING.md](CONTRIBUTING.md): pull requests go to the `development` branch.
+
 Requires Node.js 24+ (the build scripts are TypeScript run by Node directly), [pnpm](https://pnpm.io) (`npm install -g pnpm`) and, for tests, LuaJIT or another Lua 5.1.
 
 ```sh
