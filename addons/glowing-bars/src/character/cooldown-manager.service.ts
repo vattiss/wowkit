@@ -34,6 +34,7 @@ export class CooldownManagerService implements OnLogin, OnLogout {
     private wasRunByOther = false;
     /** More buffs to track, from elsewhere (the buffs of the player's proc rules). */
     private listExtraBuffs: (this: void) => number[] = () => [];
+    private isGlowOnIconsAlone: (this: void, spellId: number) => boolean = () => false;
 
     constructor(
         private readonly viewer: CooldownViewerService,
@@ -49,6 +50,11 @@ export class CooldownManagerService implements OnLogin, OnLogout {
         private readonly glow: GlowService,
         private readonly buttons: ButtonRegistryService,
     ) {}
+
+    /** Does the spell's look put its glow on the icons alone (its Glow on)? Then any window on the screen will do. */
+    useIconsAlone(isGlowOnIconsAlone: (this: void, spellId: number) => boolean): void {
+        this.isGlowOnIconsAlone = isGlowOnIconsAlone;
+    }
 
     /** More buffs for the manager to track, asked for each time it is set up. */
     useExtraBuffs(listExtraBuffs: (this: void) => number[]): void {
@@ -115,11 +121,18 @@ export class CooldownManagerService implements OnLogin, OnLogout {
         this.hiddenWindows = undefined;
     }
 
-    /** A spell only in the Cooldown Manager can be reminded of too: the icon is where the player looks. */
+    /**
+     * A spell only in the Cooldown Manager can be reminded of too: the icon is where the player looks. In a window that
+     * glows; or in any on the screen, for a spell whose look glows on the icons alone.
+     */
     private hasGlowIcon(spellId: number): boolean {
+        const name = this.spells.getSpellName(spellId);
+        if (name === undefined) return false;
         const windows = this.listGlowWindows();
-        const name = windows.length > 0 ? this.spells.getSpellName(spellId) : undefined;
-        return name !== undefined && this.viewer.hasDrawnIcon(name, windows);
+        if (windows.length > 0 && this.viewer.hasDrawnIcon(name, windows)) return true;
+        if (!this.isGlowOnIconsAlone(spellId)) return false;
+        const shown = this.listShownWindows();
+        return shown.length > 0 && this.viewer.hasDrawnIcon(name, shown);
     }
 
     private listGlowIcons(spellId: number, isOnAllIcons: boolean): ActionButton[] {

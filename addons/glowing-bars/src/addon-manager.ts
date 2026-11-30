@@ -25,4 +25,6 @@ export function makeCooldownManager(addon: Addon, game: Game, texts: Texts, buff
     );
     // The buffs the player's proc rules ask for: in a fight only the manager's icons tell them
     manager.useExtraBuffs(() => reminders.procRules.listRuleBuffs());
+    // A spell whose look glows on the icons alone needs no button: its icon in any window will do
+    manager.useIconsAlone((spellId) => texts.styles.isGlowOnIconsAlone(spellId));
 }

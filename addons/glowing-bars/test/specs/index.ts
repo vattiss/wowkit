@@ -111,3 +111,4 @@ import "./character-spells.spec";
 import "./secret-auras-fuzz.spec";
 import "./tick-garbage.spec";
 import "./update-rate.spec";
+import "./glow-on-brute.spec";

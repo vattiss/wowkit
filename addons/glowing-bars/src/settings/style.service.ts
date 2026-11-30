@@ -8,6 +8,10 @@ import { ProcGroupRows } from "./proc-group-rows";
 import { type Rgb, type SpellsService, isSameName } from "@wowkit/wow";
 import { SPELL_STYLE_DEFAULTS, STYLE_DEFAULTS } from "./settings.constants";
 import type { AddonSettingsService, MessageTextChoice, ReminderType, Style, StyleOverride } from "./settings.interface";
+import { TYPES } from "../tick/glow-types";
+
+/** The types whose glow can go on the Cooldown Manager's icons. */
+const ICON_TYPES = TYPES.filter((glowType) => glowType.isOnIcons).map((glowType) => glowType.category);
 
 /** The parts of a look. */
 const PARTS: (keyof Style)[] = [
@@ -44,6 +48,8 @@ export class StyleService {
     private kept = new LuaMap<ReminderType, LuaMap<number, Style>>();
     /** The group of the proc rule that lit a spell (see useProcGroups), and the looks of the groups' rows, kept as the others. */
     private findLitGroup: (this: void, spellId: number) => string | undefined = () => undefined;
+    /** Does a look of the spell put its glow on the icons alone (see isGlowOnIconsAlone)? Kept as the looks are. */
+    private iconsAlone = new LuaMap<number, boolean>();
     /** The rows of the groups of the proc rules, by IDs made up for them. */
     readonly groupRows = new ProcGroupRows();
 
@@ -76,6 +82,20 @@ export class StyleService {
     @OnEvent("setting.changed", "spells.refreshed", "spells.invalidated", "spellbook.indexed")
     clearKeptLooks(): void {
         this.kept = new LuaMap();
+        this.iconsAlone = new LuaMap();
+    }
+
+    /**
+     * Does the look of the spell, of a type that can glow on the icons, put its glow on them alone (its Glow on)? Such a
+     * spell needs no button: its icon in any window on the screen is where it glows.
+     */
+    isGlowOnIconsAlone(spellId: number): boolean {
+        let isAlone = this.iconsAlone.get(spellId);
+        if (isAlone === undefined) {
+            isAlone = ICON_TYPES.some((reminderType) => this.getStyle(reminderType, spellId).glowOn === "icons");
+            this.iconsAlone.set(spellId, isAlone);
+        }
+        return isAlone;
     }
 
     /** The look a glow shows now: the one of its row, or for a proc lit by a rule of a group, the group's row's. */
