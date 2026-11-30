@@ -144,6 +144,15 @@ export class PlayerService {
         return nodes;
     }
 
+    /**
+     * The player's role in the group, as the group finder or the raid assigned it: "TANK", "HEALER" or "DAMAGER"; undefined
+     * with none assigned (solo, or a group that set none), or when the client does not say.
+     */
+    getGroupRole(): string | undefined {
+        const role = getReadable(attempt(UnitGroupRolesAssigned, "player"));
+        return role === "TANK" || role === "HEALER" || role === "DAMAGER" ? role : undefined;
+    }
+
     /** The game's own word for the race, the same in every language (Scourge is the Undead). */
     getRaceToken(): string | undefined {
         const [, raceFile] = UnitRace("player");

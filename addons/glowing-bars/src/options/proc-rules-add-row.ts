@@ -185,7 +185,7 @@ export class ProcRulesAddRow {
         this.messages.say(`${name}: ${this.locale.getText(CDM_TEXTS[status].tip)}`);
     }
 
-    /** The value the condition takes: the creature type picked, the buff, or the percent typed; false when it is wrong (the chat says why). */
+    /** The value the condition takes: the creature type or role picked, the buff, or the percent typed; false when it is wrong (the chat says why). */
     private readValue(typed: string): number | undefined | false {
         const kind = this.choice.kind;
         const number = tonumber(typed);
@@ -194,7 +194,7 @@ export class ProcRulesAddRow {
             this.messages.say(this.locale.getText("MSG_RULE_NO_PERCENT"));
             return false;
         }
-        if (kind !== "buff" && kind !== "buffStacks") return this.choice.creatureType;
+        if (kind !== "buff" && kind !== "buffStacks") return this.choice.creatureType ?? this.choice.role;
         if (number === undefined) this.messages.say(this.locale.getText("MSG_RULE_NO_BUFF"));
         else if (this.spells.getSpellInfo(number) === undefined)
             this.messages.say(string.format(this.locale.getText("MSG_UNKNOWN_SPELL"), number));

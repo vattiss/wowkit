@@ -13,7 +13,7 @@ import {
     buildNameKey,
 } from "@wowkit/wow";
 import type { AddonSettingsService } from "../settings/settings.interface";
-import { BUILT_IN_PROC_RULES } from "./proc-rules.constants";
+import { BUILT_IN_PROC_RULES, GROUP_ROLE_TOKENS } from "./proc-rules.constants";
 import {
     buildGroupSwitchKey,
     buildProcRuleKey,
@@ -58,7 +58,7 @@ export class ProcRulesService {
     ) {
         this.checks = {
             usable: (spellId) => this.isUsable(spellId),
-            buff: (_spellId, rule) => this.isBuffUp(rule.value ?? 0, rule.isOwn === true),
+            buff: (_spellId, rule) => this.isBuffUp(rule.value ?? 0, rule.isOwn === true || rule.isBuffRemembered === true),
             targetType: (spellId, rule) => this.isTargetOfType(spellId, rule),
             afterBlock: () => this.stanceProcs.isAfterAvoided("BLOCK"),
             afterDodge: () => this.stanceProcs.isAfterAvoided("DODGE"),
@@ -68,6 +68,7 @@ export class ProcRulesService {
             instant: (spellId) => this.spellDetails.isInstantNow(spellId),
             // Only a yes counts: the game gives no answer without a target, or for a spell it cannot range
             inRange: (spellId) => this.spellDetails.isInRange(spellId, "target") === true,
+            myRole: (_spellId, rule) => this.isMyRole(rule.value ?? 0),
         };
     }
 
@@ -239,6 +240,12 @@ export class ProcRulesService {
         if (isIconUp !== undefined) return isIconUp;
         if (isRemembered) return true;
         return this.player.isInCombat() ? undefined : false;
+    }
+
+    /** Is the player's assigned role in the group this one? With no role assigned (solo, or none set) it is no role. */
+    private isMyRole(role: number): boolean {
+        const token = GROUP_ROLE_TOKENS[role];
+        return token !== undefined && this.player.getGroupRole() === token;
     }
 
     /**

@@ -210,6 +210,8 @@ export interface ClientState {
     /** party1, party2... in this order. */
     party: FakePartyMember[];
     isInRaid: boolean;
+    /** The player's role in the group, as UnitGroupRolesAssigned answers it ("TANK", "HEALER", "DAMAGER"); none: "NONE". */
+    groupRole?: string;
     bags: { [itemId: number]: number | undefined };
     /** The reagent named in a spell's tooltip. */
     reagentTexts: { [spellId: number]: string | undefined };

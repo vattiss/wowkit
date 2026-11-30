@@ -122,6 +122,7 @@ export function installUnits(state: ClientState): void {
         UnitInParty: (unit) => findMember(unit as UnitToken) !== undefined,
         UnitInRaid: () => undefined,
         IsInGroup: () => state.party.length > 0,
+        UnitGroupRolesAssigned: (unit) => (unit === undefined || unit === "player" ? (state.groupRole ?? "NONE") : "NONE"),
         UnitHealth: (unit) => {
             const percent = readHealth(unit);
             return (percent !== undefined ? (percent / 100) * MAX_HEALTH : undefined) as number;

@@ -18,6 +18,8 @@ import type { AddonSettingsService } from "../settings/settings.interface";
  *   it fades, see the services of the low health)
  * - buffStacks: a buff (`value`) is on the player with at least `stacks` stacks; in a fight its icon in the Cooldown Manager
  *   tells, and the game alone compares the number (see StackRulesService)
+ * - myRole: the player's role in the group (`value`, see GROUP_ROLES: 1 Tank, 2 Healer, 3 Damage), as the group finder or
+ *   the raid assigned it; none assigned (solo, or a group that set none) holds for no role
  */
 export type ProcConditionKind =
     | "usable"
@@ -32,7 +34,8 @@ export type ProcConditionKind =
     | "inRange"
     | "targetHealth"
     | "myHealth"
-    | "buffStacks";
+    | "buffStacks"
+    | "myRole";
 
 /** Every kind, for the ones read back from the saved settings. */
 export const PROC_CONDITION_KINDS: ProcConditionKind[] = [
@@ -49,6 +52,7 @@ export const PROC_CONDITION_KINDS: ProcConditionKind[] = [
     "targetHealth",
     "myHealth",
     "buffStacks",
+    "myRole",
 ];
 
 export type ProcRuleResult = "glow" | "noGlow";
@@ -76,6 +80,11 @@ export interface BuiltInProcRule extends ProcRule {
      * only for a spell that hits nothing else (Exorcism).
      */
     isRangeFallback?: boolean;
+    /**
+     * A buff rule whose buff may also be told by the addon's memory of it (cast, or seen before a fight hid it), as a rule
+     * of the player's is: a long buff a fight must not seem to end (Righteous Fury).
+     */
+    isBuffRemembered?: boolean;
     /** A rule of the player's, as the engine lists it (its buff may also be told by the addon's memory of a cast). */
     isOwn?: boolean;
     /** The switch of its group's row, as the engine lists it (see buildGroupSwitchKey); none for a rule of no group. */
@@ -92,7 +101,7 @@ export const HIDDEN_KINDS: ProcConditionKind[] = ["targetHealth", "myHealth", "b
 export const HEALTH_KINDS: ProcConditionKind[] = ["targetHealth", "myHealth"];
 
 /** The kinds that take a value, and the ones that take none. */
-export const VALUE_KINDS: ProcConditionKind[] = ["buff", "targetType", "targetHealth", "myHealth", "buffStacks"];
+export const VALUE_KINDS: ProcConditionKind[] = ["buff", "targetType", "targetHealth", "myHealth", "buffStacks", "myRole"];
 
 /** The stacks a rule needs: at least 1. */
 export function findRuleStacks(rule: ProcRule): number {
