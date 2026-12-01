@@ -263,6 +263,7 @@ describe("the proc rules on the talent tree", () => {
                 state.bars[1] = HOLY_STRIKE.id;
                 state.bars[2] = RIGHTEOUS_FURY.id;
                 state.talentPoints = talentPoints;
+                state.talentTreeNames = ["Holy", "Protection", "Retribution"];
                 state.groupRole = role;
             },
             { shouldUseProcRules: true, ...saved },
@@ -292,6 +293,22 @@ describe("the proc rules on the talent tree", () => {
         world.state.auras.push(world.makeAura(RIGHTEOUS_FURY.name, RIGHTEOUS_FURY.id, 1800));
         world.advance(1);
         expect(world.glowsOn(2)).toBe(0);
+    });
+
+    it("names the trees as the client does, or by their place where it names none", () => {
+        const world = createWorld((state) => playAs(state, PALADIN), { shouldUseProcRules: true });
+        world.advance(1);
+        toggleTable();
+        showTab(world, "Proc rules");
+        const isShown = (frame: FakeFrame | undefined): boolean => frame === undefined || (frame.isShown && isShown(frame.parent));
+        const addRow = world.frames.find((frame) => isShown(frame) && frame.fontStrings.some((text) => text.text === "Add a rule"))!;
+        const [conditionButton] = world.frames.filter((frame) => frame.parent === addRow && frame.frameType === "Button");
+        expect(
+            world
+                .openMenu(conditionButton!)
+                .map((choice) => choice.label)
+                .slice(-3),
+        ).toEqual(["My talent tree: Tree 1", "My talent tree: Tree 2", "My talent tree: Tree 3"]);
     });
 
     it("offers the class's own trees in the add row, and its rule says the tree", () => {

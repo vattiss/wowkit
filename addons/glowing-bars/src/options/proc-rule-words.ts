@@ -1,6 +1,6 @@
 // The words of the proc rules in the table: what a rule's condition says ("Buff up: Holy Shield", "Target: Undead"), and the
 // conditions the add row offers, each creature type, role and talent tree a choice of its own.
-import type { SpellsService } from "@wowkit/wow";
+import { readTalentTreeName, type SpellsService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
 import { CREATURE_TYPES, GROUP_ROLES } from "../glows/proc-rules.constants";
@@ -25,25 +25,13 @@ const KIND_TEXTS: { [kind in ProcConditionKind]: TextKey } = {
     myTree: "COND_MY_TREE",
 };
 
-/** Each class's three talent trees, in the client's order (the game's own names, English as the addon). */
-const TREE_NAMES: { [classToken: string]: [string, string, string] | undefined } = {
-    WARRIOR: ["Arms", "Fury", "Protection"],
-    PALADIN: ["Holy", "Protection", "Retribution"],
-    HUNTER: ["Beast Mastery", "Marksmanship", "Survival"],
-    ROGUE: ["Assassination", "Combat", "Subtlety"],
-    PRIEST: ["Discipline", "Holy", "Shadow"],
-    SHAMAN: ["Elemental", "Enhancement", "Restoration"],
-    MAGE: ["Arcane", "Fire", "Frost"],
-    WARLOCK: ["Affliction", "Demonology", "Destruction"],
-    DRUID: ["Balance", "Feral Combat", "Restoration"],
-};
+/** What a tree is called when the client names none. */
 const TREE_TEXTS: TextKey[] = ["TREE_1", "TREE_2", "TREE_3"];
 
-/** The name of the player's class's tree by its place (1 to 3); "Tree 2" for a class not on the list. */
+/** The name of the player's talent tree by its place (1 to 3), as the client gives it in the player's language; else "Tree 2". */
 function findTreeName(tree: number | undefined, locale: AddonLocale): string {
     if (tree === undefined || tree < 1 || tree > 3) return "?";
-    const [, classToken] = UnitClass("player");
-    return TREE_NAMES[classToken ?? ""]?.[tree - 1] ?? locale.getText(TREE_TEXTS[tree - 1]!);
+    return readTalentTreeName(tree) ?? locale.getText(TREE_TEXTS[tree - 1]!);
 }
 
 /** The creature types a rule can ask for, in the order of the list, with their words. */

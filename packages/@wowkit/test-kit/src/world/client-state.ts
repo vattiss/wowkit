@@ -189,6 +189,8 @@ export interface ClientState {
     hasDaylight: boolean;
     /** The points spent in each of the three talent trees (a paladin's Holy, Protection, Retribution). */
     talentPoints: number[];
+    /** The names the client gives the class's three talent trees; none given: the client names no tree (no points spent). */
+    talentTreeNames?: string[];
     isResting: boolean;
     /** On a mount: the reminders keep quiet. */
     isMounted: boolean;
