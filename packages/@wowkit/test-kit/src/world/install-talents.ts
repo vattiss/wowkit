@@ -15,6 +15,19 @@ export function installTalents(state: ClientState): void {
     defineNamespace<typeof C_Traits>("C_Traits", {
         GetConfigInfo: () => ({ ID: CONFIG_ID, treeIDs: [TREE_ID] }) as TraitConfigInfo,
         GetTreeNodes: () => [1, 2, 3],
+        // The groups that name the three trees, left to right; none when the test names none
+        GetGroupDisplayInfoByTreeID: () =>
+            (state.talentTreeNames ?? []).map(
+                (displayName, index) =>
+                    ({
+                        groupID: index + 1,
+                        treeID: TREE_ID,
+                        skillLineID: 0,
+                        orderIndex: index,
+                        displayName,
+                        icon: 0,
+                    }) as TraitGroupDisplayInfo,
+            ),
         GetNodeInfo: (_configId, nodeId) =>
             ({ ID: nodeId, posX: TALENT_POSITIONS[nodeId - 1]!, currentRank: state.talentPoints[nodeId - 1] ?? 0 }) as TraitNodeInfo,
     });

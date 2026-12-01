@@ -176,13 +176,9 @@ export function installCurves(state: ClientState): void {
         },
     });
     installCooldownViewers(state);
-    // No talents spent (a low level character): the role stays as picked. A test that names the trees gets them, with their points
+    // No talents spent (a low level character): the role stays as picked
     defineNamespace<typeof C_SpecializationInfo>("C_SpecializationInfo", {
-        GetSpecializationInfo: (index) => {
-            const name = state.talentTreeNames?.[index - 1];
-            if (name === undefined) return $multi(0, undefined, undefined, undefined, undefined, undefined, 0, undefined, 0, false);
-            return $multi(index, name, "", 0, "DAMAGER", undefined, state.talentPoints[index - 1] ?? 0, undefined, 0, false);
-        },
+        GetSpecializationInfo: () => $multi(0, undefined, undefined, undefined, undefined, undefined, 0, undefined, 0, false),
     });
     // A hunter has a pet in stable slot 1 when the test gave one
     defineNamespace<typeof C_StableInfo>("C_StableInfo", {
