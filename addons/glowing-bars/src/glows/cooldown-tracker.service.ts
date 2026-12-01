@@ -27,7 +27,10 @@ const STILL_RUNNING = 1;
 export class CooldownTrackerService {
     /** Spell ID -> when the tracked cooldown ends. */
     private readonly endsAt = new LuaMap<number, number>();
-    /** Spell ID -> the cooldown's length as last read from the client, in this form (kept in the settings, see findKnownLength). */
+    /**
+     * Spell ID -> the cooldown's length as last read from the client, in this session: forgotten at a change of form. The
+     * settings keep each length too, for every form (see findKnownLength and startCooldown).
+     */
     private readonly knownLength = new LuaMap<number, number>();
     /** Until when the talent events are those of the loading: they forget no length. */
     private settlesAt = math.huge;
