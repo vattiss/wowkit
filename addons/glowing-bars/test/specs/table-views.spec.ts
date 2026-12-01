@@ -101,7 +101,7 @@ describe("the views of the table", () => {
         const advanced = readHeaderTips(createOpenTable({ isTableAdvanced: true }));
         // With the Before of the Buffs tab
         expect(basic.length).toBe(8);
-        expect(advanced.length).toBe(16);
+        expect(advanced.length).toBe(17);
         for (const tips of [basic, advanced]) {
             expect(tips.some((tip) => tip.includes("Reset: undoes your changes on this row."))).toBe(true);
             expect(tips.some((tip) => tip.includes("The sound that plays when the reminder starts."))).toBe(true);

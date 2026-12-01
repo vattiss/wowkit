@@ -60,6 +60,9 @@ export const HELP_TEXTS = {
     HELP_GLOW_ON_BARS: "your action bars only.",
     HELP_GLOW_ON_ICONS:
         "its Cooldown Manager icon only, in any window on the screen (Unsealed Wrath's stacks do by default). Nothing glows if the spell has no icon there, or Glowing Bars leaves the Cooldown Manager alone (Cooldown Manager tab).",
+    HELP_TALENT: "Which talent tree it glows in:",
+    HELP_TALENT_ANY: "whatever your talents (the default).",
+    HELP_TALENT_TREE: "only while that tree has the most of your talent points. With none spent, it does not glow.",
     HELP_BELOW:
         "Consumables: the reminder comes when you have fewer than this. Buffs, weapon buffs, seals and debuffs (Before): how long before it runs out to start glowing, such as 15s, 30m or 1h.",
     HELP_ENABLED: "Turns the row on or off; under Defaults, the whole type.",

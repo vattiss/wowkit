@@ -1,6 +1,7 @@
 // The words of the proc rules in the table: what a rule's condition says ("Buff up: Holy Shield", "Target: Undead"), and the
 // conditions the add row offers, each creature type, role and talent tree a choice of its own.
-import { readTalentTreeName, type SpellsService } from "@wowkit/wow";
+import type { SpellsService } from "@wowkit/wow";
+import { findTreeName } from "./talent-tree-names";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
 import { CREATURE_TYPES, GROUP_ROLES } from "../glows/proc-rules.constants";
@@ -24,15 +25,6 @@ const KIND_TEXTS: { [kind in ProcConditionKind]: TextKey } = {
     myRole: "COND_MY_ROLE",
     myTree: "COND_MY_TREE",
 };
-
-/** What a tree is called when the client names none. */
-const TREE_TEXTS: TextKey[] = ["TREE_1", "TREE_2", "TREE_3"];
-
-/** The name of the player's talent tree by its place (1 to 3), as the client gives it in the player's language; else "Tree 2". */
-function findTreeName(tree: number | undefined, locale: AddonLocale): string {
-    if (tree === undefined || tree < 1 || tree > 3) return "?";
-    return readTalentTreeName(tree) ?? locale.getText(TREE_TEXTS[tree - 1]!);
-}
 
 /** The creature types a rule can ask for, in the order of the list, with their words. */
 const CREATURE_TEXTS: [creatureType: number, text: TextKey][] = [

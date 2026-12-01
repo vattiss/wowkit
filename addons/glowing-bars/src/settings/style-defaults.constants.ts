@@ -26,7 +26,12 @@ export const SPELL_STYLE_DEFAULTS: { [key in ReminderType]?: { [spellId: number]
     },
     // Shield Block lasts 7 seconds: out of a fight it is no use
     // Battle Shout runs out in a fight and needs rage: asked for a little before it does
-    missingBuff: { [Warrior.ShieldBlock]: { when: "inCombat" }, [Warrior.BattleShout]: { before: 3 } },
+    // Righteous Fury is a tank's: switched on, it glows for Protection
+    missingBuff: {
+        [Warrior.ShieldBlock]: { when: "inCombat" },
+        [Warrior.BattleShout]: { before: 3 },
+        [Paladin.RighteousFury]: { talentTree: 2 },
+    },
     // Each element in its colour: the glow itself tells which one went
     totemGone: Object.fromEntries(TOTEM_ELEMENTS.map((element) => [element.rowId, { color: element.color }])),
 };
@@ -43,6 +48,7 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 0,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
         before: 0,
     },
     weaponBuff: {
@@ -55,6 +61,7 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 0,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
         before: 30,
     },
     // The paladin's gold
@@ -68,6 +75,7 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 0,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
         before: 1.5,
     },
     // #1AA6BF, a deep turquoise: a lighter cyan glows almost white
@@ -81,6 +89,7 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 0,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
     },
     // A shadowy purple, apart from the buffs and the procs: a debuff goes on the enemy, so it shows with one targeted
     missingDebuff: {
@@ -93,6 +102,7 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 0,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
         before: 0,
     },
     // A short note as a totem goes, wherever the player is; each element has a colour of its own (its row)
@@ -106,6 +116,7 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 3,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
     },
     readyCooldown: {
         color: [1, 1, 1],
@@ -117,6 +128,7 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 3,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
     },
     // The cooldowns of between fights (a herb, a fall, a run): white as the ready ones, and anywhere, once as each is ready
     utilityCooldown: {
@@ -129,6 +141,7 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 3,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
     },
     proc: {
         color: [1, 0.12, 0.08],
@@ -140,6 +153,7 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 0,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
     },
     oldRank: {
         color: [1, 0.85, 0.2],
@@ -151,6 +165,7 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 0,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
     },
     // Its message is the town's: it names the reagents to buy
     lowReagent: {
@@ -163,6 +178,7 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 0,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
     },
     // A quieter red than the procs'
     lowStock: {
@@ -175,5 +191,6 @@ export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {
         glowTime: 0,
         animation: "circling",
         glowOn: "both",
+        talentTree: 0,
     },
 };

@@ -19,7 +19,7 @@ import type { AddonLocale } from "../locale/locale.interface";
 import type { AddonSettingsService, Style } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
 import { findWords } from "../tick/message-words";
-import { createWhenState, readWhenState } from "../tick/when-state";
+import { createWhenState, isTalentTreeOn, readWhenState } from "../tick/when-state";
 import type { GlowCuesService } from "./glow-cues.service";
 import { buildGroupSwitchKey, findGlowOnlyGroup, type ProcRule } from "./proc-rules.interface";
 import { findGlowTargets } from "./glow-place";
@@ -85,7 +85,7 @@ export class HealthRulesService {
         const name = this.spells.getSpellLabel(rule.spellId) ?? string.format("%d", rule.spellId);
         if (this.settings.get("enabledSpells")[buildGroupSwitchKey(name, group)] === false) return false;
         const style = this.styles.getGroupStyle(rule.spellId, group);
-        if (!readWhenState(this.player, this.whenState)[style.when]) return false;
+        if (!readWhenState(this.player, this.whenState)[style.when] || !isTalentTreeOn(this.player, style.talentTree)) return false;
         const unit = rule.kind === "targetHealth" ? "target" : "player";
         const percent = (rule.value ?? 0) + CURVE_RAMP;
         const alpha = this.curves.getHealthAlpha(unit, percent, "below", style.glowPercent / 100);

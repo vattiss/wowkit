@@ -74,6 +74,8 @@ export interface Style {
     before?: number;
     /** Where it glows: the action bars, the Cooldown Manager's icons, or both (none: both, see glow-place). */
     glowOn?: GlowPlace;
+    /** The talent tree it glows in (its Talent column): 1 to 3 in the class's order, 0 (or none) any. */
+    talentTree?: number;
 }
 
 /** Where a glow goes: the action bars and the icons of the Cooldown Manager's windows that glow, the bars alone, or the icons alone. */

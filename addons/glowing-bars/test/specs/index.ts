@@ -116,3 +116,5 @@ import "./proc-rules-stacks-brute.spec";
 import "./missing-debuff-brute.spec";
 import "./glow-on-brute.spec";
 import "./cooldown-length.spec";
+import "./talent-column.spec";
+import "./talent-glows.spec";

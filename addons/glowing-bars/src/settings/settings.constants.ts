@@ -253,6 +253,9 @@ export const MESSAGE_SHOW_FOR_CHOICES = [5, 10, 20, 0];
 /** Where a glow can go (a look's Glow on). */
 export const GLOW_PLACES: GlowPlace[] = ["both", "bars", "icons"];
 
+/** The talent trees a look can glow in (its Talent column): 0 any, then the class's three. */
+export const TALENT_TREE_CHOICES = [0, 1, 2, 3];
+
 /** What a message can say. */
 export const MESSAGE_TEXT_CHOICES: MessageTextChoice[] = ["typeOnly", "typeAndName", "name", "custom"];
 
@@ -285,6 +288,7 @@ function repairStyle(style: StyleOverride | undefined, reminderType: ReminderTyp
     const before = tonumber(style.before);
     if (before !== undefined && before >= 0) repaired.before = before;
     repaired.glowOn = pickChoice(style.glowOn, GLOW_PLACES);
+    repaired.talentTree = pickChoice(style.talentTree, TALENT_TREE_CHOICES);
     return repaired;
 }
 

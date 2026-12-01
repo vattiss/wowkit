@@ -14,7 +14,7 @@ import type { StyleService } from "../settings/style.service";
 import type { FindRemindersService } from "./find-reminders.service";
 import type { ShowRemindersService } from "./show-reminders.service";
 import type { Reminders } from "./tick.interface";
-import { createNoStarts, createWhenState, readWhenStarts, readWhenState } from "./when-state";
+import { createNoStarts, createWhenState, isTalentTreeOn, readWhenStarts, readWhenState } from "./when-state";
 import { createEmptyReminders, filterReminders } from "./reminder-filter";
 import { GlowSchedule } from "./glow-schedule";
 
@@ -122,8 +122,11 @@ export class TickService implements OnFirstLogin, OnLogout, OnReady {
         }
     }
 
-    /** Does the When of the reminder's look hold now? */
-    private readonly isAllowedNow: IsShown = (reminderType, id) => this.whenState[this.styles.getShownStyle(reminderType, id).when];
+    /** Do the When and the talent tree of the reminder's look hold now? */
+    private readonly isAllowedNow: IsShown = (reminderType, id) => {
+        const style = this.styles.getShownStyle(reminderType, id);
+        return this.whenState[style.when] && isTalentTreeOn(this.player, style.talentTree);
+    };
 
     /** Does the reminder show now, by its glow time and repeat? */
     private readonly isDueNow: IsShown = (reminderType, id) => {

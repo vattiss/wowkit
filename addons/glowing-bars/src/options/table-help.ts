@@ -59,6 +59,7 @@ const HELP_COLUMNS: [column: keyof ReturnType<typeof findColumns>, title: TextKe
     ["glowTime", "COL_GLOW_TIME", "HELP_GLOW_TIME"],
     ["animation", "COL_ANIMATION", "HELP_ANIMATION"],
     ["glowOn", "COL_GLOW_ON", "HELP_GLOW_ON"],
+    ["talentTree", "COL_TALENT", "HELP_TALENT"],
     ["belowLimits", "COL_BELOW", "HELP_BELOW"],
     ["enabled", "COL_ENABLED", "HELP_ENABLED"],
     ["actions", "COL_ACTIONS", "HELP_ACTIONS"],
@@ -100,6 +101,12 @@ const TEXT_HELP: [choice: TextKey, help: TextKey][] = [
     ["TEXT_CHOICE_TYPE_AND_NAME", "HELP_TEXT_TYPE_AND_NAME"],
     ["TEXT_CHOICE_NAME", "HELP_TEXT_NAME"],
     ["TEXT_CHOICE_CUSTOM", "HELP_TEXT_CUSTOM"],
+];
+
+/** Any talent tree, or one: each with its help. */
+const TALENT_HELP: [label: TextKey, help: TextKey][] = [
+    ["TALENT_ANY", "HELP_TALENT_ANY"],
+    ["TALENT_TREE", "HELP_TALENT_TREE"],
 ];
 
 /** Each place a glow can go, with its help. */
@@ -205,6 +212,7 @@ export class TableHelp {
         if (help === "HELP_WHEN") return WHEN_HELP.map(([when, whenHelp]) => ({ label: getText(WHEN_TEXTS[when]), help: whenHelp }));
         if (help === "HELP_MESSAGE_LOOK") return TEXT_HELP.map(([choice, choiceHelp]) => ({ label: getText(choice), help: choiceHelp }));
         if (help === "HELP_GLOW_ON") return GLOW_ON_HELP.map(([label, labelHelp]) => ({ label: getText(label), help: labelHelp }));
+        if (help === "HELP_TALENT") return TALENT_HELP.map(([label, labelHelp]) => ({ label: getText(label), help: labelHelp }));
         if (help === "HELP_ANIMATION") return ANIMATION_HELP.map(([label, labelHelp]) => ({ label: getText(label), help: labelHelp }));
         if (help === "HELP_GLOW_TIME")
             return this.listTimes(GLOW_TIME_CHOICES, (seconds) => this.choices.findGlowTimeText(seconds), "HELP_GLOW");
