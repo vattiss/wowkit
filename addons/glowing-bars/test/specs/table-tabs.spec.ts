@@ -251,6 +251,8 @@ describe("the Help tab of the table", () => {
         expect(texts.find((text) => text.includes("creature type"))).toContain("Proc rules tab (beta)");
         expect(texts.includes("Proc rules (beta)")).toBe(true);
         expect(texts.find((text) => text.includes("Prio|r:"))).toContain("the lowest number is checked first");
+        expect(texts.find((text) => text.includes("My role|r:"))).toContain("the group finder or the raid gave you");
+        expect(texts.find((text) => text.includes("My talent tree|r:"))).toContain("the most of your talent points");
         toggleTable();
     });
 
