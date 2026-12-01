@@ -154,6 +154,21 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         return true;
     }
 
+    /**
+     * This character goes on that profile, shared with whoever else is on it, from the next load of the interface on; false
+     * for none, or the one it is on. Its own settings stay its own.
+     */
+    useProfile(name: string): boolean {
+        const target = this.account.profiles?.[name];
+        if (target === undefined || name === this.getProfileName()) return false;
+        (this.character as CharacterTable).profileName = name;
+        this.accountCharacter[PROFILE_KEY] = name;
+        // The copy for older builds is left at the reload's logout and wins at the next load: it must be of the new profile,
+        // not carry the old one's settings into it
+        this.profile = target;
+        return true;
+    }
+
     /** The settings of that profile replace this one's, from the next load of the interface on. */
     copyProfile(from: string): boolean {
         const source = this.account.profiles?.[from];

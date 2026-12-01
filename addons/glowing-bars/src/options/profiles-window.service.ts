@@ -67,7 +67,7 @@ export class ProfilesWindowService {
         window.addTopLeftButton(readText("BTN_SETTINGS"), () => SlashCmdList[COMMAND]?.("settings", undefined as never));
         const tab = window.addTab(readText("TAB_PROFILES"), false);
         tab.addHeader(readText("HDR_PROFILE"));
-        this.addCurrentRow(tab);
+        this.addActiveRow(tab, window);
         this.addUsedByRow(tab);
         this.addCopyRow(tab, window);
         this.addResetRow(tab, window);
@@ -81,18 +81,29 @@ export class ProfilesWindowService {
         return window;
     }
 
-    /** This character's profile, by name, where the other rows have their controls. */
-    private addCurrentRow(tab: OptionsTab): void {
-        const row = tab.createRow(this.locale.getText("OPT_CURRENT_PROFILE"), this.locale.getText("TIP_CURRENT_PROFILE"));
-        const name = row.CreateFontString(undefined, "OVERLAY", "GameFontHighlight");
-        name.SetPoint("LEFT", row, "LEFT", CONTROL_LEFT + 6, 0);
-        name.SetWidth(findChoiceWidth(tab) - 6);
-        name.SetJustifyH("LEFT");
-        name.SetWordWrap(false);
+    /** The profile this character is on, by name, and a dropdown of every profile to switch to (asked first, then reloaded). */
+    private addActiveRow(tab: OptionsTab, window: OptionsWindow): void {
+        const row = tab.createRow(this.locale.getText("OPT_ACTIVE_PROFILE"), this.locale.getText("TIP_ACTIVE_PROFILE"));
+        const button = this.createButton(row, CONTROL_LEFT, findChoiceWidth(tab));
+        const pick = (value?: unknown) =>
+            this.confirmThenAskReload(window, "Q_SWITCH_PROFILE", value as string, "BTN_SWITCH", () =>
+                this.settings.useProfile(value as string),
+            );
+        connectChoiceMenu(button, () =>
+            this.settings.listProfileNames().map((name) => ({
+                label: name,
+                isChosen: () => name === this.settings.getProfileName(),
+                choose: () => {
+                    if (name !== this.settings.getProfileName()) pick(name);
+                },
+            })),
+        );
         tab.addControl(row, {
-            apply: () => undefined,
-            refresh: () => name.SetText(this.settings.getProfileName()),
-            setEnabled: () => undefined,
+            variable: `${VARIABLE_PREFIX}_activeProfile`,
+            apply: pick,
+            refresh: () => button.SetText(this.settings.getProfileName()),
+            setEnabled: (isEnabled) => button.SetEnabled(isEnabled),
+            reset: () => undefined,
         });
     }
 

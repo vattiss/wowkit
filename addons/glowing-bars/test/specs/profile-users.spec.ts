@@ -1,6 +1,7 @@
-// Which character is on which profile (the profile management's first step): the account keeps it at every login, so the
+// Which character is on which profile (the profile management's first steps): the account keeps it at every login, so the
 // Profiles window can say who shares the active profile, and the question of a delete names whom it leaves without theirs.
-import { createWorld, describe, expect, it, playAs, PRIEST, type World } from "@wowkit/test-kit";
+// A character switches to another profile (asked first, then reloaded), and shares it: a change on one reaches the other.
+import { createWorld, describe, expect, it, playAs, PRIEST, reloadWorld, type World } from "@wowkit/test-kit";
 import { openProfilesWindow } from "./profiles.helpers";
 
 const ANNA = { guid: "Player-1-A", name: "Anna", profile: "Anna - Forever (Human Priest)" };
@@ -54,5 +55,63 @@ describe("which character is on which profile", () => {
         anna.setOption("deleteProfile", BOB.profile);
         const box = anna.frames.find((frame) => frame.name === "GlowingBarsProfilesQuestion");
         expect(box?.fontStrings.some((text) => text.text?.includes("Bob use it") === true)).toBe(true);
+    });
+});
+
+/** Answers the Profiles window's question with this button. */
+function answer(world: World, text: string): void {
+    const box = world.frames.find((frame) => frame.name === "GlowingBarsProfilesQuestion");
+    const button = world.frames.find((frame) => frame.parent === box && frame.text === text)!;
+    button.scripts.OnClick!(button);
+}
+
+type Profiles = Record<string, Record<string, unknown> | undefined>;
+const readProfiles = (world: World) => ((world.getAccountSaved() as { profiles?: Profiles }).profiles ?? {}) as Profiles;
+
+describe("switching the active profile", () => {
+    /** Anna on her profile, then Bob on his, then Bob switches to Anna's (said yes to). */
+    function switchBob(): World {
+        const anna = login(ANNA, { messageSize: 110 });
+        const bob = login(BOB, { messageSize: 120 }, anna.getAccountSaved());
+        openProfilesWindow(bob);
+        bob.setOption("activeProfile", ANNA.profile);
+        answer(bob, "Use");
+        return bob;
+    }
+
+    it("puts the character on it from the reload, its own profile kept, the other's settings untouched", () => {
+        const bob = switchBob();
+        expect(bob.chat.some((line) => line.includes("type /reload"))).toBe(true);
+        // Until the reload, the window already says Bob is on Anna's profile
+        expect(readRow(bob, "Used by")).toBe("Anna, Bob");
+        const reloaded = reloadWorld(bob);
+        reloaded.advance(1);
+        expect(reloaded.getSavedSettings()?.profileName).toBe(ANNA.profile);
+        expect(reloaded.getSavedSettings()?.messageSize).toBe(110);
+        // The copy left at the reload's logout did not carry Bob's settings into Anna's profile
+        expect(readProfiles(reloaded)[ANNA.profile]?.messageSize).toBe(110);
+        expect(readProfiles(reloaded)[BOB.profile]?.messageSize).toBe(120);
+        expect(readCharacters(reloaded)[BOB.guid]?.profileName).toBe(ANNA.profile);
+    });
+
+    it("shares it: a change on one character reaches the other", () => {
+        const bob = reloadWorld(switchBob());
+        bob.advance(1);
+        bob.setOption("messageSize", 150);
+        // Anna's own data names her profile, as the game keeps it
+        const anna = login(ANNA, { profileName: ANNA.profile }, bob.getAccountSaved());
+        expect(anna.getSavedSettings()?.messageSize).toBe(150);
+    });
+
+    it("changes nothing until asked: Cancel leaves the character where it is", () => {
+        const anna = login(ANNA, { messageSize: 110 });
+        const bob = login(BOB, { messageSize: 120 }, anna.getAccountSaved());
+        openProfilesWindow(bob);
+        bob.setOption("activeProfile", ANNA.profile);
+        answer(bob, "Cancel");
+        const reloaded = reloadWorld(bob);
+        reloaded.advance(1);
+        expect(reloaded.getSavedSettings()?.profileName).toBe(BOB.profile);
+        expect(reloaded.getSavedSettings()?.messageSize).toBe(120);
     });
 });
