@@ -53,7 +53,10 @@ export const PROFILE_TEXTS = {
     OPT_IMPORT_NEW: "Import as a new profile",
     TIP_IMPORT_NEW: "Keeps the pasted profile apart. Copy it into a character with Copy from.",
     BTN_IMPORT: "Import",
-    Q_IMPORT_PROFILE: "Replace this profile's settings with the pasted %s profile?",
+    Q_IMPORT_INTO_SUMMARY:
+        "Replace this profile's settings with the pasted %s profile?\n%d of its settings differ from yours; it adds %d spells.",
+    Q_IMPORT_NEW_SUMMARY: "Import the pasted %s profile as a new one?\n%d of its settings differ from yours; it brings %d spells.",
+    Q_USE_IMPORTED: "Use the %s profile on this character now?",
     MSG_EXPORT_FAILED: "The profile could not be exported.",
     MSG_EXPORTED: "Copy the profile string with Ctrl+C.",
     MSG_IMPORT_DAMAGED: "That is not a Glowing Bars profile string, or part of it is missing.",

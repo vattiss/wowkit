@@ -262,6 +262,11 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         return true;
     }
 
+    /** Settings from elsewhere as a profile would take them in (put right, see repairProfileValues), changing nothing. */
+    readRepairedValues(values: Record<string, unknown>): Record<string, unknown> {
+        return this.repairProfileValues(values);
+    }
+
     /** A copy of the profile of this name, as it is kept; undefined for none. */
     readStoredProfile(name: string): Record<string, unknown> | undefined {
         const stored = this.account.profiles?.[name];

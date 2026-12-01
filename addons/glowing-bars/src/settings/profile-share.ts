@@ -35,6 +35,16 @@ interface SharedData {
     addedSpells?: unknown;
 }
 
+/** Are two values the same, tables by what they hold? */
+function isSameData(a: unknown, b: unknown): boolean {
+    if (type(a) !== "table" || type(b) !== "table") return a === b;
+    const left = a as Record<string, unknown>;
+    const right = b as Record<string, unknown>;
+    for (const [key, value] of pairs(left)) if (!isSameData(value, right[key as string])) return false;
+    for (const [key] of pairs(right)) if (left[key as string] === undefined) return false;
+    return true;
+}
+
 export class ProfileShare {
     constructor(private readonly settings: AddonSettingsService) {}
 
@@ -77,6 +87,24 @@ export class ProfileShare {
         for (let number = 2; this.settings.readStoredProfile(name) !== undefined; number++) name = string.format("%s %d", base, number);
         this.settings.saveProfile(name, shared.settings, { [IMPORTED_SPELLS_KEY]: shared.addedSpells });
         return name;
+    }
+
+    /** What taking it in would change: how many of this profile's settings it sets otherwise, and how many spells it adds. */
+    countChanges(shared: SharedProfile): { settings: number; spells: number } {
+        const incoming = this.settings.readRepairedValues(shared.settings);
+        const mine = this.settings.readProfileValues();
+        let settings = 0;
+        for (const [key, value] of pairs(incoming)) if (!isSameData(value, mine[key as string])) settings++;
+        const added = this.settings.get("addedSpells");
+        const isMine = (spell: AddedSpell) => added.some((each) => each.id === spell.id && each.reminderType === spell.reminderType);
+        return { settings, spells: shared.addedSpells.filter((spell) => !isMine(spell)).length };
+    }
+
+    /** This character goes on a profile an import made (from the next load), and takes the spells it brought. */
+    useImported(name: string): boolean {
+        if (!this.settings.useProfile(name)) return false;
+        this.takeImportedSpells(name);
+        return true;
     }
 
     /** A profile was copied into this character's: the spells an import left with it join this character's added spells. */

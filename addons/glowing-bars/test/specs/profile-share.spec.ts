@@ -4,6 +4,7 @@
 // wrong in a string falls back to the default, and one that is not ours changes nothing.
 import { describe, expect, it, reloadWorld } from "@wowkit/test-kit";
 import {
+    answer,
     exportString,
     importAsNew,
     importIntoMine,
@@ -12,6 +13,7 @@ import {
     OWN_PROFILE,
     readData,
     readProfiles,
+    readQuestion,
     saysDamaged,
 } from "./profile-share.helpers";
 
@@ -152,5 +154,30 @@ describe("what is wrong in a string", () => {
         expect(profile.madeUp).toBe(undefined);
         expect(profile.isDisabled).toBe(undefined);
         expect(profile.importedAddedSpells).toEqual(ADDED);
+    });
+});
+
+describe("the summary before an import", () => {
+    it("says how many settings differ from this profile's and how many spells it brings, before anything changes", () => {
+        const text = exportString(openShare(SET_UP));
+        const world = openShare({ messageSize: 150, shouldUseDebuffs: true, addedSpells: ADDED });
+        world.setOption("importString", text);
+        world.setOption("importInto", undefined);
+        // The same message size and debuffs, the same spell: the slider, the looks and the proc rules differ
+        const question = readQuestion(world);
+        expect(question).toContain(`${OWN_PROFILE} profile?`);
+        expect(question).toContain("3 of its settings differ from yours; it adds 0 spells.");
+        expect(readProfiles(world)[OWN_PROFILE]?.messageSize).toBe(150);
+    });
+
+    it("offers to use a profile imported as a new one at once, its spells with it", () => {
+        const text = exportString(openShare(SET_UP));
+        const world = openShare({ messageSize: 90 });
+        importAsNew(world, text);
+        expect(readQuestion(world)).toBe(`Use the ${OWN_PROFILE} (imported) profile on this character now?`);
+        answer(world, "Use");
+        expect(world.getSavedSettings()?.profileName).toBe(`${OWN_PROFILE} (imported)`);
+        expect(world.getSavedSettings()?.addedSpells).toEqual(ADDED);
+        expect(world.chat.some((line) => line.includes("type /reload"))).toBe(true);
     });
 });

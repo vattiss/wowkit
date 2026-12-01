@@ -73,6 +73,8 @@ export class ProfilesWindowService {
         const host: ShareRowsHost = {
             controlLeft: CONTROL_LEFT,
             confirmThenAskReload: (question, name, yesText, act) => this.confirmThenAskReload(window, question, name, yesText, act),
+            confirmTextThenAskReload: (question, yesText, act) => this.confirmTextThenAskReload(window, question, yesText, act),
+            confirm: (question, yesText, onYes) => window.confirm(question, this.locale.getText(yesText), onYes),
         };
         new ProfileNameRows(this.settings, this.locale, this.messages).addRows(tab, host);
         this.addCopyRow(tab, window);
@@ -248,7 +250,12 @@ export class ProfilesWindowService {
      * blocked that from the question's click: the Reload row shows, and the player is told, before it is tried.
      */
     private confirmThenAskReload(window: OptionsWindow, question: TextKey, name: string, yesText: TextKey, act: () => boolean): void {
-        window.confirm(string.format(this.locale.getText(question), name), this.locale.getText(yesText), () => {
+        this.confirmTextThenAskReload(window, string.format(this.locale.getText(question), name), yesText, act);
+    }
+
+    /** As confirmThenAskReload, with the question's words as they are. */
+    private confirmTextThenAskReload(window: OptionsWindow, question: string, yesText: TextKey, act: () => boolean): void {
+        window.confirm(question, this.locale.getText(yesText), () => {
             if (!act()) return;
             this.isReloadWaiting = true;
             this.messages.say(this.locale.getText("MSG_TYPE_RELOAD"));
