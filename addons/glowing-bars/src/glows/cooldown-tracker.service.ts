@@ -6,6 +6,7 @@
 // not in the spellbook, and keeps its own.
 import { OnEvent, OnGameEvent } from "@wowkit/core";
 import type { ClockService, CooldownsService, CooldownViewerService, PlayerSpellCast, SpellsService } from "@wowkit/wow";
+import type { AddonSettingsService } from "../settings/settings.interface";
 import { COOLDOWN_STARTED_BY } from "./glow-cues.constants";
 
 /** A cooldown this short is the global cooldown, which never takes a spell out of the picture. */
@@ -16,14 +17,20 @@ export const READY_MARGIN = 0.2;
 const WAITING = math.huge;
 /** Right after a cast the client may not show the new cooldown yet; a readable "ready" is not believed for this long. */
 const CAST_GRACE = 1;
+/** A cooldown that began this close to the player's cast of the spell is that cast's. */
+const CAST_MATCH = 1;
+/** After entering the world, the talent events of the loading itself forget nothing for this long. */
+const LOGIN_SETTLE = 10;
 /** What a cooldown the icon says is running has left when nobody knows its end: enough not to be ready. */
 const STILL_RUNNING = 1;
 
 export class CooldownTrackerService {
     /** Spell ID -> when the tracked cooldown ends. */
     private readonly endsAt = new LuaMap<number, number>();
-    /** Spell ID -> the cooldown's length as last read from the client. */
+    /** Spell ID -> the cooldown's length as last read from the client, in this form (kept in the settings, see findKnownLength). */
     private readonly knownLength = new LuaMap<number, number>();
+    /** Until when the talent events are those of the loading: they forget no length. */
+    private settlesAt = math.huge;
     /** Spell ID -> when the player last cast it. */
     private readonly castAt = new LuaMap<number, number>();
     /** Spells cast whose cooldown waits for the cast of another spell (COOLDOWN_STARTED_BY). */
@@ -36,6 +43,7 @@ export class CooldownTrackerService {
         private readonly cooldowns: CooldownsService,
         private readonly clock: ClockService,
         private readonly viewer: CooldownViewerService,
+        private readonly settings: AddonSettingsService,
     ) {}
 
     /** Seconds left on the spell's own cooldown (the global cooldown ignored); 0 when it is ready or nobody knows. */
@@ -45,7 +53,7 @@ export class CooldownTrackerService {
         const read = this.cooldowns.readCooldown(id);
         const now = this.clock.getCurrentTime();
         if (!read.isHidden) {
-            if (read.duration > GLOBAL_COOLDOWN) this.knownLength.set(id, read.duration);
+            if (read.duration > GLOBAL_COOLDOWN && this.isFromOwnCast(id, now, read)) this.noteLength(id, read.duration);
             // A cooldown read while readable still counts when the next reads are hidden (in combat)
             if (read.remain > READY_MARGIN) {
                 this.endsAt.set(id, now + read.remain);
@@ -92,6 +100,20 @@ export class CooldownTrackerService {
         for (const [id] of this.hasCooldownById) this.hasCooldownById.delete(id);
     }
 
+    /** The world is entered (a login, a reload, a loading screen): the talent events that come with it change nothing. */
+    @OnGameEvent("PLAYER_ENTERING_WORLD")
+    noteWorldEntered(): void {
+        this.settlesAt = this.clock.getCurrentTime() + LOGIN_SETTLE;
+    }
+
+    /** The talents changed (spent, reset, another spec): a talent may change a cooldown's length, which is read again. */
+    @OnGameEvent("PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED")
+    forgetLearnedLengths(): void {
+        if (this.clock.getCurrentTime() < this.settlesAt) return;
+        for (const [id] of this.knownLength) this.knownLength.delete(id);
+        if (next(this.settings.get("cooldownLengths"))[0] !== undefined) this.settings.change("cooldownLengths", {});
+    }
+
     /** Does the spell have a cooldown now, in this form? A trinket's use spell has its item's. */
     hasCooldownNow(spellId: number): boolean {
         const id = this.findListedId(spellId);
@@ -125,9 +147,38 @@ export class CooldownTrackerService {
         }
     }
 
+    /**
+     * A cast starts the cooldown it was read to have (talents shorten it), else the spell's base one. A spell with no base
+     * cooldown in this form (Faerie Fire out of Bear Form) goes by a length read in it alone (an item's use), none kept.
+     */
     private startCooldown(id: number, now: number): void {
-        const seconds = math.max(this.cooldowns.getBaseCooldown(id), this.knownLength.get(id) ?? 0);
+        const base = this.cooldowns.getBaseCooldown(id);
+        const seconds = base > 0 ? (this.findKnownLength(id) ?? base) : (this.knownLength.get(id) ?? 0);
         if (seconds > GLOBAL_COOLDOWN) this.endsAt.set(id, now + seconds);
+    }
+
+    /** The length of the spell's cooldown, as last read from the client (in this session or one before). */
+    private findKnownLength(id: number): number | undefined {
+        return this.knownLength.get(id) ?? this.settings.get("cooldownLengths")[string.format("%d", id)];
+    }
+
+    /**
+     * Did the cooldown begin at the player's cast of the spell? Only then is its length the spell's own: one running since
+     * before the login, or begun by another spell's (a lockout two spells or items share), may be shorter.
+     */
+    private isFromOwnCast(id: number, now: number, read: { remain: number; duration: number }): boolean {
+        const castAt = this.castAt.get(id);
+        return castAt !== undefined && read.remain > 0 && math.abs(now - (read.duration - read.remain) - castAt) < CAST_MATCH;
+    }
+
+    /** A length read from the client, kept for the next casts in a fight, also after a /reload. */
+    private noteLength(id: number, duration: number): void {
+        const seconds = math.floor(duration * 10 + 0.5) / 10;
+        if (this.knownLength.get(id) === seconds) return;
+        this.knownLength.set(id, seconds);
+        const key = string.format("%d", id);
+        const saved = this.settings.get("cooldownLengths");
+        if (saved[key] !== seconds) this.settings.change("cooldownLengths", { ...saved, [key]: seconds });
     }
 
     /** The ID a cooldown is kept under: the lowest of the spellbook ranks the spell is one of, else its own. */

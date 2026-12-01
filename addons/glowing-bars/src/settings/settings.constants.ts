@@ -80,7 +80,7 @@ function createTotemSettings(): Pick<AddonSettings, "isTotemGoneEnabled" | "last
  */
 function createLearnedSettings(): Pick<
     AddonSettings,
-    "lastBuffs" | "fedBuffs" | "fedItems" | "buffDurations" | "debuffDurations" | "movedUtilityCooldowns" | "buffMemory"
+    "lastBuffs" | "fedBuffs" | "fedItems" | "buffDurations" | "debuffDurations" | "cooldownLengths" | "movedUtilityCooldowns" | "buffMemory"
 > {
     return {
         lastBuffs: {},
@@ -88,6 +88,7 @@ function createLearnedSettings(): Pick<
         fedItems: {},
         buffDurations: {},
         debuffDurations: {},
+        cooldownLengths: {},
         movedUtilityCooldowns: {},
         buffMemory: undefined,
     };
@@ -341,8 +342,9 @@ export function repairSettings(values: AddonSettings): void {
     values.outOfCombatUpdateMs = findUpdateMs(values.outOfCombatUpdateMs, UPDATE_RATES.outOfCombatUpdateMs);
     values.customSoundFolders = repairSoundFolders(values.customSoundFolders, defaults.customSoundFolders);
     values.procRules = repairProcRules(values.procRules);
-    if (type(values.disabledProcRules) !== "table") values.disabledProcRules = {};
-    if (type(values.debuffDurations) !== "table") values.debuffDurations = {};
+    for (const key of ["disabledProcRules", "debuffDurations", "cooldownLengths"] as const) {
+        if (type(values[key]) !== "table") values[key] = {};
+    }
     // The old switch of a Greater Blessing for one member of a class in a party is a party group version from one
     const old = values as { showGreaterForOne?: boolean };
     if (old.showGreaterForOne === true) values.partyGroupFrom = 1;
@@ -376,6 +378,7 @@ export const CHARACTER_KEYS: (keyof AddonSettings)[] = [
     "movedUtilityCooldowns",
     "buffDurations",
     "debuffDurations",
+    "cooldownLengths",
     "buffMemory",
     "lastTotems",
     "lastBuffs",
