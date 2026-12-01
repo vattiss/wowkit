@@ -1,6 +1,6 @@
 # Plan: profile management (Glowing Bars)
 
-Status: planned, not started. The export and import of #93 is built on this branch; the rest below comes next.
+Status: planned, decisions taken; not started. The export and import of #93 is built on this branch; the rest below comes next.
 
 ## Today
 
@@ -57,7 +57,21 @@ profile cannot be made, named or renamed by the player.
    and reloads; every character always lands on a profile that exists, and no setting of a character's own moves.
 7. Texts, tooltips (short), README, release notes.
 
-## Open questions
+## The window, top to bottom
 
-- Should a switch also be offered per spec (as LibDualSpec does)? Not in the first round.
-- The default profile for new characters: on by default for the first profile made, or only when chosen?
+| Row | What it does |
+| --- | --- |
+| Active profile | A dropdown of every profile; the one picked is this character's after a question and a reload. |
+| Used by | The characters on the active profile ("Anna, Bob"): a change reaches all of them. |
+| New profile | A name, then Empty (the defaults) or Copy (of the active one); it becomes active, after a reload. |
+| Rename | The active profile's new name, for every character on it. |
+| Copy from, Reset | As today, on the active profile. |
+| Delete | Any profile no character uses. |
+| New characters | Their own (the default, as today) or a profile every new character starts on. |
+| Share | Export; Import with a larger box, a summary first, and the new profile made active if wanted. |
+
+## Decided (2026-12-01)
+
+- A switch asks first, then reloads, as Copy from and Reset do.
+- "New characters use this profile" is in the first round, off by default.
+- A profile per talent spec waits for a later round.
