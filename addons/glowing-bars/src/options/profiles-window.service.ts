@@ -78,6 +78,7 @@ export class ProfilesWindowService {
         this.addCopyRow(tab, window);
         this.addResetRow(tab, window);
         this.addDeleteRow(tab, window);
+        this.addNewCharactersRow(tab);
         this.addReloadRow(tab);
         new ProfileShareRows(this.share, this.locale, this.messages).addRows(tab, host);
         this.tab = tab;
@@ -194,6 +195,31 @@ export class ProfilesWindowService {
             variable: `${VARIABLE_PREFIX}_deleteProfile`,
             apply: pick,
             refresh: () => button.SetEnabled(this.listOtherProfiles().length > 0),
+            setEnabled: (isEnabled) => button.SetEnabled(isEnabled),
+            reset: () => undefined,
+        });
+    }
+
+    /** The profile a new character starts on: its own (the default), or one picked; no reload, it is for the next new one. */
+    private addNewCharactersRow(tab: OptionsTab): void {
+        const row = tab.createRow(this.locale.getText("OPT_NEW_CHARACTERS"), this.locale.getText("TIP_NEW_CHARACTERS"));
+        const button = this.createButton(row, CONTROL_LEFT, findChoiceWidth(tab));
+        const own = this.locale.getText("NEW_CHARACTERS_OWN");
+        const pick = (value?: unknown) => {
+            this.settings.setNewCharacterProfile(value === "" || type(value) !== "string" ? undefined : (value as string));
+            tab.refresh();
+        };
+        connectChoiceMenu(button, () =>
+            ["", ...this.settings.listProfileNames()].map((name) => ({
+                label: name === "" ? own : name,
+                isChosen: () => (this.settings.getNewCharacterProfile() ?? "") === name,
+                choose: () => pick(name),
+            })),
+        );
+        tab.addControl(row, {
+            variable: `${VARIABLE_PREFIX}_newCharacters`,
+            apply: pick,
+            refresh: () => button.SetText(this.settings.getNewCharacterProfile() ?? own),
             setEnabled: (isEnabled) => button.SetEnabled(isEnabled),
             reset: () => undefined,
         });

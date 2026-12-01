@@ -115,3 +115,63 @@ describe("switching the active profile", () => {
         expect(reloaded.getSavedSettings()?.messageSize).toBe(120);
     });
 });
+
+describe("the profile new characters start on", () => {
+    const CID = { guid: "Player-1-C", name: "Cid", profile: "Cid - Forever (Human Priest)" };
+
+    /** Anna picks this for new characters (her window's row), then Cid logs in for the first time. */
+    function pickThenNewCharacter(value: string): World {
+        const anna = login(ANNA, { messageSize: 110 });
+        openProfilesWindow(anna);
+        anna.setOption("newCharacters", value);
+        // Read before the new world clears the globals of the last one
+        const account = anna.getAccountSaved() as Record<string, unknown>;
+        const cid = createWorld(
+            (state) => {
+                playAs(state, PRIEST);
+                state.playerGuid = CID.guid;
+                state.playerName = CID.name;
+                state.accountSaved = account;
+            },
+            undefined,
+            { isNewCharacter: true },
+        );
+        cid.advance(1);
+        return cid;
+    }
+
+    it("is the one picked: a new character goes on it and shares it", () => {
+        const cid = pickThenNewCharacter(ANNA.profile);
+        expect(cid.getSavedSettings()?.profileName).toBe(ANNA.profile);
+        expect(cid.getSavedSettings()?.messageSize).toBe(110);
+        expect(readCharacters(cid)[CID.guid]?.profileName).toBe(ANNA.profile);
+    });
+
+    it("is one of its own with Their own, as by default", () => {
+        expect(pickThenNewCharacter("").getSavedSettings()?.profileName).toBe(CID.profile);
+    });
+
+    it("leaves a character saved before alone: it keeps what it had in a profile of its own", () => {
+        const anna = login(ANNA, { messageSize: 110 });
+        openProfilesWindow(anna);
+        anna.setOption("newCharacters", ANNA.profile);
+        const bob = login(BOB, { messageSize: 120 }, anna.getAccountSaved());
+        expect(bob.getSavedSettings()?.profileName).toBe(BOB.profile);
+        expect(bob.getSavedSettings()?.messageSize).toBe(120);
+    });
+
+    it("follows its profile's rename, and ends with its delete", () => {
+        const anna = login(ANNA, { messageSize: 110 });
+        const bob = login(BOB, { messageSize: 120 }, anna.getAccountSaved());
+        openProfilesWindow(bob);
+        bob.setOption("newCharacters", BOB.profile);
+        bob.setOption("renameProfile", "Main");
+        const account = bob.getAccountSaved() as { newCharacterProfile?: string };
+        expect(account.newCharacterProfile).toBe("Main");
+        const back = login(ANNA, { profileName: ANNA.profile }, bob.getAccountSaved());
+        openProfilesWindow(back);
+        back.setOption("deleteProfile", "Main");
+        answer(back, "Delete");
+        expect((back.getAccountSaved() as { newCharacterProfile?: string }).newCharacterProfile).toBe(undefined);
+    });
+});

@@ -29,6 +29,8 @@ interface AccountTable {
     characters?: { [key: string]: Record<string, unknown> | undefined };
     /** A renamed profile's old name to its new one, for a character whose own data still names it the old way. */
     renamedProfiles?: ProfileRenames;
+    /** The profile a new character starts on; none: one of its own. */
+    newCharacterProfile?: string;
 }
 
 /** What a character keeps: the name of its own profile, and the settings of its own besides. */
@@ -93,7 +95,9 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         const oldName = resolveRenames(account.profiles, account.renamedProfiles, character.profileName);
         // No profile yet (new, or saved before profiles), or its own gone: one of its own
         const isOwn = oldName !== undefined && account.profiles[oldName] !== undefined;
-        const profileName = isOwn ? oldName : this.createOwnProfile(account);
+        // A new character (nothing saved yet) starts on the profile chosen for new characters, if there is one
+        const startOn = saved === undefined ? this.findNewCharacterProfile(account) : undefined;
+        const profileName = isOwn ? oldName : (startOn ?? this.createOwnProfile(account));
         character.profileName = profileName;
         this.account = account;
         this.accountCharacter = account.characters[this.player.key] ??= {};
@@ -139,6 +143,16 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         return users;
     }
 
+    /** The profile a new character starts on; undefined: one of its own, named after it. */
+    getNewCharacterProfile(): string | undefined {
+        return this.findNewCharacterProfile(this.account);
+    }
+
+    /** Which profile a new character starts on from now on; undefined: one of its own. */
+    setNewCharacterProfile(name: string | undefined): void {
+        this.account.newCharacterProfile = name;
+    }
+
     /** Every profile of the account, by name. */
     listProfileNames(): string[] {
         const names: string[] = [];
@@ -155,6 +169,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         const profiles = this.account.profiles;
         if (profiles?.[name] === undefined || name === this.getProfileName()) return false;
         profiles[name] = undefined;
+        if (this.account.newCharacterProfile === name) this.account.newCharacterProfile = undefined;
         return true;
     }
 
@@ -201,6 +216,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         const renames = (this.account.renamedProfiles ??= {});
         renames[old] = name;
         renames[name] = undefined;
+        if (this.account.newCharacterProfile === old) this.account.newCharacterProfile = name;
         (this.character as CharacterTable).profileName = name;
         for (const [, entry] of pairs(this.account.characters ?? {})) {
             const fields = entry as Record<string, unknown>;
@@ -333,6 +349,11 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
     }
 
     /** The character's own profile, "Castor Stormlight (Gnome Priest, Normal)", numbered where taken: empty, filled as it loads. */
+    private findNewCharacterProfile(account: AccountTable): string | undefined {
+        const name = account.newCharacterProfile;
+        return name !== undefined && account.profiles?.[name] !== undefined ? name : undefined;
+    }
+
     private createOwnProfile(account: AccountTable): string {
         const profiles = account.profiles!;
         const name = pickProfileName((taken) => profiles[taken] !== undefined, this.player);
