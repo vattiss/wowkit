@@ -20,6 +20,8 @@ import type { AddonSettingsService } from "../settings/settings.interface";
  *   tells, and the game alone compares the number (see StackRulesService)
  * - myRole: the player's role in the group (`value`, see GROUP_ROLES: 1 Tank, 2 Healer, 3 Damage), as the group finder or
  *   the raid assigned it; none assigned (solo, or a group that set none) holds for no role
+ * - myTree: the talent tree with the most of the player's points (`value`, 1 to 3 in the class's order: a paladin's Holy,
+ *   Protection, Retribution); with no points spent, none
  */
 export type ProcConditionKind =
     | "usable"
@@ -35,7 +37,8 @@ export type ProcConditionKind =
     | "targetHealth"
     | "myHealth"
     | "buffStacks"
-    | "myRole";
+    | "myRole"
+    | "myTree";
 
 /** Every kind, for the ones read back from the saved settings. */
 export const PROC_CONDITION_KINDS: ProcConditionKind[] = [
@@ -53,6 +56,7 @@ export const PROC_CONDITION_KINDS: ProcConditionKind[] = [
     "myHealth",
     "buffStacks",
     "myRole",
+    "myTree",
 ];
 
 export type ProcRuleResult = "glow" | "noGlow";
@@ -101,7 +105,7 @@ export const HIDDEN_KINDS: ProcConditionKind[] = ["targetHealth", "myHealth", "b
 export const HEALTH_KINDS: ProcConditionKind[] = ["targetHealth", "myHealth"];
 
 /** The kinds that take a value, and the ones that take none. */
-export const VALUE_KINDS: ProcConditionKind[] = ["buff", "targetType", "targetHealth", "myHealth", "buffStacks", "myRole"];
+export const VALUE_KINDS: ProcConditionKind[] = ["buff", "targetType", "targetHealth", "myHealth", "buffStacks", "myRole", "myTree"];
 
 /** The stacks a rule needs: at least 1. */
 export function findRuleStacks(rule: ProcRule): number {

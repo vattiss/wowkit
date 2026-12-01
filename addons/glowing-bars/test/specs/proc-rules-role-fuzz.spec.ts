@@ -1,7 +1,7 @@
-// The proc rules on the player's group role (beta), by fuzzing. Random sets of rules of Holy Strike (on the role, a buff,
-// or its being usable, each to glow or to keep it dark, at random priorities) meet random changes of the role, the buff
-// and the usability: after each the button glows as the rules say (the first number at which a rule holds decides, a Glow
-// winning over a No glow of the same number). Then the paladin's built-in Righteous Fury rules, through fights that hide
+// The proc rules on the player's group role and talent tree (beta), by fuzzing. Random sets of rules of Holy Strike (on
+// the role, the tree, a buff, or its being usable, each to glow or to keep it dark, at random priorities) meet random
+// changes of the role, the tree, the buff and the usability: after each the button glows as the rules say (the first
+// number at which a rule holds decides, a Glow winning over a No glow of the same number). Then the paladin's built-in Righteous Fury rules, through fights that hide
 // the auras: where the truth can be told, it glows for a tank without the buff; it never glows while the buff is up.
 // Each case is played from its seed: a failure names it, to be played again.
 import {
@@ -36,7 +36,7 @@ const FURY_STEPS = 30;
 
 interface Rule {
     spellId: number;
-    kind: "myRole" | "buff" | "usable";
+    kind: "myRole" | "myTree" | "buff" | "usable";
     value?: number;
     result: "glow" | "noGlow";
     priority: number;
@@ -47,16 +47,19 @@ interface Truth {
     role: (typeof ROLES)[number];
     hasShield: boolean;
     isUsable: boolean;
+    /** The tree with the most points (1 to 3), 0 with none spent. */
+    tree: number;
 }
 
 function createRule(random: Random): Rule {
-    const kind = random.pickOne(["myRole", "myRole", "buff", "usable"] as const);
-    const value = kind === "myRole" ? 1 + random.pickIndex(3) : kind === "buff" ? HOLY_SHIELD.id : undefined;
+    const kind = random.pickOne(["myRole", "myRole", "myTree", "myTree", "buff", "usable"] as const);
+    const value = kind === "myRole" || kind === "myTree" ? 1 + random.pickIndex(3) : kind === "buff" ? HOLY_SHIELD.id : undefined;
     return { spellId: HOLY_STRIKE.id, kind, value, result: random.isChance(0.6) ? "glow" : "noGlow", priority: 1 + random.pickIndex(3) };
 }
 
 function holds(rule: Rule, truth: Truth): boolean {
     if (rule.kind === "myRole") return ROLE_VALUES[truth.role] === rule.value;
+    if (rule.kind === "myTree") return truth.tree === rule.value;
     return rule.kind === "buff" ? truth.hasShield : truth.isUsable;
 }
 
@@ -74,6 +77,10 @@ function applyTruth(world: World, truth: Truth): void {
     world.state.groupRole = truth.role === "unset" ? undefined : truth.role;
     world.state.auras = truth.hasShield ? [world.makeAura(HOLY_SHIELD.name, HOLY_SHIELD.id, 600)] : [];
     world.state.unusableSpells[HOLY_STRIKE.id] = truth.isUsable ? undefined : true;
+    // Most points in the tree of the truth, a few in another; none at all for 0
+    world.state.talentPoints =
+        truth.tree === 0 ? [] : [1, 2, 3].map((tree) => (tree === truth.tree ? 31 : tree === (truth.tree % 3) + 1 ? 5 : 0));
+    world.fire("CHARACTER_POINTS_CHANGED");
     world.fire("UNIT_AURA", "player");
     world.fire("PLAYER_ROLES_ASSIGNED");
     world.advance(1);
@@ -100,11 +107,16 @@ describe("the proc rules on the group role, by fuzzing", () => {
                 { shouldUseProcRules: true, procRules: rules },
             );
             for (let step = 0; step < RULE_STEPS && wrong.length < 5; step++) {
-                const truth: Truth = { role: random.pickOne(ROLES), hasShield: random.isChance(0.5), isUsable: random.isChance(0.8) };
+                const truth: Truth = {
+                    role: random.pickOne(ROLES),
+                    hasShield: random.isChance(0.5),
+                    isUsable: random.isChance(0.8),
+                    tree: random.pickIndex(4),
+                };
                 applyTruth(world, truth);
                 const want = isLitByRules(rules, truth) ? 1 : 0;
                 if (world.glowsOn(1) !== want) {
-                    const state = `${tostring(truth.role)} shield=${tostring(truth.hasShield)} usable=${tostring(truth.isUsable)}`;
+                    const state = `${truth.role} tree=${truth.tree} shield=${tostring(truth.hasShield)} usable=${tostring(truth.isUsable)}`;
                     wrong.push(`#${seed} step ${step}: [${describeRules(rules)}] ${state} -> ${world.glowsOn(1)}, want ${want}`);
                 }
             }

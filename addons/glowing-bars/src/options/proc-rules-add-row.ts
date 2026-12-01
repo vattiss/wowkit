@@ -194,7 +194,7 @@ export class ProcRulesAddRow {
             this.messages.say(this.locale.getText("MSG_RULE_NO_PERCENT"));
             return false;
         }
-        if (kind !== "buff" && kind !== "buffStacks") return this.choice.creatureType ?? this.choice.role;
+        if (kind !== "buff" && kind !== "buffStacks") return this.choice.creatureType ?? this.choice.role ?? this.choice.tree;
         if (number === undefined) this.messages.say(this.locale.getText("MSG_RULE_NO_BUFF"));
         else if (this.spells.getSpellInfo(number) === undefined)
             this.messages.say(string.format(this.locale.getText("MSG_UNKNOWN_SPELL"), number));

@@ -11,9 +11,11 @@ import {
     playAs,
     targetEnemy,
     WARRIOR,
+    type FakeFrame,
     type SpellDefinition,
     type World,
 } from "@wowkit/test-kit";
+import { showTab, toggleTable } from "./table.helpers";
 
 const HOLY_STRIKE: SpellDefinition = { id: 407676, name: "Holy Strike", rank: 1, icon: 135891, isHarmful: true };
 const HOLY_SHIELD = { id: 20925, name: "Holy Shield" };
@@ -244,5 +246,71 @@ describe("the paladin's built-in Righteous Fury rules", () => {
         );
         world.advance(1);
         expect(world.glowsOn(1)).toBe(0);
+    });
+});
+
+describe("the proc rules on the talent tree", () => {
+    const RIGHTEOUS_FURY: SpellDefinition = { id: 25780, name: "Righteous Fury", rank: 1, icon: 135962, isHelpful: true };
+    const AS_PROTECTION = [0, 31, 5];
+
+    /** A paladin with these points in its three trees, Holy Strike on button 1 and Righteous Fury on 2, in this role. */
+    function createSpecced(talentPoints: number[], saved: Record<string, unknown> = {}, role?: string): World {
+        const world = createWorld(
+            (state) => {
+                playAs(state, PALADIN);
+                learnSpell(state, HOLY_STRIKE);
+                learnSpell(state, RIGHTEOUS_FURY);
+                state.bars[1] = HOLY_STRIKE.id;
+                state.bars[2] = RIGHTEOUS_FURY.id;
+                state.talentPoints = talentPoints;
+                state.groupRole = role;
+            },
+            { shouldUseProcRules: true, ...saved },
+        );
+        world.advance(1);
+        return world;
+    }
+
+    it("lights Holy Strike while the tree it asks for has the most points, not another, nor with none spent", () => {
+        const asProtection = { procRules: [{ spellId: HOLY_STRIKE.id, kind: "myTree", value: 2, result: "glow", priority: 1 }] };
+        expect(createSpecced(AS_PROTECTION, asProtection).glowsOn(1)).toBe(1);
+        expect(createSpecced([31, 5, 0], asProtection).glowsOn(1)).toBe(0);
+        expect(createSpecced([], asProtection).glowsOn(1)).toBe(0);
+    });
+
+    it("lights Righteous Fury for a Protection paladin with no role, as for a tank of any tree", () => {
+        expect(createSpecced(AS_PROTECTION).glowsOn(2)).toBe(1);
+        expect(createSpecced([31, 0, 5]).glowsOn(2)).toBe(0);
+        expect(createSpecced([0, 5, 31]).glowsOn(2)).toBe(0);
+        expect(createSpecced([0, 5, 31], {}, "TANK").glowsOn(2)).toBe(1);
+        // Its tree's rule can be switched off on its own
+        expect(createSpecced(AS_PROTECTION, { disabledProcRules: { "25780:myTree:2": true } }).glowsOn(2)).toBe(0);
+    });
+
+    it("keeps Righteous Fury dark for a Protection paladin with the buff up", () => {
+        const world = createSpecced(AS_PROTECTION);
+        world.state.auras.push(world.makeAura(RIGHTEOUS_FURY.name, RIGHTEOUS_FURY.id, 1800));
+        world.advance(1);
+        expect(world.glowsOn(2)).toBe(0);
+    });
+
+    it("offers the class's own trees in the add row, and its rule says the tree", () => {
+        const world = createSpecced(AS_PROTECTION);
+        toggleTable();
+        showTab(world, "Proc rules");
+        const isShown = (frame: FakeFrame | undefined): boolean => frame === undefined || (frame.isShown && isShown(frame.parent));
+        const findFrameOf = (words: string) =>
+            world.frames.find((frame) => isShown(frame) && frame.fontStrings.some((text) => text.text === words));
+        const addRow = findFrameOf("Add a rule")!;
+        const [spell] = world.frames.filter((frame) => frame.parent === addRow && frame.frameType === "EditBox");
+        const [conditionButton, , addButton] = world.frames.filter((frame) => frame.parent === addRow && frame.frameType === "Button");
+        const labels = world.openMenu(conditionButton!).map((choice) => choice.label);
+        expect(labels.slice(-3)).toEqual(["My talent tree: Holy", "My talent tree: Protection", "My talent tree: Retribution"]);
+        world.pickFromMenu(conditionButton!, "My talent tree: Retribution");
+        spell!.text = String(HOLY_STRIKE.id);
+        addButton!.scripts.OnClick!(addButton!);
+        const added = (world.getSavedSettings()!.procRules as { kind: string; value: number }[])[0]!;
+        expect([added.kind, added.value]).toEqual(["myTree", 3]);
+        expect(findFrameOf("My talent tree: Retribution") !== undefined).toBe(true);
     });
 });
