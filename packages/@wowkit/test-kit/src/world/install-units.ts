@@ -73,7 +73,11 @@ export function installUnits(state: ClientState): void {
         },
         UnitName: (unit) =>
             $multi(
-                unit === "target" ? (state.target?.name ?? "") : (findMember(unit)?.name ?? "Me"),
+                unit === "target"
+                    ? (state.target?.name ?? "")
+                    : unit === "player"
+                      ? (state.playerName ?? "Me")
+                      : (findMember(unit)?.name ?? "Me"),
                 unit === "player" ? (state.surname ?? "") : "",
             ),
         GetRealmName: () => state.realm ?? "Forever",

@@ -68,6 +68,7 @@ export class ProfilesWindowService {
         const tab = window.addTab(readText("TAB_PROFILES"), false);
         tab.addHeader(readText("HDR_PROFILE"));
         this.addCurrentRow(tab);
+        this.addUsedByRow(tab);
         this.addCopyRow(tab, window);
         this.addResetRow(tab, window);
         this.addDeleteRow(tab, window);
@@ -91,6 +92,21 @@ export class ProfilesWindowService {
         tab.addControl(row, {
             apply: () => undefined,
             refresh: () => name.SetText(this.settings.getProfileName()),
+            setEnabled: () => undefined,
+        });
+    }
+
+    /** The characters on this profile, by name. */
+    private addUsedByRow(tab: OptionsTab): void {
+        const row = tab.createRow(this.locale.getText("OPT_USED_BY"), this.locale.getText("TIP_USED_BY"));
+        const names = row.CreateFontString(undefined, "OVERLAY", "GameFontHighlightSmall");
+        names.SetPoint("LEFT", row, "LEFT", CONTROL_LEFT + 6, 0);
+        names.SetWidth(findChoiceWidth(tab) - 6);
+        names.SetJustifyH("LEFT");
+        names.SetWordWrap(false);
+        tab.addControl(row, {
+            apply: () => undefined,
+            refresh: () => names.SetText(this.settings.listProfileUsers(this.settings.getProfileName()).join(", ")),
             setEnabled: () => undefined,
         });
     }
@@ -148,7 +164,12 @@ export class ProfilesWindowService {
         button.SetText("...");
         const pick = (value?: unknown) => {
             const name = value as string;
-            window.confirm(string.format(this.locale.getText("Q_DELETE_PROFILE"), name), this.locale.getText("BTN_DELETE"), () => {
+            const users = this.settings.listProfileUsers(name);
+            const question =
+                users.length > 0
+                    ? string.format(this.locale.getText("Q_DELETE_USED_PROFILE"), name, users.join(", "))
+                    : string.format(this.locale.getText("Q_DELETE_PROFILE"), name);
+            window.confirm(question, this.locale.getText("BTN_DELETE"), () => {
                 if (this.settings.deleteProfile(name)) tab.refresh();
             });
         };

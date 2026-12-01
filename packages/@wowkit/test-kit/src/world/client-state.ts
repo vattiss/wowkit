@@ -233,6 +233,8 @@ export interface ClientState {
     realm?: string;
     /** The player's GUID, one of its own for each character; "Player-1-00000001" when not given. */
     playerGuid?: string;
+    /** The player's name, the first answer of UnitName; "Me" when not given. */
+    playerName?: string;
     /** The player's surname (Forever's second name), the second answer of UnitName; none when not given. */
     surname?: string;
     /** The game rules on (Forever's realm ruleset: "PvPRuleset", "RPRuleset", "HardcoreRuleset"); no C_GameRules when not given. */

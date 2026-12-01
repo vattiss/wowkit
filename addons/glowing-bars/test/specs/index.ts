@@ -120,3 +120,4 @@ import "./profile-share-fuzz.spec";
 import "./cooldown-length.spec";
 import "./talent-column.spec";
 import "./talent-glows.spec";
+import "./profile-users.spec";

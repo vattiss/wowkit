@@ -96,6 +96,8 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         // Who it is, for the list of every character's added spells
         const { name, surname, realm, race, className, ruleset } = this.player;
         this.accountCharacter[ABOUT_KEY] = { name, surname, realm, race, className, ruleset };
+        // Which profile it is on, for every character to see: who shares a profile, and whom a delete leaves without theirs
+        this.accountCharacter[PROFILE_KEY] = profileName;
         this.saveInAccount(character);
         this.character = character;
         this.profile = account.profiles[profileName] ??= {};
@@ -116,6 +118,21 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         this.findTable(key)[key as string] = value;
         this.updateCopy(key as string, value);
         this.bus.emit("setting.changed", key as string);
+    }
+
+    /**
+     * The characters on this profile at their last login, by name ("Castor"), this one among them; a character deleted in
+     * the game is still listed, as the account cannot tell.
+     */
+    listProfileUsers(name: string): string[] {
+        const users: string[] = [];
+        for (const [, entry] of pairs(this.account.characters ?? {})) {
+            const fields = entry as Record<string, unknown>;
+            const about = fields[ABOUT_KEY] as CharacterInfo | undefined;
+            if (fields[PROFILE_KEY] === name && about !== undefined) users.push(about.name);
+        }
+        table.sort(users);
+        return users;
     }
 
     /** Every profile of the account, by name. */
