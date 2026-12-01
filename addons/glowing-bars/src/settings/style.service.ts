@@ -29,6 +29,7 @@ const PARTS: (keyof Style)[] = [
     "messageShowFor",
     "before",
     "glowOn",
+    "talentTree",
 ];
 
 /** A type's own look, under no spell, in the kept looks. */
@@ -183,6 +184,7 @@ export class StyleService {
             messageShowFor: this.pickPart(layers, "messageShowFor"),
             before: this.pickPart(layers, "before"),
             glowOn: this.pickPart(layers, "glowOn"),
+            talentTree: this.pickPart(layers, "talentTree"),
         };
     }
 

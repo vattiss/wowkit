@@ -129,7 +129,7 @@ function makeReminders(addon: Addon, addonName: string, game: Game, texts: Texts
     const addedSpells = addon.register(new AddedSpellsService(game.spells, settings, game.cooldowns, reagents));
     // A spell the player gave another ID is asked of that ID everywhere: buffs, weapon buffs, reagents, cooldowns, procs
     game.spells.useIdAlias((spellId) => addedSpells.getEffectiveId(spellId));
-    const tracker = addon.register(new CooldownTrackerService(game.spells, game.cooldowns, game.clock, game.cooldownViewer));
+    const tracker = addon.register(new CooldownTrackerService(game.spells, game.cooldowns, game.clock, game.cooldownViewer, settings));
     makeGlowExtras(addon, game, settings);
     const stanceProcs = addon.register(new StanceProcsService(game.player, game.spells, game.clock, addon.events));
     const { procRules, procEdits } = makeProcRules(addon, game, texts, stanceProcs, buffs.state);

@@ -188,6 +188,7 @@ export class ProcRuleRows {
         row.frame.SetScript("OnEnter", () => {
             const rule = row.entry?.rule;
             if (rule?.kind === "inRange") return this.showTip(row.frame, "TIP_RULE_IN_RANGE");
+            if (rule?.kind === "myTree") return this.showTip(row.frame, "TIP_RULE_MY_TREE");
             if (rule === undefined || !isBuffKind(rule) || rule.value === undefined) return;
             this.showTip(row.frame, rule.kind === "buffStacks" ? "TIP_RULE_STACKS" : "TIP_RULE_BUFF");
             const status = findCdmStatus(rule.value, this.spells, this.viewer, this.settings);

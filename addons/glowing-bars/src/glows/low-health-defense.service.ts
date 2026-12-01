@@ -21,7 +21,7 @@ import type { AddonLocale } from "../locale/locale.interface";
 import type { AddonSettingsService, Style } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
 import { findWords } from "../tick/message-words";
-import { createWhenState, readWhenState } from "../tick/when-state";
+import { createWhenState, isTalentTreeOn, readWhenState } from "../tick/when-state";
 import { findLowHealthRow } from "../settings/settings.constants";
 import { findGlowTargets } from "./glow-place";
 import type { GlowCuesService } from "./glow-cues.service";
@@ -62,7 +62,10 @@ export class LowHealthDefenseService {
         const spellId = this.findDefensive();
         const style = spellId !== undefined ? this.styles.getStyle("proc", this.rowId) : undefined;
         const alpha =
-            spellId !== undefined && style !== undefined && readWhenState(this.player, this.whenState)[style.when]
+            spellId !== undefined &&
+            style !== undefined &&
+            readWhenState(this.player, this.whenState)[style.when] &&
+            isTalentTreeOn(this.player, style.talentTree)
                 ? this.curves.getHealthAlpha("player", CURVE_END_PERCENT, "below", style.glowPercent / 100)
                 : undefined;
         if (spellId === undefined || style === undefined || alpha === undefined) {

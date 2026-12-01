@@ -80,7 +80,7 @@ function createTotemSettings(): Pick<AddonSettings, "isTotemGoneEnabled" | "last
  */
 function createLearnedSettings(): Pick<
     AddonSettings,
-    "lastBuffs" | "fedBuffs" | "fedItems" | "buffDurations" | "debuffDurations" | "movedUtilityCooldowns" | "buffMemory"
+    "lastBuffs" | "fedBuffs" | "fedItems" | "buffDurations" | "debuffDurations" | "cooldownLengths" | "movedUtilityCooldowns" | "buffMemory"
 > {
     return {
         lastBuffs: {},
@@ -88,6 +88,7 @@ function createLearnedSettings(): Pick<
         fedItems: {},
         buffDurations: {},
         debuffDurations: {},
+        cooldownLengths: {},
         movedUtilityCooldowns: {},
         buffMemory: undefined,
     };
@@ -252,6 +253,9 @@ export const MESSAGE_SHOW_FOR_CHOICES = [5, 10, 20, 0];
 /** Where a glow can go (a look's Glow on). */
 export const GLOW_PLACES: GlowPlace[] = ["both", "bars", "icons"];
 
+/** The talent trees a look can glow in (its Talent column): 0 any, then the class's three. */
+export const TALENT_TREE_CHOICES = [0, 1, 2, 3];
+
 /** What a message can say. */
 export const MESSAGE_TEXT_CHOICES: MessageTextChoice[] = ["typeOnly", "typeAndName", "name", "custom"];
 
@@ -284,6 +288,7 @@ function repairStyle(style: StyleOverride | undefined, reminderType: ReminderTyp
     const before = tonumber(style.before);
     if (before !== undefined && before >= 0) repaired.before = before;
     repaired.glowOn = pickChoice(style.glowOn, GLOW_PLACES);
+    repaired.talentTree = pickChoice(style.talentTree, TALENT_TREE_CHOICES);
     return repaired;
 }
 
@@ -341,8 +346,9 @@ export function repairSettings(values: AddonSettings): void {
     values.outOfCombatUpdateMs = findUpdateMs(values.outOfCombatUpdateMs, UPDATE_RATES.outOfCombatUpdateMs);
     values.customSoundFolders = repairSoundFolders(values.customSoundFolders, defaults.customSoundFolders);
     values.procRules = repairProcRules(values.procRules);
-    if (type(values.disabledProcRules) !== "table") values.disabledProcRules = {};
-    if (type(values.debuffDurations) !== "table") values.debuffDurations = {};
+    for (const key of ["disabledProcRules", "debuffDurations", "cooldownLengths"] as const) {
+        if (type(values[key]) !== "table") values[key] = {};
+    }
     // The old switch of a Greater Blessing for one member of a class in a party is a party group version from one
     const old = values as { showGreaterForOne?: boolean };
     if (old.showGreaterForOne === true) values.partyGroupFrom = 1;
@@ -376,6 +382,7 @@ export const CHARACTER_KEYS: (keyof AddonSettings)[] = [
     "movedUtilityCooldowns",
     "buffDurations",
     "debuffDurations",
+    "cooldownLengths",
     "buffMemory",
     "lastTotems",
     "lastBuffs",

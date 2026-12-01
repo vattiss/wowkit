@@ -9,6 +9,10 @@ export const TABLE_TEXTS = {
     GLOW_ON_ICONS: "Cooldown Manager",
     GLOW_ON_BARS_SHORT: "A. bars",
     GLOW_ON_ICONS_SHORT: "CDM",
+    COL_TALENT: "Talent",
+    TIP_TALENT: "The talent tree it glows in: the one with the most of your points. Any: always.",
+    TALENT_ANY: "Any",
+    TALENT_TREE: "A talent tree",
     OPT_USE_DEBUFFS: "Use debuff reminders (beta)",
     TIP_DEBUFFS_OFF: "Switch on Use debuff reminders (beta) to change the debuffs.",
     INFO_USE_DEBUFFS:

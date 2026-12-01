@@ -25,7 +25,7 @@ import {
 import type { IdleService } from "../character/idle.service";
 import type { AddonSettingsService, Style } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
-import { createWhenState, readWhenState } from "../tick/when-state";
+import { createWhenState, isTalentTreeOn, readWhenState } from "../tick/when-state";
 import type { GlowCuesService } from "./glow-cues.service";
 import { buildGroupSwitchKey, findGlowOnlyGroup, findRuleStacks, type ProcRule } from "./proc-rules.interface";
 import { findGlowTargets } from "./glow-place";
@@ -89,7 +89,7 @@ export class StackRulesService {
         const name = this.spells.getSpellLabel(rule.spellId) ?? string.format("%d", rule.spellId);
         if (this.settings.get("enabledSpells")[buildGroupSwitchKey(name, group)] === false) return;
         const style = this.styles.getGroupStyle(rule.spellId, group);
-        if (!readWhenState(this.player, this.whenState)[style.when]) return;
+        if (!readWhenState(this.player, this.whenState)[style.when] || !isTalentTreeOn(this.player, style.talentTree)) return;
         const stacks = this.readStacks(rule.value ?? 0);
         const threshold = findRuleStacks(rule);
         if (stacks === undefined || (!stacks.isSecret && stacks.count < threshold)) return;

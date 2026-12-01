@@ -43,6 +43,11 @@ export function readWhenState(player: PlayerService, state: WhenState): WhenStat
  * Always + start begin as a fight starts, Out of combat + start as it ends, the targeted ones with a target of their kind. The others
  * have no start: a ready cooldown glows once, as it is ready.
  */
+/** Does the talent tree a look asks for (its Talent column) hold: any (0, or none), or the tree with the most points? */
+export function isTalentTreeOn(player: PlayerService, talentTree: number | undefined): boolean {
+    return talentTree === undefined || talentTree === 0 || player.findMainTalentTree() === talentTree;
+}
+
 export function readWhenStarts(now: WhenState, was: WhenState, starts: WhenState): void {
     const hasFightStarted = now.inCombat && !was.inCombat;
     for (const when of WHENS) {

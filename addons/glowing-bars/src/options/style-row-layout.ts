@@ -16,7 +16,7 @@ export interface RowControls {
     remove: Button;
     glowPercent: EditBox;
     spellIdBox: EditBox;
-    choices: { repeat: Button; when: Button; glowTime: Button; animation: Button; glowOn: Button };
+    choices: { repeat: Button; when: Button; glowTime: Button; animation: Button; glowOn: Button; talentTree: Button };
 }
 
 function applyPosition(control: Button | CheckButton | EditBox, frame: Frame, x: number): void {
@@ -36,8 +36,8 @@ export function applyRowView(row: RowControls, columns: ReturnType<typeof findCo
     applyPosition(row.enabled, row.frame, findCenteredX(columns.enabled, 24));
     applyPosition(row.reset, row.frame, columns.actions.x + 2);
     applyPosition(row.remove, row.frame, columns.actions.x + 50);
-    const { repeat, when, glowTime, animation, glowOn } = row.choices;
-    for (const control of [row.glowPercent, repeat, when, glowTime, animation, glowOn]) control.SetShown(isAdvanced);
+    const { repeat, when, glowTime, animation, glowOn, talentTree } = row.choices;
+    for (const control of [row.glowPercent, repeat, when, glowTime, animation, glowOn, talentTree]) control.SetShown(isAdvanced);
     if (!isAdvanced) row.spellIdBox.Hide();
 }
 

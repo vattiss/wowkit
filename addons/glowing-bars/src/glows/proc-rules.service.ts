@@ -69,6 +69,7 @@ export class ProcRulesService {
             // Only a yes counts: the game gives no answer without a target, or for a spell it cannot range
             inRange: (spellId) => this.spellDetails.isInRange(spellId, "target") === true,
             myRole: (_spellId, rule) => this.isMyRole(rule.value ?? 0),
+            myTree: (_spellId, rule) => rule.value !== undefined && this.player.findMainTalentTree() === rule.value,
         };
     }
 

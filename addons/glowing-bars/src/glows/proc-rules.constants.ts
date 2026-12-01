@@ -54,9 +54,12 @@ const EXORCISM: BuiltInProcRule[] = [CREATURE_TYPES.Undead, CREATURE_TYPES.Demon
     isRangeFallback: true,
 }));
 
+/** A paladin's Protection tree, the second of the class's three. */
+const PROTECTION_TREE = 2;
+
 /**
  * Righteous Fury, for a tank who has not cast it: kept dark while its buff is up (remembered through a fight that hides it),
- * else lit while the group has made the player its tank. Solo, or in a group that set no roles, it stays dark.
+ * else lit while the group has made the player its tank, or Protection has most of the paladin's talent points.
  */
 const RIGHTEOUS_FURY: BuiltInProcRule[] = [
     {
@@ -68,6 +71,8 @@ const RIGHTEOUS_FURY: BuiltInProcRule[] = [
         isBuffRemembered: true,
     },
     { spellId: Paladin.RighteousFury, kind: "myRole", value: GROUP_ROLES.Tank, result: "glow", priority: 2 },
+    // Or a Protection paladin's, tanking solo or in a group that set no roles
+    { spellId: Paladin.RighteousFury, kind: "myTree", value: PROTECTION_TREE, result: "glow", priority: 2 },
 ];
 
 /**

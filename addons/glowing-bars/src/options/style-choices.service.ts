@@ -4,17 +4,25 @@ import { OnEvent } from "@wowkit/core";
 import { MessageWindow } from "./message-window";
 import { connectChoiceMenu, listSoundChoices, type MessagesService } from "@wowkit/ui";
 import type { AddonLocale } from "../locale/locale.interface";
-import { ANIMATION_CHOICES, CUSTOM_SOUND_FOLDER, GLOW_TIME_CHOICES, REPEAT_CHOICES, listWhenChoices } from "../settings/settings.constants";
+import {
+    ANIMATION_CHOICES,
+    CUSTOM_SOUND_FOLDER,
+    GLOW_TIME_CHOICES,
+    REPEAT_CHOICES,
+    TALENT_TREE_CHOICES,
+    listWhenChoices,
+} from "../settings/settings.constants";
 import { ANIMATION_TEXTS } from "./animation.section";
 import type { AddonSettingsService, GlowPlace, Style, StyleOverride, When } from "../settings/settings.interface";
 import { isGlowOnIcons } from "../tick/glow-types";
+import { findTalentChoiceName, trimLabel } from "./talent-tree-names";
 import type { StyleService } from "../settings/style.service";
 import type { TextKey } from "../locale/texts.constants";
 import { COLUMN, findCenteredX, type Column } from "./style-table.constants";
 import type { StyleRow } from "./style-rows.service";
 
 /** The parts of a look picked from a list. */
-type ChosenPart = "sound" | "repeat" | "when" | "glowTime" | "animation" | "glowOn";
+type ChosenPart = "sound" | "repeat" | "when" | "glowTime" | "animation" | "glowOn" | "talentTree";
 
 /** The buttons of a row that open a list of choices. */
 export interface ChoiceButtons {
@@ -23,6 +31,7 @@ export interface ChoiceButtons {
     glowTime: Button;
     animation: Button;
     glowOn: Button;
+    talentTree: Button;
 }
 
 /** The words of each place a glow can go (its Glow on), in the list's order, and short on its button; none chosen is Both. */
@@ -31,6 +40,9 @@ export const GLOW_ON_TEXTS: [place: GlowPlace, text: TextKey, short: TextKey][] 
     ["bars", "GLOW_ON_BARS", "GLOW_ON_BARS_SHORT"],
     ["icons", "GLOW_ON_ICONS", "GLOW_ON_ICONS_SHORT"],
 ];
+
+/** The letters of a tree's name the Talent column's button has room for. */
+const TALENT_LABEL_LENGTH = 8;
 
 /** The words of each When. */
 export const WHEN_TEXTS: { [when in When]: TextKey } = {
@@ -97,6 +109,9 @@ export class StyleChoicesService {
             glowOn: this.createChoiceButton(frame, COLUMN.glowOn, 64, getRow, "glowOn", () =>
                 GLOW_ON_TEXTS.map(([place, text]) => ({ value: place, label: this.locale.getText(text) })),
             ),
+            talentTree: this.createChoiceButton(frame, COLUMN.talentTree, 68, getRow, "talentTree", () =>
+                TALENT_TREE_CHOICES.map((tree) => ({ value: tree, label: findTalentChoiceName(tree, this.locale) })),
+            ),
         };
     }
 
@@ -110,6 +125,8 @@ export class StyleChoicesService {
         buttons.animation.SetText(this.locale.getText(ANIMATION_TEXTS[style.animation]));
         const place = style.glowOn ?? "both";
         buttons.glowOn.SetText(this.locale.getText(GLOW_ON_TEXTS.find(([each]) => each === place)![2]));
+        // The list names each tree in full; the narrow button cuts a long name short
+        buttons.talentTree.SetText(trimLabel(findTalentChoiceName(style.talentTree, this.locale), TALENT_LABEL_LENGTH));
     }
 
     /** The Glow on of a row shows in the Advanced view, on a row of a type that can glow on the icons at all. */

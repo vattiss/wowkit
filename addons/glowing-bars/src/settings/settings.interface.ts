@@ -74,6 +74,8 @@ export interface Style {
     before?: number;
     /** Where it glows: the action bars, the Cooldown Manager's icons, or both (none: both, see glow-place). */
     glowOn?: GlowPlace;
+    /** The talent tree it glows in (its Talent column): 1 to 3 in the class's order, 0 (or none) any. */
+    talentTree?: number;
 }
 
 /** Where a glow goes: the action bars and the icons of the Cooldown Manager's windows that glow, the bars alone, or the icons alone. */
@@ -227,6 +229,11 @@ export interface AddonSettings {
     isMissingTrackingEnabled: boolean;
     /** A debuff of the player's, added by its ID, missing on the target in a fight (Serpent Sting, Hunter's Mark). */
     isMissingDebuffEnabled: boolean;
+    /**
+     * How long each cooldown lasts, as read from the client (talents included), by spell ID: in a fight the client hides the
+     * cooldowns, and a cast counts from this. Forgotten when the talents change.
+     */
+    cooldownLengths: { [lengthKey: string]: number | undefined };
     /** How long each debuff of the player's lasts, as learned from its aura on a target (by its name key). */
     debuffDurations: { [debuffKey: string]: number | undefined };
     /** A shaman's totem that is gone (killed, run out): the one dropped last in its element glows. */

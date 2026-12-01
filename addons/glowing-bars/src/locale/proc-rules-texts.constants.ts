@@ -39,6 +39,11 @@ export const PROC_RULES_TEXTS = {
     ROLE_TANK: "Tank",
     ROLE_HEALER: "Healer",
     ROLE_DAMAGE: "Damage",
+    COND_MY_TREE: "My talent tree: %s",
+    TIP_RULE_MY_TREE: "Holds while this tree has the most of your talent points. With none spent, no tree holds.",
+    TREE_1: "Tree 1",
+    TREE_2: "Tree 2",
+    TREE_3: "Tree 3",
     CREATURE_BEAST: "Beast",
     CREATURE_DRAGONKIN: "Dragonkin",
     CREATURE_DEMON: "Demon",
@@ -86,6 +91,10 @@ export const PROC_RULES_TEXTS = {
     HELP_RULES_RANGE: "In range",
     HELP_RULES_RANGE_HOW:
         "the game says the target is in the spell's range (Feral Charge out of its dead zone). No target, or no answer: no glow.",
+    HELP_RULES_ROLE: "My role",
+    HELP_RULES_ROLE_HOW: "the role the group finder or the raid gave you (Tank, Healer, Damage). Solo, or with no roles set: none.",
+    HELP_RULES_TREE: "My talent tree",
+    HELP_RULES_TREE_HOW: "the tree with the most of your talent points. With none spent: none.",
     HELP_RULES_HEALTH: "Target health below, My health below",
     HELP_RULES_HEALTH_HOW:
         "only the game knows the health: the glow fades in below the percent, with no sound, repeat or glow time, and Glow only. It always has a row of its own on the Procs tab.",

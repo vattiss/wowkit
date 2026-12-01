@@ -20,6 +20,7 @@ export * from "./player.service";
 export { findMacroOfSlot } from "./utils/macro-text.utils";
 export * from "./utils/protected-call.utils";
 export * from "./utils/share-string.utils";
+export * from "./utils/talent-tree.utils";
 export * from "./utils/global.utils";
 export * from "./utils/item-button.utils";
 export * from "./utils/secret-value.utils";

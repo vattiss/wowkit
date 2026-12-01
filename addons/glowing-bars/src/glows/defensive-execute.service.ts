@@ -24,7 +24,7 @@ import type { AddonSettingsService, Style } from "../settings/settings.interface
 import type { StyleService } from "../settings/style.service";
 import { findWords } from "../tick/message-words";
 import { findGlowTargets } from "./glow-place";
-import { createWhenState, readWhenState } from "../tick/when-state";
+import { createWhenState, isTalentTreeOn, readWhenState } from "../tick/when-state";
 
 /** The curve ends here: its short ramp is over at 20%, where Execute can be used. */
 const CURVE_END_PERCENT = 22;
@@ -59,7 +59,7 @@ export class DefensiveExecuteService {
         const spellId = this.findExecute();
         const style = this.styles.getStyle("proc", DEFENSIVE_EXECUTE_ROW);
         const alpha =
-            spellId !== undefined && readWhenState(this.player, this.whenState)[style.when]
+            spellId !== undefined && readWhenState(this.player, this.whenState)[style.when] && isTalentTreeOn(this.player, style.talentTree)
                 ? this.curves.getHealthAlpha("target", CURVE_END_PERCENT, "below", style.glowPercent / 100)
                 : undefined;
         if (spellId === undefined || alpha === undefined) {

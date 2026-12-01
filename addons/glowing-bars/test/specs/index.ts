@@ -117,3 +117,6 @@ import "./missing-debuff-brute.spec";
 import "./glow-on-brute.spec";
 import "./profile-share.spec";
 import "./profile-share-fuzz.spec";
+import "./cooldown-length.spec";
+import "./talent-column.spec";
+import "./talent-glows.spec";

@@ -1,0 +1,109 @@
+// The length of a cooldown in a fight, where the game hides the cooldowns (issue #102): a cast counts from the length the
+// game showed for the spell's own cast before (talents shorten it: Improved Fire Blast makes Fire Blast's 8 seconds 6),
+// kept through a /reload, forgotten when the talents change; else from the spell's base cooldown. A cooldown running since
+// before the login, or begun by another spell, teaches nothing: it may be shorter than the spell's own.
+import {
+    createWorld,
+    describe,
+    expect,
+    it,
+    learnSpell,
+    MAGE,
+    playAs,
+    reloadWorld,
+    type SpellDefinition,
+    type World,
+} from "@wowkit/test-kit";
+
+const FIRE_BLAST: SpellDefinition = { id: 10199, name: "Fire Blast", rank: 7, icon: 135807, isHarmful: true, cooldownSeconds: 8 };
+const TALENTED = 6;
+
+/** A mage with Fire Blast on button 1, added as a ready cooldown that glows whenever it is ready. */
+function createMage(saved: Record<string, unknown> = {}, setUp?: (state: World["state"]) => void): World {
+    const world = createWorld(
+        (state) => {
+            playAs(state, MAGE);
+            learnSpell(state, FIRE_BLAST);
+            state.bars[1] = FIRE_BLAST.id;
+            setUp?.(state);
+        },
+        { addedSpells: [{ id: FIRE_BLAST.id, reminderType: "readyCooldown" }], styles: { readyCooldown: { when: "always" } }, ...saved },
+    );
+    world.advance(1);
+    return world;
+}
+
+/** Casts Fire Blast; out of a fight the game shows its talented cooldown. */
+function cast(world: World): void {
+    world.fire("UNIT_SPELLCAST_SUCCEEDED", "player", `cast-${GetTime()}`, FIRE_BLAST.id);
+    world.state.cooldowns[FIRE_BLAST.id] = { start: GetTime(), duration: TALENTED };
+}
+
+/** A cast out of a fight, its cooldown seen to the end: the game showed its length. */
+function castAtPeace(world: World): void {
+    cast(world);
+    world.advance(TALENTED + 1);
+    world.state.cooldowns[FIRE_BLAST.id] = undefined;
+    world.advance(1);
+}
+
+/** A fight, the game hiding the cooldowns; a cast in it. The seconds after the cast its button glows again. */
+function measureInFight(world: World): number {
+    world.state.isInCombat = true;
+    world.state.areCooldownsHidden = true;
+    world.fire("PLAYER_REGEN_DISABLED");
+    world.advance(1);
+    cast(world);
+    // A tick sees the cast: the glow of its last return goes out
+    world.advance(0.5);
+    let waited = 0.5;
+    while (world.glowsOn(1) === 0 && waited < 15) {
+        world.advance(0.25);
+        waited += 0.25;
+    }
+    return waited;
+}
+
+describe("a cooldown in a fight that hides it", () => {
+    it("comes back after the length the game showed for its cast, talents included, not its base length", () => {
+        const world = createMage();
+        castAtPeace(world);
+        expect(world.getSavedSettings()?.cooldownLengths).toEqual({ [string.format("%d", FIRE_BLAST.id)]: TALENTED });
+        const waited = measureInFight(world);
+        expect(waited > TALENTED - 0.5 && waited <= TALENTED + 0.75).toBe(true);
+    });
+
+    it("keeps that length through a /reload", () => {
+        const first = createMage();
+        castAtPeace(first);
+        const world = reloadWorld(first);
+        world.advance(1);
+        const waited = measureInFight(world);
+        expect(waited > TALENTED - 0.5 && waited <= TALENTED + 0.75).toBe(true);
+    });
+
+    it("forgets it when the talents change, and goes by the base length until it is shown again", () => {
+        const world = createMage();
+        castAtPeace(world);
+        world.advance(10);
+        world.fire("CHARACTER_POINTS_CHANGED");
+        expect(world.getSavedSettings()?.cooldownLengths).toEqual({});
+        expect(measureInFight(world) > TALENTED + 1).toBe(true);
+    });
+
+    it("forgets nothing for the talent events of the loading itself", () => {
+        const world = createMage({ cooldownLengths: { [string.format("%d", FIRE_BLAST.id)]: TALENTED } });
+        world.fire("PLAYER_TALENT_UPDATE");
+        expect(world.getSavedSettings()?.cooldownLengths).toEqual({ [string.format("%d", FIRE_BLAST.id)]: TALENTED });
+    });
+
+    it("learns nothing from a cooldown running since before the login, nor from one no cast of the spell began", () => {
+        const world = createMage({}, (state) => (state.cooldowns[FIRE_BLAST.id] = { start: GetTime(), duration: 3 }));
+        world.advance(4);
+        expect(world.getSavedSettings()?.cooldownLengths).toEqual({});
+        // A lockout another spell began
+        world.state.cooldowns[FIRE_BLAST.id] = { start: GetTime(), duration: 2 };
+        world.advance(3);
+        expect(world.getSavedSettings()?.cooldownLengths).toEqual({});
+    });
+});
