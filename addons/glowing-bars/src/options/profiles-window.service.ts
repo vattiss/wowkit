@@ -9,7 +9,8 @@ import type { TextKey } from "../locale/texts.constants";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import { BASIC_WINDOW_WIDTH, WINDOW_HEIGHT } from "./style-table.constants";
 import { COMMAND } from "./table-command";
-import { ProfileShareRows } from "./profile-share-rows";
+import { ProfileShareRows, type ShareRowsHost } from "./profile-share-rows";
+import { ProfileNameRows } from "./profile-name-rows";
 import { ProfileShare } from "../settings/profile-share";
 
 const BUTTON_WIDTH = 80;
@@ -69,14 +70,16 @@ export class ProfilesWindowService {
         tab.addHeader(readText("HDR_PROFILE"));
         this.addActiveRow(tab, window);
         this.addUsedByRow(tab);
+        const host: ShareRowsHost = {
+            controlLeft: CONTROL_LEFT,
+            confirmThenAskReload: (question, name, yesText, act) => this.confirmThenAskReload(window, question, name, yesText, act),
+        };
+        new ProfileNameRows(this.settings, this.locale, this.messages).addRows(tab, host);
         this.addCopyRow(tab, window);
         this.addResetRow(tab, window);
         this.addDeleteRow(tab, window);
         this.addReloadRow(tab);
-        new ProfileShareRows(this.share, this.locale, this.messages).addRows(tab, {
-            controlLeft: CONTROL_LEFT,
-            confirmThenAskReload: (question, name, yesText, act) => this.confirmThenAskReload(window, question, name, yesText, act),
-        });
+        new ProfileShareRows(this.share, this.locale, this.messages).addRows(tab, host);
         this.tab = tab;
         return window;
     }

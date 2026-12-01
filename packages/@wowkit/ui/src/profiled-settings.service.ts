@@ -15,6 +15,7 @@ import { OnGameEvent, type EventBus, type OnAddonLoaded } from "@wowkit/core";
 import type { SavedVariablesService } from "@wowkit/wow";
 import type { SettingsStore } from "./settings.service";
 import { describeCharacter, findPlayer, pickProfileName, type CharacterInfo } from "./character-identity";
+import { resolveRenames, type ProfileRenames } from "./profile-renames";
 
 /** Where a character's entry in the account's data says who it is (name, realm, race, class). */
 const ABOUT_KEY = "about";
@@ -26,6 +27,8 @@ interface AccountTable {
     profiles?: { [name: string]: Record<string, unknown> | undefined };
     /** Each character's settings that every character may see, by its GUID. */
     characters?: { [key: string]: Record<string, unknown> | undefined };
+    /** A renamed profile's old name to its new one, for a character whose own data still names it the old way. */
+    renamedProfiles?: ProfileRenames;
 }
 
 /** What a character keeps: the name of its own profile, and the settings of its own besides. */
@@ -86,7 +89,8 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         const saved = this.characterVariables.loadTable<CharacterTable & Record<string, unknown>>();
         const character: CharacterTable & Record<string, unknown> = saved ?? {};
         this.player = this.findCharacter();
-        const oldName = character.profileName;
+        // A profile renamed on another character goes by its new name
+        const oldName = resolveRenames(account.profiles, account.renamedProfiles, character.profileName);
         // No profile yet (new, or saved before profiles), or its own gone: one of its own
         const isOwn = oldName !== undefined && account.profiles[oldName] !== undefined;
         const profileName = isOwn ? oldName : this.createOwnProfile(account);
@@ -166,6 +170,42 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         // The copy for older builds is left at the reload's logout and wins at the next load: it must be of the new profile,
         // not carry the old one's settings into it
         this.profile = target;
+        return true;
+    }
+
+    /**
+     * A new profile of this name, empty (the defaults) or a copy of this one, that this character goes on from the next load
+     * of the interface on; false when the name is empty or taken.
+     */
+    createProfile(name: string, isCopy: boolean): boolean {
+        const profiles = (this.account.profiles ??= {});
+        if (name === "" || profiles[name] !== undefined) return false;
+        profiles[name] = isCopy ? this.readProfileValues() : {};
+        if (this.account.renamedProfiles !== undefined) this.account.renamedProfiles[name] = undefined;
+        this.useProfile(name);
+        // Until the reload the addon goes on reading the settings: an empty one takes the defaults at once
+        this.fillProfileDefaults();
+        return true;
+    }
+
+    /**
+     * The profile this character is on takes a new name, for every character on it; false when the name is empty, the same,
+     * or taken. Another character's own data names it the old way until its next login, which follows the rename.
+     */
+    changeProfileName(name: string): boolean {
+        const profiles = (this.account.profiles ??= {});
+        const old = this.getProfileName();
+        if (name === "" || name === old || profiles[name] !== undefined) return false;
+        profiles[name] = profiles[old];
+        profiles[old] = undefined;
+        const renames = (this.account.renamedProfiles ??= {});
+        renames[old] = name;
+        renames[name] = undefined;
+        (this.character as CharacterTable).profileName = name;
+        for (const [, entry] of pairs(this.account.characters ?? {})) {
+            const fields = entry as Record<string, unknown>;
+            if (fields[PROFILE_KEY] === old) fields[PROFILE_KEY] = name;
+        }
         return true;
     }
 
