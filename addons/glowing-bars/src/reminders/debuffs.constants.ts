@@ -16,6 +16,7 @@ export const DEBUFF_SECONDS: [spellId: number, seconds: number][] = [
     [Warlock.Corruption, 18],
     [Warlock.CurseOfAgony, 24],
     [Warrior.SunderArmor, 30],
+    [Warrior.DemoralizingShout, 30],
 ];
 
 /** The debuffs of each class on the Debuffs tab without being added: the first damage over time of a class, to try. */
