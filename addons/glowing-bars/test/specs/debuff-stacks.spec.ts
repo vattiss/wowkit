@@ -99,6 +99,29 @@ describe("Sunder Armor, which stacks to 5", () => {
         expect(world.glowsOn(2)).toBe(1);
     });
 
+    it("counts another warrior's stacks where the game shows them, and keeps them into a fight", () => {
+        const world = createWarrior(false);
+        const sunder = (stacks: number): void => {
+            world.state.target!.debuffs = [{ ...world.makeAura(SUNDER.name, SUNDER.id, 30, "raid1"), stacks }];
+            world.advance(1);
+        };
+        sunder(3);
+        expect(world.glowsOn(2)).toBe(1);
+        sunder(5);
+        expect(world.glowsOn(2)).toBe(0);
+        world.state.isInCombat = true;
+        world.state.target!.debuffs = [];
+        world.advance(1);
+        expect(world.glowsOn(2)).toBe(0);
+    });
+
+    it("still asks for the player's own debuff that does not stack, whoever else has put theirs on", () => {
+        const world = createWarrior(false);
+        world.state.target!.debuffs = [world.makeAura(DEMO_SHOUT.name, DEMO_SHOUT.id, 30, "raid1")];
+        world.advance(1);
+        expect(world.glowsOn(1)).toBe(1);
+    });
+
     it("keeps each enemy's stacks apart", () => {
         const world = createWarrior(true);
         for (let count = 1; count <= 5; count++) cast(world, SUNDER);

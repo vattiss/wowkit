@@ -1,7 +1,7 @@
 // The debuffs of the Debuffs tab (beta), the class's own and those the player added by their ID (Serpent Sting, Hunter's
 // Mark): with a living enemy targeted, in the spell's range (a shout has none: it reaches it anywhere) and the spell
 // castable, a debuff's button glows while the enemy lacks the player's own debuff of it, or all its stacks (Sunder Armor),
-// or it is about to run out (its row's Before). Its When says when that may show: with an enemy targeted by default. Where
+// or it is about to run out (its row's Before); stacks other players added count where the game shows them. Its When says when that may show: with an enemy targeted by default. Where
 // the game shows the target's debuffs, they are read; where it hides them (in a fight), the debuff is foreseen from the
 // player's casts (DebuffMemoryService).
 import { OnGameEvent } from "@wowkit/core";
@@ -101,9 +101,22 @@ export class DebuffReminderService {
         return scan.auras;
     }
 
-    /** What the game shows of the player's own aura of the debuff on the target: its length, time left and stacks, or none. */
+    /** Every debuff on the target, anyone's, as the game shows them; undefined when it hides any. */
+    private readAnyonesDebuffs(): AuraEntry[] | undefined {
+        const scan = this.auras.scanAuras("target", "HARMFUL");
+        return scan.isUnreadable ? undefined : scan.auras;
+    }
+
+    /**
+     * What the game shows of the debuff on the target: its length, time left and stacks, or none. The player's own aura; for
+     * one that stacks, anyone's (every warrior's Sunder Armor adds to the same stacks).
+     */
     private noteShownAura(key: string, spellId: number, name: string, shown: AuraEntry[]): void {
-        const aura = shown.find((entry) => entry.caster !== "other" && (entry.spellId === spellId || isSameName(entry.name, name)));
+        const isShared = this.memory.findWantedStacks(name) > 1;
+        const counted = (isShared ? this.readAnyonesDebuffs() : undefined) ?? shown;
+        const aura = counted.find(
+            (entry) => (isShared || entry.caster !== "other") && (entry.spellId === spellId || isSameName(entry.name, name)),
+        );
         if (aura?.duration !== undefined) this.memory.recordSeconds(key, aura.duration);
         this.memory.updateEnd(key, aura?.remain, aura?.stacks);
     }
