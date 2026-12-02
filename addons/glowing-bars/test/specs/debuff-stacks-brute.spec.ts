@@ -1,5 +1,5 @@
 // A warrior's debuffs on the Debuffs tab, by brute force: Sunder Armor (5 stacks, 30 seconds each, in melee range) and
-// Demoralizing Shout (around the warrior, 30 seconds), through random target changes among a few enemies, deaths, distances,
+// Demoralizing Shout (around the warrior, 45 seconds), through random target changes among a few enemies, deaths, distances,
 // casts (an ally warrior's Sunders too, out of a fight, as they add to the same stacks), fights that hide the target's debuffs and peace that shows them, and time. A model knows each enemy's stacks and
 // ends; after each step Sunder glows exactly while the living enemy targeted is in its range and lacks all 5 stacks, and
 // the shout while that enemy lacks it, wherever it stands. Each case is played from its seed: a failure names it.
@@ -22,7 +22,9 @@ import {
 
 const DEMO_SHOUT: SpellDefinition = { id: 1160, name: "Demoralizing Shout", rank: 1, icon: 132366, isHarmful: true };
 const SUNDER: SpellDefinition = { id: 7386, name: "Sunder Armor", rank: 1, icon: 132363, isHarmful: true, maxRange: 5 };
-const SECONDS = 30;
+/** How long each lasts on Forever: Sunder 30 seconds, the shout 45. */
+const SUNDER_SECONDS = 30;
+const SHOUT_SECONDS = 45;
 const SHOUT_RADIUS = 10;
 const SEEDS = 16;
 const STEPS = 40;
@@ -68,7 +70,7 @@ function applyTarget(world: World, truth: Truth): void {
         name: spell.name,
         spellId: spell.id,
         expirationTime: end,
-        duration: SECONDS,
+        duration: spell.id === SUNDER.id ? SUNDER_SECONDS : SHOUT_SECONDS,
         sourceUnit: "player",
     });
     if (!enemy.isDead && enemy.sunderEnd > now)
@@ -100,7 +102,7 @@ function pickTarget(truth: Truth, random: Random): string {
 function addSunder(enemy: Enemy, by: string): void {
     const now = GetTime();
     enemy.sunderStacks = enemy.sunderEnd > now ? math.min(enemy.sunderStacks + 1, 5) : 1;
-    enemy.sunderEnd = now + SECONDS;
+    enemy.sunderEnd = now + SUNDER_SECONDS;
     enemy.sunderBy = by;
 }
 
@@ -126,7 +128,7 @@ function castAllySunder(truth: Truth): string {
 function castShout(world: World, truth: Truth): string {
     const enemy = truth.target;
     if (enemy === undefined || enemy.isDead || truth.yards > SHOUT_RADIUS) return "no shout";
-    enemy.shoutEnd = GetTime() + SECONDS;
+    enemy.shoutEnd = GetTime() + SHOUT_SECONDS;
     world.fire("UNIT_SPELLCAST_SUCCEEDED", "player", `cast-shout-${GetTime()}`, DEMO_SHOUT.id);
     return "shout";
 }

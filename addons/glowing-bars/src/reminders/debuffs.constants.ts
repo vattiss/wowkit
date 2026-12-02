@@ -1,6 +1,6 @@
 // The debuffs a class has on the Debuffs tab from the start (the player adds more by ID), and how long the common ones
 // last until one is seen on a target and its own length is learned (by its name, so every rank counts). Their lengths in the
-// Classic game: each rank lasts the same.
+// Forever game: each rank lasts the same. In a fight the game hides a debuff that starts it, so the list is what counts there.
 import { Hunter, Priest, Warlock, Warrior } from "@wowkit/wow-data";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 
@@ -16,7 +16,8 @@ export const DEBUFF_SECONDS: [spellId: number, seconds: number][] = [
     [Warlock.Corruption, 18],
     [Warlock.CurseOfAgony, 24],
     [Warrior.SunderArmor, 30],
-    [Warrior.DemoralizingShout, 30],
+    // Forever's shout lasts 45 seconds (30 in Classic)
+    [Warrior.DemoralizingShout, 45],
 ];
 
 /** The debuffs of each class on the Debuffs tab without being added: the first damage over time of a class, to try. */
