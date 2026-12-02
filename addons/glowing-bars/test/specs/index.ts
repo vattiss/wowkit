@@ -122,3 +122,4 @@ import "./talent-column.spec";
 import "./talent-glows.spec";
 import "./profile-users.spec";
 import "./profile-names.spec";
+import "./profile-system-fuzz.spec";
