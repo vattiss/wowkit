@@ -75,3 +75,17 @@ profile cannot be made, named or renamed by the player.
 - A switch asks first, then reloads, as Copy from and Reset do.
 - "New characters use this profile" is in the first round, off by default.
 - A profile per talent spec waits for a later round.
+
+## Next round: sharing in chat (as WeakAuras does)
+
+Not started; first a check in the game that addon messages get through on Forever, also in instances.
+
+1. **Share in chat** (Profiles window) puts plain text in the chat box: `[Glowing Bars: Anna's Holy profile]`. The server
+   lets no addon link out ("local links only" in Blizzard's LinkUtil handler), so the text is what goes.
+2. The receiver's addon turns that text into a clickable link in its own chat (an `addon:` link, local).
+3. A click asks the sender's addon for the profile by an addon message (`C_ChatInfo.SendAddonMessage`, `CHAT_MSG_ADDON`);
+   the sender answers in pieces of at most 255 characters, at a limited rate.
+4. All of it in, the import's summary comes up, then Import: nothing is taken in without the question.
+
+Limits: the sender must be online, and the link lasts until its next reload (the profile is kept in memory at sharing).
+Only data asked for, from the player asked, up to a size, is taken; it goes through the checks a pasted string does.
