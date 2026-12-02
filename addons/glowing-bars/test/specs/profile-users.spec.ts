@@ -54,7 +54,7 @@ describe("which character is on which profile", () => {
         openProfilesWindow(anna);
         anna.setOption("deleteProfile", BOB.profile);
         const box = anna.frames.find((frame) => frame.name === "GlowingBarsProfilesQuestion");
-        expect(box?.fontStrings.some((text) => text.text?.includes("Bob use it") === true)).toBe(true);
+        expect(box?.fontStrings.some((text) => text.text?.includes("Used by Bob") === true)).toBe(true);
     });
 });
 
