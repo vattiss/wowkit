@@ -39,7 +39,7 @@ On your first character, the settings window opens on its **Welcome** tab: a **S
 
 In the **/gb** table, every reminder type, and every spell of your class, can have its own color, glow strength, message, sound, animation and timing, and can be switched off. In the settings window you choose which bars glow, which bars stay faded until they glow, how the messages look, and more. Your own sounds can be added too.
 
-Got your class set up just right? **Profiles** (top left of the settings) exports your setup as a string to share with friends or keep as a backup, and imports one back.
+Playing several characters? **Profiles** (top left of the settings) lets them share one setup: switch a character to any profile, start a new one, rename it, or pick the profile new characters start on. Got your class set up just right? Export it as a string to share with friends or keep as a backup, and import one back.
 
 Macros glow for the spell they show with #showtooltip, and for every spell they cast without it.
 

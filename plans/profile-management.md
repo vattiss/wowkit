@@ -1,6 +1,6 @@
 # Plan: profile management (Glowing Bars)
 
-Status: planned, decisions taken; not started. The export and import of #93 is built on this branch; the rest below comes next.
+Status: built on this branch (steps 1 to 7, with the export and import of #93); sharing in chat is the next round.
 
 ## Today
 
@@ -37,8 +37,9 @@ profile cannot be made, named or renamed by the player.
   profiles are in use (Delete), and who shares the active one ("Used by: …").
 - **Rename** cannot rewrite another character's own data. The account keeps a map of old names to new
   (`renamedProfiles`), followed at that character's next login, then the character's own data is updated.
-- **Delete** refuses a profile some character uses (by the mirror). Should one still point at a deleted profile (a
-  mirror never written), it gets one of its own at login, as today.
+- **Delete** offers any profile but the active one, also one a character uses: the account cannot tell a character
+  deleted in the game from one that has not logged in for a while. The question names who is on it; such a character
+  gets its settings back at its next login, from the copy in its own data, in a profile of its own.
 - **Switching** changes the character's `profileName` and reloads: the addon reads its settings as it loads, as for
   Copy from today. The settings of the character's own stay with it.
 - **Older builds:** the copy of the profile in the character's own data at logout stays as it is, so going back to an
@@ -66,7 +67,7 @@ profile cannot be made, named or renamed by the player.
 | New profile | A name, then Empty (the defaults) or Copy (of the active one); it becomes active, after a reload. |
 | Rename | The active profile's new name, for every character on it. |
 | Copy from, Reset | As today, on the active profile. |
-| Delete | Any profile no character uses. |
+| Delete | Any profile but the active one; the question names who is on it, who gets their settings back at their next login. |
 | New characters | Their own (the default, as today) or a profile every new character starts on. |
 | Share | Export; Import with a larger box, a summary first, and the new profile made active if wanted. |
 
