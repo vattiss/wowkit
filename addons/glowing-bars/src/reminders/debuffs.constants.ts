@@ -1,8 +1,11 @@
 // The debuffs a class has on the Debuffs tab from the start (the player adds more by ID), and how long the common ones
 // last until one is seen on a target and its own length is learned (by its name, so every rank counts). Their lengths in the
 // Classic game: each rank lasts the same.
-import { Hunter, Priest, Warlock } from "@wowkit/wow-data";
+import { Hunter, Priest, Warlock, Warrior } from "@wowkit/wow-data";
 import type { AddedSpellsService } from "../glows/added-spells.service";
+
+/** The debuffs that stack, and how many stacks they glow until (any rank: by name). One not listed glows until it is on. */
+export const DEBUFF_STACKS: [spellId: number, stacks: number][] = [[Warrior.SunderArmor, 5]];
 
 /** A debuff's spell (any rank: its name is what counts) and how long it lasts, in seconds. */
 export const DEBUFF_SECONDS: [spellId: number, seconds: number][] = [
@@ -12,6 +15,7 @@ export const DEBUFF_SECONDS: [spellId: number, seconds: number][] = [
     // Corruption's first ranks are shorter (12 and 15 seconds): its own length is learned once the game shows its aura
     [Warlock.Corruption, 18],
     [Warlock.CurseOfAgony, 24],
+    [Warrior.SunderArmor, 30],
 ];
 
 /** The debuffs of each class on the Debuffs tab without being added: the first damage over time of a class, to try. */

@@ -1,8 +1,9 @@
 // The debuffs of the Debuffs tab (beta), the class's own and those the player added by their ID (Serpent Sting, Hunter's
-// Mark): with a living enemy targeted, in the spell's range and the spell castable, a debuff's button glows while the enemy
-// lacks the player's own debuff of it, or it is about to run out (its row's Before). Its When says when that may show: with
-// an enemy targeted by default. Where the game shows the target's debuffs, they are read; where it hides them
-// (in a fight), the debuff is foreseen from the player's casts (DebuffMemoryService).
+// Mark): with a living enemy targeted, in the spell's range (a shout has none: it reaches it anywhere) and the spell
+// castable, a debuff's button glows while the enemy lacks the player's own debuff of it, or all its stacks (Sunder Armor),
+// or it is about to run out (its row's Before). Its When says when that may show: with an enemy targeted by default. Where
+// the game shows the target's debuffs, they are read; where it hides them (in a fight), the debuff is foreseen from the
+// player's casts (DebuffMemoryService).
 import { OnGameEvent } from "@wowkit/core";
 import {
     type ActionBarsService,
@@ -80,8 +81,17 @@ export class DebuffReminderService {
     private findShownDebuff(debuff: DebuffEntry): number | undefined {
         const learned = this.spells.resolve(debuff.spellId);
         if (learned === undefined || this.settings.get("enabledSpells")[buildDebuffSwitchKey(debuff.switchId)] === false) return undefined;
-        if (!this.actionBars.isOnBars(learned) || this.spellDetails.isInRange(learned, "target") !== true) return undefined;
+        if (!this.actionBars.isOnBars(learned) || !this.isInReach(learned)) return undefined;
         return this.spellDetails.readUsability(learned).isUsable === true ? learned : undefined;
+    }
+
+    /**
+     * Is the target in the spell's range: the game must say so (no answer is no). A spell with no range of its own (a shout,
+     * around the player) has no answer: it reaches the target wherever it stands.
+     */
+    private isInReach(spellId: number): boolean {
+        const isTargetInRange = this.spellDetails.isInRange(spellId, "target");
+        return isTargetInRange === true || (isTargetInRange === undefined && !this.spellDetails.hasOwnRange(spellId));
     }
 
     /** The player's debuffs on the target as the game shows them; undefined when it hides them (in a fight none proves nothing). */
@@ -91,18 +101,24 @@ export class DebuffReminderService {
         return scan.auras;
     }
 
+    /** What the game shows of the player's own aura of the debuff on the target: its length, time left and stacks, or none. */
+    private noteShownAura(key: string, spellId: number, name: string, shown: AuraEntry[]): void {
+        const aura = shown.find((entry) => entry.caster !== "other" && (entry.spellId === spellId || isSameName(entry.name, name)));
+        if (aura?.duration !== undefined) this.memory.recordSeconds(key, aura.duration);
+        this.memory.updateEnd(key, aura?.remain, aura?.stacks);
+    }
+
     /** Is the debuff of this spell missing on the target, or about to run out? What the game shows corrects what was foreseen. */
     private isMissing(spellId: number, shown: AuraEntry[] | undefined): boolean {
         const name = this.spells.getSpellName(spellId);
         if (name === undefined || name === "") return false;
         const key = buildNameKey(name);
-        if (shown !== undefined && !this.secrecy.isAuraSecret(spellId)) {
-            const aura = shown.find((entry) => entry.caster !== "other" && (entry.spellId === spellId || isSameName(entry.name, name)));
-            if (aura?.duration !== undefined) this.memory.recordSeconds(key, aura.duration);
-            this.memory.updateEnd(key, aura?.remain);
-        }
+        if (shown !== undefined && !this.secrecy.isAuraSecret(spellId)) this.noteShownAura(key, spellId, name, shown);
         const end = this.memory.findEnd(key);
         const now = this.clock.getCurrentTime();
-        return end === undefined || end <= now || isAboutToExpire(end - now, this.styles?.findBefore("missingDebuff", spellId) ?? 0);
+        if (end === undefined || end <= now) return true;
+        // One that stacks glows until it has them all (Sunder Armor at 5)
+        if (this.memory.findStacks(key) < this.memory.findWantedStacks(name)) return true;
+        return isAboutToExpire(end - now, this.styles?.findBefore("missingDebuff", spellId) ?? 0);
     }
 }

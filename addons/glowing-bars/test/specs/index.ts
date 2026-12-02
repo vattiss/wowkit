@@ -118,3 +118,4 @@ import "./glow-on-brute.spec";
 import "./cooldown-length.spec";
 import "./talent-column.spec";
 import "./talent-glows.spec";
+import "./debuff-stacks.spec";

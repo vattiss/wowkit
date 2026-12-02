@@ -2,7 +2,8 @@
 // code, so a cast of an added debuff at the enemy targeted is taken to put it on that enemy for as long as it lasts. Each
 // enemy is kept apart by its GUID, so one targeted again still has its debuff; one that dies loses them. How long a debuff
 // lasts is learned from its aura whenever the game shows it (kept per character), else taken from a short list; with
-// neither, a cast counts until the target changes. Where the game shows the aura, the aura is the truth.
+// neither, a cast counts until the target changes. Where the game shows the aura, the aura is the truth. A debuff that
+// stacks (Sunder Armor) counts its stacks too: each cast adds one and starts its time over; it runs out, they are gone.
 import { OnEvent, OnGameEvent } from "@wowkit/core";
 import {
     type ClockService,
@@ -15,11 +16,17 @@ import {
     isSameName,
 } from "@wowkit/wow";
 import type { AddedSpellsService } from "../glows/added-spells.service";
-import { DEBUFF_SECONDS, listDebuffs } from "../reminders/debuffs.constants";
+import { DEBUFF_SECONDS, DEBUFF_STACKS, listDebuffs } from "../reminders/debuffs.constants";
 import type { AddonSettingsService } from "../settings/settings.interface";
 
 /** The end of a debuff whose length is not known: it counts until the target changes. */
 const UNTIL_TARGET_CHANGES = math.huge;
+
+/** A debuff on an enemy: when it runs out, and how many stacks it has. */
+interface DebuffOn {
+    end: number;
+    stacks: number;
+}
 
 /** Has the map no entry at all? */
 function isEmptyMap<K extends AnyNotNil, V>(map: LuaMap<K, V>): boolean {
@@ -29,7 +36,7 @@ function isEmptyMap<K extends AnyNotNil, V>(map: LuaMap<K, V>): boolean {
 
 export class DebuffMemoryService {
     /** When the debuffs cast on each enemy run out: by the enemy's GUID, then by the debuff's name key. */
-    private readonly ends = new LuaMap<string, LuaMap<string, number>>();
+    private readonly ends = new LuaMap<string, LuaMap<string, DebuffOn>>();
     /** Goes up with each new target: an enemy whose GUID the game hides is told apart by it. */
     private targetCount = 0;
 
@@ -55,7 +62,9 @@ export class DebuffMemoryService {
         if (!isListed) return;
         const key = buildNameKey(name);
         const seconds = this.findSeconds(key, name);
-        this.changeEnd(key, seconds === undefined ? UNTIL_TARGET_CHANGES : this.clock.getCurrentTime() + seconds);
+        // One more stack on the one still there; a first one on none
+        const stacks = math.min(this.findStacks(key) + 1, this.findWantedStacks(name));
+        this.changeEnd(key, seconds === undefined ? UNTIL_TARGET_CHANGES : this.clock.getCurrentTime() + seconds, stacks);
     }
 
     /** A new target: the debuffs of unknown length are no longer counted, and those run out are forgotten. */
@@ -64,23 +73,34 @@ export class DebuffMemoryService {
         this.targetCount += 1;
         const now = this.clock.getCurrentTime();
         for (const [guid, ends] of this.ends) {
-            for (const [key, end] of ends) if (end === UNTIL_TARGET_CHANGES || end <= now) ends.delete(key);
+            for (const [key, on] of ends) if (on.end === UNTIL_TARGET_CHANGES || on.end <= now) ends.delete(key);
             if (isEmptyMap(ends)) this.ends.delete(guid);
         }
     }
 
     /** When the debuff (by its name key) runs out on the target, as remembered; undefined when none is. */
     findEnd(key: string): number | undefined {
-        return this.ends.get(this.findTargetKey())?.get(key);
+        return this.ends.get(this.findTargetKey())?.get(key)?.end;
     }
 
-    /** The game shows the target's debuffs: this one has `remain` seconds left, or is not there (undefined). */
-    updateEnd(key: string, remain: number | undefined): void {
+    /** How many stacks of the debuff (by its name key) the target has, as remembered: none once it ran out. */
+    findStacks(key: string): number {
+        const on = this.ends.get(this.findTargetKey())?.get(key);
+        return on !== undefined && on.end > this.clock.getCurrentTime() ? on.stacks : 0;
+    }
+
+    /** How many stacks a debuff glows until: the list's for one that stacks (Sunder Armor, 5), else 1. */
+    findWantedStacks(name: string): number {
+        return DEBUFF_STACKS.find(([listId]) => isSameName(this.spells.getSpellName(listId), name))?.[1] ?? 1;
+    }
+
+    /** The game shows the target's debuffs: this one has `remain` seconds left and these stacks, or is not there (undefined). */
+    updateEnd(key: string, remain: number | undefined, stacks = 1): void {
         if (remain === undefined) {
             this.ends.get(this.findTargetKey())?.delete(key);
             return;
         }
-        this.changeEnd(key, hasKnownExpiry(remain) ? this.clock.getCurrentTime() + remain : UNTIL_TARGET_CHANGES);
+        this.changeEnd(key, hasKnownExpiry(remain) ? this.clock.getCurrentTime() + remain : UNTIL_TARGET_CHANGES, stacks);
     }
 
     /** The target died: its debuffs went with it. */
@@ -103,14 +123,14 @@ export class DebuffMemoryService {
         return DEBUFF_SECONDS.find(([listId]) => isSameName(this.spells.getSpellName(listId), name))?.[1];
     }
 
-    private changeEnd(key: string, end: number): void {
+    private changeEnd(key: string, end: number, stacks: number): void {
         const targetKey = this.findTargetKey();
         let ends = this.ends.get(targetKey);
         if (ends === undefined) {
-            ends = new LuaMap<string, number>();
+            ends = new LuaMap<string, DebuffOn>();
             this.ends.set(targetKey, ends);
         }
-        ends.set(key, end);
+        ends.set(key, { end, stacks });
     }
 
     /** The target by its GUID; one the game hides it of counts as the same only until the target changes. */

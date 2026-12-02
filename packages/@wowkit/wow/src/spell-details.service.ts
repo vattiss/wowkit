@@ -82,6 +82,11 @@ export class SpellDetailsService {
         return type(text) === "string" && text !== "" ? text : undefined;
     }
 
+    /** Does the spell have a range of its own? One around the player (a shout) has none, and the game gives it no range answer. */
+    hasOwnRange(spellId: number): boolean {
+        return (tonumber(getReadable(attempt(() => C_Spell.GetSpellInfo(spellId)?.maxRange))) ?? 0) > 0;
+    }
+
     /** Is the unit within the spell's range? Undefined when the client does not say. */
     isInRange(spellId: number, unit: UnitToken): boolean | undefined {
         return this.readFlag(attempt(C_Spell.IsSpellInRange, spellId, unit));
