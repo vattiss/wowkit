@@ -28,7 +28,9 @@ export function addStageReminders<T extends { addedSpells: AddedSpellsService }>
 /** The added debuffs the target lacks: read where the game shows them, foreseen from the casts where it hides them. */
 function makeDebuffs(addon: Addon, game: Game, texts: Texts, addedSpells: AddedSpellsService): DebuffReminderService {
     const { spells, player, clock } = game;
-    const memory = addon.register(new DebuffMemoryService(addedSpells, spells, player, game.units, clock, texts.settings));
+    const memory = addon.register(
+        new DebuffMemoryService(addedSpells, spells, player, game.units, clock, texts.settings, game.spellDetails),
+    );
     const debuffs = addon.register(
         new DebuffReminderService(
             addedSpells,

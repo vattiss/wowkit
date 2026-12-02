@@ -4,15 +4,19 @@
 // lasts is learned from its aura whenever the game shows it (kept per character), else taken from a short list; with
 // neither, a cast counts until the target changes. Where the game shows the aura, the aura is the truth. A debuff that
 // stacks (Sunder Armor) counts its stacks too: each cast adds one and starts its time over; it runs out, they are gone.
+// A cast aimed at the target (not a shout around the player) that the target dodged, parried or was missed by, as the game
+// tells of the target (UNIT_COMBAT) at the moment of the cast, put nothing on it.
 import { OnEvent, OnGameEvent } from "@wowkit/core";
 import {
     type ClockService,
     type PlayerService,
     type PlayerSpellCast,
+    type SpellDetailsService,
     type SpellsService,
     type UnitsService,
     buildNameKey,
     hasKnownExpiry,
+    isReadable,
     isSameName,
 } from "@wowkit/wow";
 import type { AddedSpellsService } from "../glows/added-spells.service";
@@ -21,11 +25,23 @@ import type { AddonSettingsService } from "../settings/settings.interface";
 
 /** The end of a debuff whose length is not known: it counts until the target changes. */
 const UNTIL_TARGET_CHANGES = math.huge;
+/** How near a cast the target must avoid an attack for the cast to count as avoided: seconds, before or after it. */
+const AVOID_WINDOW = 0.3;
+/** What UNIT_COMBAT says of an attack the target avoided. */
+const AVOIDED_ACTIONS = ["MISS", "DODGE", "PARRY", "RESIST", "IMMUNE", "EVADE"];
 
 /** A debuff on an enemy: when it runs out, and how many stacks it has. */
 interface DebuffOn {
     end: number;
     stacks: number;
+}
+
+/** The last aimed cast counted: what the debuff was before it, to undo it should the target turn out to have avoided it. */
+interface CountedCast {
+    targetKey: string;
+    key: string;
+    before: DebuffOn | undefined;
+    at: number;
 }
 
 /** Has the map no entry at all? */
@@ -39,6 +55,9 @@ export class DebuffMemoryService {
     private readonly ends = new LuaMap<string, LuaMap<string, DebuffOn>>();
     /** Goes up with each new target: an enemy whose GUID the game hides is told apart by it. */
     private targetCount = 0;
+    private lastCast: CountedCast | undefined;
+    /** When the target last avoided an attack. */
+    private avoidedAt = -math.huge;
 
     constructor(
         private readonly addedSpells: AddedSpellsService,
@@ -47,7 +66,22 @@ export class DebuffMemoryService {
         private readonly units: UnitsService,
         private readonly clock: ClockService,
         private readonly settings: AddonSettingsService,
+        private readonly spellDetails: SpellDetailsService,
     ) {}
+
+    /** The target dodged, parried, resisted or was missed: a cast counted a moment ago put nothing on it. */
+    @OnGameEvent("UNIT_COMBAT")
+    noteTargetCombat(unit: UnitToken, action: string): void {
+        if (unit !== "target" || !isReadable(action) || !AVOIDED_ACTIONS.includes(action)) return;
+        const now = this.clock.getCurrentTime();
+        this.avoidedAt = now;
+        const cast = this.lastCast;
+        if (cast === undefined || now - cast.at > AVOID_WINDOW) return;
+        this.lastCast = undefined;
+        const ends = this.ends.get(cast.targetKey);
+        if (cast.before !== undefined) ends?.set(cast.key, cast.before);
+        else ends?.delete(cast.key);
+    }
 
     /** A cast of an added debuff with an enemy targeted: its debuff is on that enemy from now, for as long as it lasts. */
     @OnEvent("player.spell-cast")
@@ -59,12 +93,23 @@ export class DebuffMemoryService {
         const isListed = listDebuffs(this.player.getClassToken(), this.addedSpells).some(
             (debuff) => debuff.spellId === spellId || isSameName(this.spells.getSpellName(debuff.spellId), name),
         );
-        if (!isListed) return;
+        if (isListed) this.countCast(spellId, name);
+    }
+
+    /** The cast's debuff is on the target from now, one stack more; not if the target avoided it the moment before. */
+    private countCast(spellId: number, name: string): void {
+        const now = this.clock.getCurrentTime();
+        // A shout reaches all around: another's attack the target avoided says nothing of it
+        const isAimed = this.spellDetails.hasOwnRange(spellId);
+        if (isAimed && now - this.avoidedAt <= AVOID_WINDOW) return;
         const key = buildNameKey(name);
+        const targetKey = this.findTargetKey();
+        const before = this.ends.get(targetKey)?.get(key);
         const seconds = this.findSeconds(key, name);
         // One more stack on the one still there; a first one on none
         const stacks = math.min(this.findStacks(key) + 1, this.findWantedStacks(name));
-        this.changeEnd(key, seconds === undefined ? UNTIL_TARGET_CHANGES : this.clock.getCurrentTime() + seconds, stacks);
+        this.changeEnd(key, seconds === undefined ? UNTIL_TARGET_CHANGES : now + seconds, stacks);
+        this.lastCast = isAimed ? { targetKey, key, before, at: now } : undefined;
     }
 
     /** A new target: the debuffs of unknown length are no longer counted, and those run out are forgotten. */

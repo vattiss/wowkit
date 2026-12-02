@@ -122,6 +122,37 @@ describe("Sunder Armor, which stacks to 5", () => {
         expect(world.glowsOn(1)).toBe(1);
     });
 
+    it("does not count a Sunder the target dodged, parried or was missed by, the game telling of it after the cast or before", () => {
+        for (const [action, isBefore] of [
+            ["PARRY", false],
+            ["DODGE", true],
+            ["MISS", false],
+        ] as [string, boolean][]) {
+            const world = createWarrior(true);
+            for (let count = 1; count <= 4; count++) cast(world, SUNDER);
+            if (isBefore) world.fire("UNIT_COMBAT", "target", action, "", 0, 1);
+            world.fire("UNIT_SPELLCAST_SUCCEEDED", "player", `cast-avoided-${GetTime()}`, SUNDER.id);
+            if (!isBefore) world.fire("UNIT_COMBAT", "target", action, "", 0, 1);
+            world.advance(0.5);
+            expect(`${action}: ${world.glowsOn(2)}`).toBe(`${action}: 1`);
+            cast(world, SUNDER);
+            expect(`${action}: ${world.glowsOn(2)}`).toBe(`${action}: 0`);
+        }
+    });
+
+    it("counts a Sunder the target avoided another attack well apart from, and a shout whatever the target avoided", () => {
+        const world = createWarrior(true);
+        for (let count = 1; count <= 4; count++) cast(world, SUNDER);
+        cast(world, SUNDER);
+        world.fire("UNIT_COMBAT", "target", "PARRY", "", 0, 1);
+        world.advance(0.5);
+        expect(world.glowsOn(2)).toBe(0);
+        world.fire("UNIT_SPELLCAST_SUCCEEDED", "player", `cast-shout-${GetTime()}`, DEMO_SHOUT.id);
+        world.fire("UNIT_COMBAT", "target", "MISS", "", 0, 1);
+        world.advance(0.5);
+        expect(world.glowsOn(1)).toBe(0);
+    });
+
     it("keeps each enemy's stacks apart", () => {
         const world = createWarrior(true);
         for (let count = 1; count <= 5; count++) cast(world, SUNDER);

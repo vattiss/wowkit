@@ -1,8 +1,10 @@
 // A warrior's debuffs on the Debuffs tab, by brute force: Sunder Armor (5 stacks, 30 seconds each, in melee range) and
-// Demoralizing Shout (around the warrior, 45 seconds), through random target changes among a few enemies, deaths, distances,
-// casts (an ally warrior's Sunders too, out of a fight, as they add to the same stacks), fights that hide the target's debuffs and peace that shows them, and time. A model knows each enemy's stacks and
-// ends; after each step Sunder glows exactly while the living enemy targeted is in its range and lacks all 5 stacks, and
-// the shout while that enemy lacks it, wherever it stands. Each case is played from its seed: a failure names it.
+// Demoralizing Shout (around the warrior, 45 seconds on Forever), through random target changes among a few enemies,
+// deaths, distances, casts (Sunders the enemy dodges, parries or is missed by; an ally warrior's Sunders too, out of a
+// fight, as they add to the same stacks), fights that hide the target's debuffs and peace that shows them, and time. A
+// model knows each enemy's stacks and ends; after each step Sunder glows exactly while the living enemy targeted is in its
+// range and lacks all 5 stacks, and the shout while that enemy lacks it, wherever it stands. Each case is played from its
+// seed: a failure names it.
 import {
     createRandom,
     createWorld,
@@ -106,14 +108,16 @@ function addSunder(enemy: Enemy, by: string): void {
     enemy.sunderBy = by;
 }
 
-/** A Sunder at a living enemy in melee range. */
-function castSunder(world: World, truth: Truth): string {
+/** A Sunder at a living enemy in melee range; one the enemy dodges, parries or is missed by puts nothing on it. */
+function castSunder(world: World, truth: Truth, random: Random): string {
     const enemy = truth.target;
     if (enemy === undefined || enemy.isDead || truth.yards > SUNDER.maxRange!) return "no sunder";
     const now = GetTime();
-    addSunder(enemy, "player");
+    const avoided = random.isChance(0.25) ? random.pickOne(["DODGE", "PARRY", "MISS"]) : undefined;
+    if (avoided === undefined) addSunder(enemy, "player");
     world.fire("UNIT_SPELLCAST_SUCCEEDED", "player", `cast-sunder-${now}`, SUNDER.id);
-    return `sunder (${enemy.sunderStacks})`;
+    if (avoided !== undefined) world.fire("UNIT_COMBAT", "target", avoided, "", 0, 1);
+    return avoided !== undefined ? `sunder ${string.lower(avoided)}` : `sunder (${enemy.sunderStacks})`;
 }
 
 /** An ally warrior's Sunder, out of a fight only: in one the game hides it, and no addon can know of it. */
@@ -150,7 +154,7 @@ function changeOne(world: World, truth: Truth, random: Random): string {
         return `${truth.target.name} dies`;
     }
     if (kind === 1) return castAllySunder(truth);
-    if (kind <= 4) return castSunder(world, truth);
+    if (kind <= 4) return castSunder(world, truth, random);
     if (kind === 5) return castShout(world, truth);
     if (kind === 6) {
         truth.yards = random.pickOne([3, 5, 8, 15, 40]);
