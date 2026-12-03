@@ -66,11 +66,14 @@ export class ProfileShare {
 
     /** This character's profile and added spells as a string to copy; undefined when the client cannot make one. */
     buildExport(): string | undefined {
+        const settings = this.settings.readProfileValues();
+        // The spells an import left with the profile are this character's added spells by now, which the string carries
+        settings[IMPORTED_SPELLS_KEY] = undefined;
         const data = {
             kind: KIND,
             format: FORMAT,
             name: this.settings.getProfileName(),
-            settings: this.settings.readProfileValues(),
+            settings,
             addedSpells: this.listAddedSpells(this.settings.get("addedSpells")),
         };
         return buildShareString(PREFIX, data);
