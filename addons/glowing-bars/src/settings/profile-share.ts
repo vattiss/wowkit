@@ -12,6 +12,7 @@ const KIND = "GlowingBarsProfile";
 const FORMAT = 1;
 /** Longer than any profile: a paste of something else entirely is refused before it is read. */
 const MAX_LENGTH = 500000;
+/** How many bytes a profile's name has at most. */
 const MAX_NAME_LENGTH = 48;
 /** Where a profile made by an import keeps its added spells, for the character that copies it. */
 const IMPORTED_SPELLS_KEY = "importedAddedSpells";
@@ -33,6 +34,21 @@ interface SharedData {
     name?: unknown;
     settings?: unknown;
     addedSpells?: unknown;
+}
+
+/** A byte that continues a letter of several bytes (UTF-8): a name is not cut before one. */
+function isLetterContinued(text: string, position: number): boolean {
+    const byte = position <= text.length ? string.byte(text, position) : undefined;
+    return byte !== undefined && byte >= 0x80 && byte < 0xc0;
+}
+
+/** A profile's name as typed or shared, made safe: no escape codes of the game's texts, no spaces around it, cut between letters. */
+export function cleanProfileName(text: string): string {
+    const [plain] = string.gsub(text, "[|%c]", "");
+    const [trimmed] = string.gsub(plain, "^%s*(.-)%s*$", "%1");
+    let end = math.min(trimmed.length, MAX_NAME_LENGTH);
+    while (end > 0 && isLetterContinued(trimmed, end + 1)) end--;
+    return trimmed.substring(0, end);
 }
 
 /** Are two values the same, tables by what they hold? */
@@ -135,10 +151,9 @@ export class ProfileShare {
         this.settings.change("addedSpells", mine);
     }
 
-    /** A name the string gave, made safe: a string, short, with no escape codes of the game's texts. */
+    /** A name the string gave, made safe (see cleanProfileName); "Profile" for none. */
     private makeSafeName(name: unknown): string {
-        if (type(name) !== "string") return "Profile";
-        const [plain] = string.gsub(name as string, "[|%c]", "");
-        return plain === "" ? "Profile" : plain.substring(0, MAX_NAME_LENGTH);
+        const clean = type(name) === "string" ? cleanProfileName(name as string) : "";
+        return clean === "" ? "Profile" : clean;
     }
 }

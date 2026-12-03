@@ -4,11 +4,11 @@
 import type { MessagesService, OptionsTab } from "@wowkit/ui";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
+import { cleanProfileName } from "../settings/profile-share";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import type { ShareRowsHost } from "./profile-share-rows";
 
 const BUTTON_WIDTH = 64;
-const MAX_NAME_LENGTH = 48;
 /** The start of each control's name, so the window's controls are found by it. */
 const VARIABLE_PREFIX = "GlowingBars";
 
@@ -74,20 +74,18 @@ export class ProfileNameRows {
         });
     }
 
-    /** The name typed, cleaned of escape codes and spaces around it, and cut short; undefined (said why) when empty or taken. */
+    /** The name typed, made safe (see cleanProfileName); undefined (said why) when empty or taken. */
     private readName(box: EditBox): string | undefined {
-        const [plain] = string.gsub(box.GetText(), "[|%c]", "");
-        const [name] = string.gsub(plain, "^%s*(.-)%s*$", "%1");
+        const name = cleanProfileName(box.GetText());
         if (name === "") {
             this.messages.say(this.locale.getText("MSG_PROFILE_NAME_EMPTY"));
             return undefined;
         }
-        const cut = name.substring(0, MAX_NAME_LENGTH);
-        if (this.settings.listProfileNames().includes(cut)) {
+        if (this.settings.listProfileNames().includes(name)) {
             this.messages.say(this.locale.getText("MSG_PROFILE_NAME_TAKEN"));
             return undefined;
         }
-        return cut;
+        return name;
     }
 
     private splitTestValue(value: unknown): [isCopy: boolean, name: string] {

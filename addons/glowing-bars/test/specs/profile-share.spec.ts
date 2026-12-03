@@ -105,6 +105,17 @@ describe("importing a profile as a new one", () => {
         copy.scripts.OnClick!(copy);
         expect(world.getSavedSettings()?.addedSpells).toEqual(ADDED);
     });
+
+    it("hands its added spells to the character that switches to it later, as Active profile", () => {
+        const text = exportString(openShare(SET_UP));
+        const world = openShare({});
+        importAsNew(world, text);
+        answer(world, "Cancel");
+        world.setOption("activeProfile", `${OWN_PROFILE} (imported)`);
+        answer(world, "Use");
+        expect(world.getSavedSettings()?.profileName).toBe(`${OWN_PROFILE} (imported)`);
+        expect(world.getSavedSettings()?.addedSpells).toEqual(ADDED);
+    });
 });
 
 /** A real profile's data behind another prefix than ours. */

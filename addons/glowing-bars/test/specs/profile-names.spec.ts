@@ -75,6 +75,17 @@ describe("a new profile", () => {
     });
 });
 
+describe("a long name", () => {
+    it("is cut between letters, never inside one of several bytes", () => {
+        // 47 bytes of one, then a letter of two: the cut at 48 bytes would split it
+        const long = `${string.rep("a", 47)}жж`;
+        const bob = startNew(long);
+        expect(bob.getSavedSettings()?.profileName).toBe(string.rep("a", 47));
+        const cyrillic = string.rep("ж", 30);
+        expect(startNew(cyrillic).getSavedSettings()?.profileName).toBe(string.rep("ж", 24));
+    });
+});
+
 describe("renaming the active profile", () => {
     it("names it anew for every character on it, with no reload", () => {
         const bob = shareAnnas();

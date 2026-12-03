@@ -92,8 +92,9 @@ export class ProfilesWindowService {
         const row = tab.createRow(this.locale.getText("OPT_ACTIVE_PROFILE"), this.locale.getText("TIP_ACTIVE_PROFILE"));
         const button = this.createButton(row, CONTROL_LEFT, findChoiceWidth(tab));
         const pick = (value?: unknown) =>
+            // A profile an import made hands over the spells added in its string, as Copy from does
             this.confirmThenAskReload(window, "Q_SWITCH_PROFILE", value as string, "BTN_SWITCH", () =>
-                this.settings.useProfile(value as string),
+                this.share.useImported(value as string),
             );
         connectChoiceMenu(button, () =>
             this.settings.listProfileNames().map((name) => ({
