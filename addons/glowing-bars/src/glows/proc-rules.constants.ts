@@ -54,27 +54,6 @@ const EXORCISM: BuiltInProcRule[] = [CREATURE_TYPES.Undead, CREATURE_TYPES.Demon
     isRangeFallback: true,
 }));
 
-/** A paladin's Protection tree, the second of the class's three. */
-const PROTECTION_TREE = 2;
-
-/**
- * Righteous Fury, for a tank who has not cast it: kept dark while its buff is up (remembered through a fight that hides it),
- * else lit while the group has made the player its tank, or Protection has most of the paladin's talent points.
- */
-const RIGHTEOUS_FURY: BuiltInProcRule[] = [
-    {
-        spellId: Paladin.RighteousFury,
-        kind: "buff",
-        value: Paladin.RighteousFury,
-        result: "noGlow",
-        priority: 1,
-        isBuffRemembered: true,
-    },
-    { spellId: Paladin.RighteousFury, kind: "myRole", value: GROUP_ROLES.Tank, result: "glow", priority: 2 },
-    // Or a Protection paladin's, tanking solo or in a group that set no roles
-    { spellId: Paladin.RighteousFury, kind: "myTree", value: PROTECTION_TREE, result: "glow", priority: 2 },
-];
-
 /**
  * Missile Barrage's proc, by its buff only (its aura, or in a fight its icon in the Cooldown Manager): Clearcasting makes
  * Arcane Missiles free too, as every other spell, and in a fight the game may hide which of them did. A rule on Clearcasting
@@ -95,7 +74,7 @@ const UNSEALED_WRATH: BuiltInProcRule = { ...describeGlow(Paladin.UnsealedWrath,
 export const BUILT_IN_PROC_RULES: { [classToken: string]: BuiltInProcRule[] | undefined } = {
     HUNTER: [describeGlow(Hunter.Counterattack, "usable"), describeGlow(Hunter.MongooseBite, "usable")],
     MAGE: ARCANE_MISSILES,
-    PALADIN: [describeGlow(Paladin.HammerOfWrath, "usable"), ...EXORCISM, ...RIGHTEOUS_FURY, BULWARK_HEALTH_RULE, UNSEALED_WRATH],
+    PALADIN: [describeGlow(Paladin.HammerOfWrath, "usable"), ...EXORCISM, BULWARK_HEALTH_RULE, UNSEALED_WRATH],
     ROGUE: [describeGlow(Rogue.Riposte, "usable")],
     // Instant with 5 stacks of Maelstrom Weapon only; its icon shows at any number, so no buff tells
     SHAMAN: [describeGlow(Shaman.LightningBolt, "instant")],

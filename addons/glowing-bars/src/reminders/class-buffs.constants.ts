@@ -88,7 +88,7 @@ export const BUFF_LISTS: { [classToken: string]: ClassBuff[] | undefined } = {
             isOnePerCaster: true,
             party: createBlessing(P.GreaterBlessingWisdom),
         }),
-        createClassBuff("RighteousFury", P.RighteousFury, { last: 1800 }, false),
+        createClassBuff("RighteousFury", P.RighteousFury, { last: 1800 }),
     ],
     WARRIOR: [
         createClassBuff("BattleShout", W.BattleShout, { last: 180 }),

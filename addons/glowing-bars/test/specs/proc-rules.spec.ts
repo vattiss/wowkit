@@ -192,79 +192,18 @@ describe("Arcane Missiles by the proc rules", () => {
     });
 });
 
-describe("the paladin's built-in Righteous Fury rules", () => {
-    const RIGHTEOUS_FURY: SpellDefinition = { id: 25780, name: "Righteous Fury", rank: 1, icon: 135962, isHelpful: true };
-
-    /** A paladin with Righteous Fury on button 1, the rules on, in this group role. */
-    function createTank(role: string | undefined, setUp?: (world: World) => void): World {
-        const world = createWorld(
-            (state) => {
-                playAs(state, PALADIN);
-                learnSpell(state, RIGHTEOUS_FURY);
-                state.bars[1] = RIGHTEOUS_FURY.id;
-                state.groupRole = role;
-            },
-            { shouldUseProcRules: true },
-        );
-        setUp?.(world);
-        world.advance(1);
-        return world;
-    }
-
-    function giveFury(world: World): void {
-        world.state.auras.push(world.makeAura(RIGHTEOUS_FURY.name, RIGHTEOUS_FURY.id, 1800));
-    }
-
-    it("lights Righteous Fury for a tank without it", () => {
-        expect(createTank("TANK").glowsOn(1)).toBe(1);
-    });
-
-    it("keeps it dark while its buff is up, and for a healer, a damage dealer or a player with no role", () => {
-        expect(createTank("TANK", giveFury).glowsOn(1)).toBe(0);
-        expect(createTank("HEALER").glowsOn(1)).toBe(0);
-        expect(createTank("DAMAGER").glowsOn(1)).toBe(0);
-        expect(createTank(undefined).glowsOn(1)).toBe(0);
-    });
-
-    it("keeps it dark in a fight that hides the buff it saw before", () => {
-        const world = createTank("TANK", giveFury);
-        world.state.isInCombat = true;
-        world.state.areAurasHidden = true;
-        world.advance(1);
-        expect(world.glowsOn(1)).toBe(0);
-    });
-
-    it("can be switched off by its rule", () => {
-        const world = createWorld(
-            (state) => {
-                playAs(state, PALADIN);
-                learnSpell(state, RIGHTEOUS_FURY);
-                state.bars[1] = RIGHTEOUS_FURY.id;
-                state.groupRole = "TANK";
-            },
-            { shouldUseProcRules: true, disabledProcRules: { "25780:myRole:1": true } },
-        );
-        world.advance(1);
-        expect(world.glowsOn(1)).toBe(0);
-    });
-});
-
 describe("the proc rules on the talent tree", () => {
-    const RIGHTEOUS_FURY: SpellDefinition = { id: 25780, name: "Righteous Fury", rank: 1, icon: 135962, isHelpful: true };
     const AS_PROTECTION = [0, 31, 5];
 
-    /** A paladin with these points in its three trees, Holy Strike on button 1 and Righteous Fury on 2, in this role. */
-    function createSpecced(talentPoints: number[], saved: Record<string, unknown> = {}, role?: string): World {
+    /** A paladin with these points in its three trees, Holy Strike on button 1. */
+    function createSpecced(talentPoints: number[], saved: Record<string, unknown> = {}): World {
         const world = createWorld(
             (state) => {
                 playAs(state, PALADIN);
                 learnSpell(state, HOLY_STRIKE);
-                learnSpell(state, RIGHTEOUS_FURY);
                 state.bars[1] = HOLY_STRIKE.id;
-                state.bars[2] = RIGHTEOUS_FURY.id;
                 state.talentPoints = talentPoints;
                 state.talentTreeNames = ["Holy", "Protection", "Retribution"];
-                state.groupRole = role;
             },
             { shouldUseProcRules: true, ...saved },
         );
@@ -277,22 +216,6 @@ describe("the proc rules on the talent tree", () => {
         expect(createSpecced(AS_PROTECTION, asProtection).glowsOn(1)).toBe(1);
         expect(createSpecced([31, 5, 0], asProtection).glowsOn(1)).toBe(0);
         expect(createSpecced([], asProtection).glowsOn(1)).toBe(0);
-    });
-
-    it("lights Righteous Fury for a Protection paladin with no role, as for a tank of any tree", () => {
-        expect(createSpecced(AS_PROTECTION).glowsOn(2)).toBe(1);
-        expect(createSpecced([31, 0, 5]).glowsOn(2)).toBe(0);
-        expect(createSpecced([0, 5, 31]).glowsOn(2)).toBe(0);
-        expect(createSpecced([0, 5, 31], {}, "TANK").glowsOn(2)).toBe(1);
-        // Its tree's rule can be switched off on its own
-        expect(createSpecced(AS_PROTECTION, { disabledProcRules: { "25780:myTree:2": true } }).glowsOn(2)).toBe(0);
-    });
-
-    it("keeps Righteous Fury dark for a Protection paladin with the buff up", () => {
-        const world = createSpecced(AS_PROTECTION);
-        world.state.auras.push(world.makeAura(RIGHTEOUS_FURY.name, RIGHTEOUS_FURY.id, 1800));
-        world.advance(1);
-        expect(world.glowsOn(2)).toBe(0);
     });
 
     it("names the trees as the client does, or by their place where it names none", () => {

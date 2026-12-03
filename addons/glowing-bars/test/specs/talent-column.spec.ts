@@ -1,6 +1,6 @@
 // The table's Talent column (Advanced view): a row glows only while the tree it names has the most of the player's talent
 // points; Any, the default, always. The list names each tree as the client does, the narrow button cuts a long name short.
-// Righteous Fury's row is Protection's by default (switched on, it glows for a tank's tree), which Reset brings back.
+// Righteous Fury's row is on and Protection's by default (it glows for a tank's tree), which Reset brings back.
 import {
     createRandom,
     createWorld,
@@ -37,18 +37,15 @@ function createPriest(talentPoints: number[], saved: Record<string, unknown> = {
     return world;
 }
 
-/** A paladin with Righteous Fury on button 1, its reminder switched on, and these points. */
+/** A paladin with Righteous Fury on button 1 and these points. */
 function createPaladin(talentPoints: number[], saved: Record<string, unknown> = {}): World {
-    const world = createWorld(
-        (state) => {
-            playAs(state, PALADIN);
-            learnSpell(state, RIGHTEOUS_FURY);
-            state.bars[1] = RIGHTEOUS_FURY.id;
-            state.talentPoints = talentPoints;
-            state.talentTreeNames = ["Holy", "Protection", "Retribution"];
-        },
-        { enabledBuffs: { RighteousFury: true }, ...saved },
-    );
+    const world = createWorld((state) => {
+        playAs(state, PALADIN);
+        learnSpell(state, RIGHTEOUS_FURY);
+        state.bars[1] = RIGHTEOUS_FURY.id;
+        state.talentPoints = talentPoints;
+        state.talentTreeNames = ["Holy", "Protection", "Retribution"];
+    }, saved);
     world.advance(1);
     return world;
 }
@@ -97,11 +94,18 @@ describe("a row's Talent", () => {
 });
 
 describe("Righteous Fury's Talent", () => {
-    it("is Protection by default: switched on, it glows for that tree alone", () => {
-        // With the proc rules on, their Righteous Fury lights it beside it
+    it("is on and Protection by default: it glows for that tree alone", () => {
         expect(createPaladin(PROTECTION).glowsOn(1) > 0).toBe(true);
         expect(createPaladin([31, 5, 0]).glowsOn(1)).toBe(0);
         expect(createPaladin([0, 5, 31]).glowsOn(1)).toBe(0);
+    });
+
+    it("is the Buffs tab's alone: switched off there, no proc rule lights it, not even for a tank", () => {
+        const world = createPaladin(PROTECTION, { shouldUseProcRules: true, enabledBuffs: { RighteousFury: false } });
+        world.state.groupRole = "TANK";
+        world.fire("PLAYER_ROLES_ASSIGNED");
+        world.advance(1);
+        expect(world.glowsOn(1)).toBe(0);
     });
 
     it("shows its tree cut short, and a change of it brings Reset, which gives Protection back", () => {

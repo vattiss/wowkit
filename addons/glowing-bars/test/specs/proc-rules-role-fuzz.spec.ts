@@ -1,8 +1,7 @@
 // The proc rules on the player's group role and talent tree (beta), by fuzzing. Random sets of rules of Holy Strike (on
 // the role, the tree, a buff, or its being usable, each to glow or to keep it dark, at random priorities) meet random
 // changes of the role, the tree, the buff and the usability: after each the button glows as the rules say (the first
-// number at which a rule holds decides, a Glow winning over a No glow of the same number). Then the paladin's built-in Righteous Fury rules, through fights that hide
-// the auras: where the truth can be told, it glows for a tank without the buff; it never glows while the buff is up.
+// number at which a rule holds decides, a Glow winning over a No glow of the same number).
 // Each case is played from its seed: a failure names it, to be played again.
 import {
     createRandom,
@@ -20,19 +19,11 @@ import {
 
 const HOLY_STRIKE: SpellDefinition = { id: 407676, name: "Holy Strike", rank: 1, icon: 135891, isHarmful: true };
 const HOLY_SHIELD = { id: 20925, name: "Holy Shield" };
-const RIGHTEOUS_FURY: SpellDefinition = { id: 25780, name: "Righteous Fury", rank: 1, icon: 135962, isHelpful: true };
 /** The roles the game answers, "NONE", and no answer at all ("unset"); the rules' values are 1 Tank, 2 Healer, 3 Damage. */
 const ROLES = ["TANK", "HEALER", "DAMAGER", "NONE", "unset"] as const;
 const ROLE_VALUES: { [role: string]: number } = { TANK: 1, HEALER: 2, DAMAGER: 3 };
-/**
- * An aura of another kind the paladin always has, never hidden: in a fight an empty list is taken for one the client hides,
- * and a player seldom has no aura at all.
- */
-const OTHER_AURA = { name: "Other Aura", spellId: 99001, expirationTime: 1e9 };
 const RULE_CASES = 40;
 const RULE_STEPS = 20;
-const FURY_CASES = 25;
-const FURY_STEPS = 30;
 
 interface Rule {
     spellId: number;
@@ -119,90 +110,6 @@ describe("the proc rules on the group role, by fuzzing", () => {
                     const state = `${truth.role} tree=${truth.tree} shield=${tostring(truth.hasShield)} usable=${tostring(truth.isUsable)}`;
                     wrong.push(`#${seed} step ${step}: [${describeRules(rules)}] ${state} -> ${world.glowsOn(1)}, want ${want}`);
                 }
-            }
-        }
-        expect(`${wrong.length} wrong: ${wrong.join(" | ")}`).toBe("0 wrong: ");
-    });
-});
-
-/** What the test knows of the paladin with Righteous Fury: the role, the buff, the fight, and what the addon could see. */
-interface FuryTruth {
-    role: (typeof ROLES)[number];
-    hasFury: boolean;
-    isInCombat: boolean;
-    areAurasHidden: boolean;
-    /** Has the buff been off since before the auras were last hidden (or all along, while they show)? Then the addon knows it. */
-    isKnownOff: boolean;
-}
-
-function changeRole(world: World, truth: FuryTruth, random: Random): string {
-    truth.role = random.pickOne(ROLES);
-    world.state.groupRole = truth.role === "unset" ? undefined : truth.role;
-    world.fire("PLAYER_ROLES_ASSIGNED");
-    return `role ${truth.role}`;
-}
-
-function toggleFury(world: World, truth: FuryTruth): string {
-    truth.hasFury = !truth.hasFury;
-    if (truth.hasFury) truth.isKnownOff = false;
-    else if (!truth.areAurasHidden) truth.isKnownOff = true;
-    world.state.auras = [{ ...OTHER_AURA }];
-    if (truth.hasFury) {
-        world.state.auras.push(world.makeAura(RIGHTEOUS_FURY.name, RIGHTEOUS_FURY.id, 1800, "player"));
-        // It comes from the paladin's cast, which the addon hears even while the game hides the aura
-        world.fire("UNIT_SPELLCAST_SUCCEEDED", "player", `cast-${RIGHTEOUS_FURY.id}`, RIGHTEOUS_FURY.id);
-    }
-    world.fire("UNIT_AURA", "player");
-    return truth.hasFury ? "fury on" : "fury off";
-}
-
-/** A fight begins or ends, or (in one) the game starts or stops hiding the auras. */
-function changeFight(world: World, truth: FuryTruth, isHiding: boolean): string {
-    if (isHiding && truth.isInCombat) truth.areAurasHidden = !truth.areAurasHidden;
-    else if (!isHiding) {
-        truth.isInCombat = !truth.isInCombat;
-        world.state.isInCombat = truth.isInCombat;
-        world.fire(truth.isInCombat ? "PLAYER_REGEN_DISABLED" : "PLAYER_REGEN_ENABLED");
-        // The game hides the auras in a fight only
-        if (!truth.isInCombat) truth.areAurasHidden = false;
-    }
-    world.state.areAurasHidden = truth.areAurasHidden;
-    if (!truth.areAurasHidden) truth.isKnownOff = !truth.hasFury;
-    return `${truth.isInCombat ? "fight" : "peace"}${truth.areAurasHidden ? " hidden" : ""}`;
-}
-
-function changeFury(world: World, truth: FuryTruth, random: Random): string {
-    const kind = random.pickIndex(5);
-    if (kind === 0) return changeRole(world, truth, random);
-    if (kind === 1) return toggleFury(world, truth);
-    return changeFight(world, truth, kind === 3);
-}
-
-describe("the paladin's built-in Righteous Fury rules, by fuzzing", () => {
-    it("glow for a tank without the buff where it can be told, and never while the buff is up", () => {
-        const wrong: string[] = [];
-        for (let seed = 1; seed <= FURY_CASES && wrong.length < 5; seed++) {
-            const random = createRandom(seed * 7919);
-            const world = createWorld(
-                (state) => {
-                    playAs(state, PALADIN);
-                    learnSpell(state, RIGHTEOUS_FURY);
-                    state.bars[1] = RIGHTEOUS_FURY.id;
-                    state.auras.push({ ...OTHER_AURA });
-                },
-                { shouldUseProcRules: true },
-            );
-            const truth: FuryTruth = { role: "unset", hasFury: false, isInCombat: false, areAurasHidden: false, isKnownOff: true };
-            const steps: string[] = [];
-            for (let step = 0; step < FURY_STEPS && wrong.length < 5; step++) {
-                steps.push(changeFury(world, truth, random));
-                world.advance(1);
-                const glows = world.glowsOn(1);
-                const isTank = truth.role === "TANK";
-                // Up, the buff never lets it glow; off where the addon knows it, a tank's glows and no other's
-                const want = truth.hasFury ? 0 : truth.isKnownOff ? (isTank ? 1 : 0) : glows;
-                if (!isTank && glows !== 0) wrong.push(`#${seed}: ${steps.join(", ")} -> lit, not a tank`);
-                else if (glows !== want) wrong.push(`#${seed}: ${steps.join(", ")} -> ${glows}, want ${want}`);
             }
         }
         expect(`${wrong.length} wrong: ${wrong.join(" | ")}`).toBe("0 wrong: ");
