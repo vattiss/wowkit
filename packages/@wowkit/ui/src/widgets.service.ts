@@ -30,6 +30,24 @@ export class WidgetsService {
         });
     }
 
+    /**
+     * A wide button that runs a slash command as the game's own code does (a secure macro): what addon code may not do itself,
+     * as opening Blizzard's Cooldown Manager, which it would taint.
+     */
+    addCommandButton(tab: OptionsTab, text: string, command: string): OptionRow {
+        return tab.addCustomRow(WIDE_BUTTON_ROW_HEIGHT, (row) => {
+            const button = CreateFrame("Button", undefined, row, "SecureActionButtonTemplate, UIPanelButtonTemplate");
+            button.SetText(text);
+            button.SetSize(((button.GetTextWidth() as number | undefined) ?? 200) + 40, 26);
+            button.SetPoint("BOTTOM", row, "BOTTOM", 0, 8);
+            button.SetAttribute("type", "macro");
+            button.SetAttribute("macrotext", command);
+            // Down or up, as the player's Cast on key down asks
+            button.RegisterForClicks("AnyUp", "AnyDown");
+            return undefined;
+        });
+    }
+
     /** A row with a label and a button that does something. */
     addButton(tab: OptionsTab, label: string, buttonText: string, onClick: () => void, tooltip: string): OptionRow {
         const row = tab.createRow(label, tooltip);

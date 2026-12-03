@@ -20,6 +20,8 @@ export interface FakeFrame {
     /** Drawn in full whatever its parent's opacity (SetIgnoreParentAlpha). */
     isIgnoringParentAlpha: boolean;
     text: string | undefined;
+    /** A secure button's attributes (SetAttribute): what a click of it does. */
+    attributes?: { [name: string]: unknown };
     /** The frame the addon last anchored this one to (SetPoint), and how far right of that point. */
     anchor?: FakeFrame;
     /** The point of this frame that was anchored ("LEFT"). */
@@ -72,6 +74,8 @@ export interface FakeFrame {
     GetFrameLevel(): number;
     SetWidth(width: number): void;
     SetScale(scale: number): void;
+    SetAttribute(name: string, value: unknown): void;
+    RegisterForClicks(...clicks: string[]): void;
     SetPoint(point: string, relativeTo?: unknown, relativePoint?: unknown, x?: unknown, y?: unknown): void;
     SetParent(parent: unknown): void;
     IsVisible(): boolean;
@@ -176,6 +180,13 @@ function createFakeFrame(init: FrameInit): FakeFrame {
         },
         GetFrameLevel() {
             return 1;
+        },
+        SetAttribute(name, value) {
+            this.attributes ??= {};
+            this.attributes[name] = value;
+        },
+        RegisterForClicks() {
+            // Which clicks a button takes: every one, in the fake
         },
         SetScale(scale) {
             this.scale = scale;
