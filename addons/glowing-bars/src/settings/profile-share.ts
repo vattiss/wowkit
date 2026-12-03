@@ -64,18 +64,18 @@ function isSameData(a: unknown, b: unknown): boolean {
 export class ProfileShare {
     constructor(private readonly settings: AddonSettingsService) {}
 
-    /** This character's profile and added spells as a string to copy; undefined when the client cannot make one. */
-    buildExport(): string | undefined {
-        const settings = this.settings.readProfileValues();
-        // The spells an import left with the profile are this character's added spells by now, which the string carries
+    /**
+     * A profile as a string to copy: this character's (the default) with its added spells, or another by name with the spells
+     * an import left with it; undefined for no such profile, or when the client cannot make one.
+     */
+    buildExport(name = this.settings.getProfileName()): string | undefined {
+        const isMine = name === this.settings.getProfileName();
+        const settings = isMine ? this.settings.readProfileValues() : this.settings.readStoredProfile(name);
+        if (settings === undefined) return undefined;
+        // The spells an import left with this character's profile are its added spells by now, which the string carries
+        const spells = isMine ? this.settings.get("addedSpells") : settings[IMPORTED_SPELLS_KEY];
         settings[IMPORTED_SPELLS_KEY] = undefined;
-        const data = {
-            kind: KIND,
-            format: FORMAT,
-            name: this.settings.getProfileName(),
-            settings,
-            addedSpells: this.listAddedSpells(this.settings.get("addedSpells")),
-        };
+        const data = { kind: KIND, format: FORMAT, name, settings, addedSpells: this.listAddedSpells(spells) };
         return buildShareString(PREFIX, data);
     }
 
@@ -106,6 +106,19 @@ export class ProfileShare {
         for (let number = 2; this.settings.readStoredProfile(name) !== undefined; number++) name = string.format("%s %d", base, number);
         this.settings.saveProfile(name, shared.settings, { [IMPORTED_SPELLS_KEY]: shared.addedSpells });
         return name;
+    }
+
+    /**
+     * The profile under this name, replacing one of that name, and this character on it (from the next load of the interface
+     * on), its added spells with it; false for an empty name.
+     */
+    saveAsNamed(shared: SharedProfile, name: string): boolean {
+        if (name === this.settings.getProfileName()) {
+            this.takeIntoMine(shared);
+            return true;
+        }
+        if (!this.settings.saveProfile(name, shared.settings, { [IMPORTED_SPELLS_KEY]: shared.addedSpells }, true)) return false;
+        return this.useImported(name);
     }
 
     /** What taking it in would change: how many of this profile's settings it sets otherwise, and how many spells it adds. */

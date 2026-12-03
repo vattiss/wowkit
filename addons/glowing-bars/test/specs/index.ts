@@ -121,6 +121,7 @@ import "./cooldown-length.spec";
 import "./talent-column.spec";
 import "./talent-glows.spec";
 import "./profile-users.spec";
+import "./wago-api.spec";
 import "./profile-names.spec";
 import "./profile-system-fuzz.spec";
 import "./profile-share-roundtrip-fuzz.spec";

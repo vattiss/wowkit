@@ -17,6 +17,9 @@ export interface CharacterInfo {
     ruleset: string;
 }
 
+/** What is not known of a character: empty. */
+export const UNKNOWN_CHARACTER: CharacterInfo = { key: "", name: "", surname: "", realm: "", race: "", className: "", ruleset: "" };
+
 /** The player, as the client says. */
 export function findPlayer(): CharacterInfo {
     // Forever's client gives the surname as the second answer, where another client gives none for the player

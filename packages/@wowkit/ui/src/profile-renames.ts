@@ -24,3 +24,8 @@ export function resolveRenames(
     }
     return current;
 }
+
+/** A profile made under a name it had before a rename is a new one: a character naming it the old way stays on it. */
+export function forgetRename(renames: ProfileRenames | undefined, name: string): void {
+    if (renames !== undefined) renames[name] = undefined;
+}

@@ -82,6 +82,11 @@ export class OptionsService implements OnFirstLogin {
         this.messages.say(this.page.getTexts().closedForCombat);
     }
 
+    /** The window closes, if it is open. */
+    hide(): void {
+        this.window?.hide();
+    }
+
     /** Blizzard's panel closes first, and the window opens a frame later: out of whatever opened it, as a slash command. */
     open(tab?: OptionsTab): void {
         // Not in a fight: closing Blizzard's panel then has rules of its own, and the gamepad would be held

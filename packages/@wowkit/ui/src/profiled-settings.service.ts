@@ -14,13 +14,10 @@
 import { OnGameEvent, type EventBus, type OnAddonLoaded } from "@wowkit/core";
 import type { SavedVariablesService } from "@wowkit/wow";
 import type { SettingsStore } from "./settings.service";
-import { buildCharacterName, describeCharacter, findPlayer, pickProfileName, type CharacterInfo } from "./character-identity";
-import { resolveRenames, type ProfileRenames } from "./profile-renames";
-
-/** Where a character's entry in the account's data says who it is (name, realm, race, class). */
-const ABOUT_KEY = "about";
-/** Where a character's data names its profile. */
-const PROFILE_KEY = "profileName";
+import { findPlayer, pickProfileName, UNKNOWN_CHARACTER, type CharacterInfo } from "./character-identity";
+import { copyValue } from "./copy-value";
+import { forgetRename, resolveRenames, type ProfileRenames } from "./profile-renames";
+import { ABOUT_KEY, findProfileAssignments, findProfileUsers, listCharacterLabels, PROFILE_KEY, type ProfileUser } from "./profile-users";
 
 /** What the account keeps of the profiles and the characters, beside whatever else the addon keeps there. */
 interface AccountTable {
@@ -31,15 +28,6 @@ interface AccountTable {
     renamedProfiles?: ProfileRenames;
     /** The profile a new character starts on; none: one of its own. */
     newCharacterProfile?: string;
-}
-
-/** A character on a profile, as the Profiles window names it. */
-export interface ProfileUser {
-    /** "Castor Stormlight": the name with its surname. */
-    name: string;
-    /** "Castor Stormlight - Forever (Gnome Priest, Normal)": what tells it apart from another of the same name. */
-    description: string;
-    isThisCharacter: boolean;
 }
 
 /** What a character keeps: the name of its own profile, and the settings of its own besides. */
@@ -57,9 +45,6 @@ export interface ProfiledSettingsOptions<T extends object> {
     /** Who the player is: its settings in the account's data are kept by its GUID, its own profile named after it. */
     findCharacter?: () => CharacterInfo;
 }
-
-/** What is not known of a character: empty. */
-const UNKNOWN_CHARACTER: CharacterInfo = { key: "", name: "", surname: "", realm: "", race: "", className: "", ruleset: "" };
 
 export class ProfiledSettingsService<T extends object> implements OnAddonLoaded, SettingsStore<T> {
     /** The character's saved table: its own settings. Bound to the saved data once loaded. */
@@ -142,19 +127,12 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
      * in the game is still listed, as the account cannot tell.
      */
     listProfileUsers(name: string): ProfileUser[] {
-        const users: ProfileUser[] = [];
-        for (const [key, entry] of pairs(this.account.characters ?? {})) {
-            const fields = entry as Record<string, unknown>;
-            const about = fields[ABOUT_KEY] as CharacterInfo | undefined;
-            if (fields[PROFILE_KEY] !== name || about === undefined) continue;
-            users.push({
-                name: buildCharacterName({ ...about, realm: "" }),
-                description: describeCharacter(about),
-                isThisCharacter: key === this.player.key,
-            });
-        }
-        table.sort(users, (a, b) => a.description < b.description);
-        return users;
+        return findProfileUsers(this.account.characters, name, this.player.key);
+    }
+
+    /** Which profile each character was on at its last login, by "Name - Realm". */
+    listProfileAssignments(): { [character: string]: string } {
+        return findProfileAssignments(this.account.characters);
     }
 
     /** The profile a new character starts on; undefined: one of its own, named after it. */
@@ -210,7 +188,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         const profiles = (this.account.profiles ??= {});
         if (name === "" || profiles[name] !== undefined) return false;
         profiles[name] = isCopy ? this.readProfileValues() : {};
-        if (this.account.renamedProfiles !== undefined) this.account.renamedProfiles[name] = undefined;
+        forgetRename(this.account.renamedProfiles, name);
         this.useProfile(name);
         // Until the reload the addon goes on reading the settings: an empty one takes the defaults at once
         this.fillProfileDefaults();
@@ -264,15 +242,17 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
     }
 
     /**
-     * A new profile of settings from elsewhere, put right first, for any character to copy; false when the name is taken.
-     * `extras` are kept beside them as they are (what the addon wants to hand the character that copies it).
+     * A new profile of settings from elsewhere, put right first, for any character to copy; false when the name is taken,
+     * unless `canReplace` (that profile's settings then give way to these). `extras` are kept beside them as they are (what
+     * the addon wants to hand the character that copies it).
      */
-    saveProfile(name: string, values: Record<string, unknown>, extras: Record<string, unknown> = {}): boolean {
+    saveProfile(name: string, values: Record<string, unknown>, extras: Record<string, unknown> = {}, canReplace = false): boolean {
         const profiles = (this.account.profiles ??= {});
-        if (profiles[name] !== undefined) return false;
+        if (name === "" || (profiles[name] !== undefined && !canReplace)) return false;
         const stored = this.repairProfileValues(values);
         for (const [key, value] of pairs(extras)) stored[key as string] = copyValue(value);
         profiles[name] = stored;
+        forgetRename(this.account.renamedProfiles, name);
         return true;
     }
 
@@ -314,15 +294,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
      * The characters of the account whose settings the account keeps, this one among them, by name: "Castor Stormlight (Gnome Priest, Normal)".
      */
     listCharacters(): { key: string; label: string }[] {
-        const known: { key: string; about: CharacterInfo }[] = [];
-        for (const [key, entry] of pairs(this.account.characters ?? {})) {
-            const about = (entry as Record<string, unknown>)[ABOUT_KEY] as CharacterInfo | undefined;
-            if (about !== undefined) known.push({ key: key as string, about });
-        }
-        // An entry an earlier build wrote may lack what came later (the surname, the ruleset)
-        const listed = known.map(({ key, about }) => ({ key, label: describeCharacter({ ...UNKNOWN_CHARACTER, ...about }) }));
-        table.sort(listed, (a, b) => a.label < b.label);
-        return listed;
+        return listCharacterLabels(this.account.characters);
     }
 
     /** A setting a character keeps in the account's data (an accountCharacterKey), by its key; undefined for one not known. */
@@ -437,12 +409,4 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         for (const [key] of pairs(values)) keys.add(key as string);
         for (const key of keys) this.findTable(key as keyof T)[key] = values[key];
     }
-}
-
-/** A copy of a saved value, its tables too: a profile copied is changed apart from the one it came from. */
-function copyValue(value: unknown): unknown {
-    if (type(value) !== "table") return value;
-    const copy: Record<string, unknown> = {};
-    for (const [key, inner] of pairs(value as object)) copy[key as string] = copyValue(inner);
-    return copy;
 }

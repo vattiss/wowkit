@@ -37,7 +37,7 @@ import { StyleEditsService } from "./options/style-edits.service";
 import { StyleRowsService } from "./options/style-rows.service";
 import { StyleTableService } from "./options/style-table.service";
 import { StyleWindowService } from "./options/style-window.service";
-import { TableCommand } from "./options/table-command";
+import { makeCommands } from "./addon-commands";
 import { CharacterSpellsSection } from "./options/character-spells.section";
 import { ProfilesWindowService } from "./options/profiles-window.service";
 import { AddedSpellsWindowService } from "./options/added-spells-window.service";
@@ -314,5 +314,5 @@ function makeOptions(
         ),
     );
     const options = addon.register(new OptionsService(messages, "GlowingBarsOptions", page));
-    addon.register(new TableCommand(table, options, messages, locale));
+    makeCommands(addon, texts, table, options);
 }

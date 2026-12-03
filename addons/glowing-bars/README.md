@@ -108,6 +108,10 @@ if GlowingBars then
 end
 ```
 
+**For profile managers**: `GlowingBarsAPI` is the API WagoUI's [LibAddonProfiles](https://github.com/methodgg/Wago-Creator-UI/blob/main/WagoUI_Libraries/LibAddonProfiles/ImplementationGuide.lua)
+asks for (`ExportProfile`, `ImportProfile`, `SetProfile`, `GetProfileKeys` and the rest), called with a colon. Its strings are the
+Profiles window's own. None of its functions reloads: the new settings take effect after the next `/reload`.
+
 How the code is organised: [src/](src/addon.ts), and [docs/architecture.md](../../docs/architecture.md). The old
 addons are in the history, at the tags `buff-reminder-v1.0.2`, `rank-reminder-v1.0.2`, `reagent-reminder-v1.0.2` and
 `know-your-rotation-v1.0.2`.
