@@ -114,19 +114,23 @@ export class ProfilesWindowService {
         });
     }
 
-    /** The characters on this profile, by name. */
+    /**
+     * How many characters are on this profile, and a list of them on a click (this one marked); only while another one is on
+     * it too: a profile of one's own says nothing.
+     */
     private addUsedByRow(tab: OptionsTab): void {
         const row = tab.createRow(this.locale.getText("OPT_USED_BY"), this.locale.getText("TIP_USED_BY"));
-        const names = row.CreateFontString(undefined, "OVERLAY", "GameFontHighlightSmall");
-        names.SetPoint("LEFT", row, "LEFT", CONTROL_LEFT + 6, 0);
-        names.SetWidth(findChoiceWidth(tab) - 6);
-        names.SetJustifyH("LEFT");
-        names.SetWordWrap(false);
+        const button = this.createButton(row, CONTROL_LEFT, findChoiceWidth(tab));
+        const listUsers = () => this.settings.listProfileUsers(this.settings.getProfileName());
+        connectChoiceMenu(button, () =>
+            listUsers().map((user) => ({ label: user.description, isChosen: () => user.isThisCharacter, choose: () => undefined })),
+        );
         tab.addControl(row, {
+            variable: `${VARIABLE_PREFIX}_usedBy`,
             apply: () => undefined,
-            refresh: () => names.SetText(this.settings.listProfileUsers(this.settings.getProfileName()).join(", ")),
-            setEnabled: () => undefined,
-        });
+            refresh: () => button.SetText(string.format(this.locale.getText("USED_BY_COUNT"), listUsers().length)),
+            setEnabled: (isEnabled) => button.SetEnabled(isEnabled),
+        }).showWhen(() => listUsers().length > 1);
     }
 
     /** A dropdown of the other profiles: the one picked is copied into this one's, asked first. */
@@ -185,7 +189,7 @@ export class ProfilesWindowService {
             const users = this.settings.listProfileUsers(name);
             const question =
                 users.length > 0
-                    ? string.format(this.locale.getText("Q_DELETE_USED_PROFILE"), name, users.join(", "))
+                    ? string.format(this.locale.getText("Q_DELETE_USED_PROFILE"), name, users.map((user) => user.name).join(", "))
                     : string.format(this.locale.getText("Q_DELETE_PROFILE"), name);
             window.confirm(question, this.locale.getText("BTN_DELETE"), () => {
                 if (this.settings.deleteProfile(name)) tab.refresh();

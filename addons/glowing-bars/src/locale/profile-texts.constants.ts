@@ -10,6 +10,7 @@ export const PROFILE_TEXTS = {
     Q_SWITCH_PROFILE: "Use the %s profile on this character?",
     BTN_SWITCH: "Use",
     OPT_USED_BY: "Used by",
+    USED_BY_COUNT: "%d characters",
     TIP_USED_BY: "The characters on this profile. A change here reaches all of them.",
     Q_DELETE_USED_PROFILE: "Delete the %s profile? Used by %s: logging in again, each gets its settings back.",
     OPT_NEW_PROFILE: "New profile",

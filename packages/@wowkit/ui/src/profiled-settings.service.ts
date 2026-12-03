@@ -14,7 +14,7 @@
 import { OnGameEvent, type EventBus, type OnAddonLoaded } from "@wowkit/core";
 import type { SavedVariablesService } from "@wowkit/wow";
 import type { SettingsStore } from "./settings.service";
-import { describeCharacter, findPlayer, pickProfileName, type CharacterInfo } from "./character-identity";
+import { buildCharacterName, describeCharacter, findPlayer, pickProfileName, type CharacterInfo } from "./character-identity";
 import { resolveRenames, type ProfileRenames } from "./profile-renames";
 
 /** Where a character's entry in the account's data says who it is (name, realm, race, class). */
@@ -31,6 +31,15 @@ interface AccountTable {
     renamedProfiles?: ProfileRenames;
     /** The profile a new character starts on; none: one of its own. */
     newCharacterProfile?: string;
+}
+
+/** A character on a profile, as the Profiles window names it. */
+export interface ProfileUser {
+    /** "Castor Stormlight": the name with its surname. */
+    name: string;
+    /** "Castor Stormlight - Forever (Gnome Priest, Normal)": what tells it apart from another of the same name. */
+    description: string;
+    isThisCharacter: boolean;
 }
 
 /** What a character keeps: the name of its own profile, and the settings of its own besides. */
@@ -129,17 +138,22 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
     }
 
     /**
-     * The characters on this profile at their last login, by name ("Castor"), this one among them; a character deleted in
-     * the game is still listed, as the account cannot tell.
+     * The characters on this profile at their last login, this one among them, in order of their names; a character deleted
+     * in the game is still listed, as the account cannot tell.
      */
-    listProfileUsers(name: string): string[] {
-        const users: string[] = [];
-        for (const [, entry] of pairs(this.account.characters ?? {})) {
+    listProfileUsers(name: string): ProfileUser[] {
+        const users: ProfileUser[] = [];
+        for (const [key, entry] of pairs(this.account.characters ?? {})) {
             const fields = entry as Record<string, unknown>;
             const about = fields[ABOUT_KEY] as CharacterInfo | undefined;
-            if (fields[PROFILE_KEY] === name && about !== undefined) users.push(about.name);
+            if (fields[PROFILE_KEY] !== name || about === undefined) continue;
+            users.push({
+                name: buildCharacterName({ ...about, realm: "" }),
+                description: describeCharacter(about),
+                isThisCharacter: key === this.player.key,
+            });
         }
-        table.sort(users);
+        table.sort(users, (a, b) => a.description < b.description);
         return users;
     }
 

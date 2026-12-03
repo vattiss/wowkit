@@ -25,10 +25,13 @@ function readCharacters(world: World): Characters {
     return ((world.getAccountSaved() as { characters?: Characters } | undefined)?.characters ?? {}) as Characters;
 }
 
-/** The text of a row of the open window, by its label. */
-function readRow(world: World, label: string): string | undefined {
-    const row = world.frames.find((frame) => frame.fontStrings.some((text) => text.text === label));
-    return row?.fontStrings.find((text) => text.text !== label)?.text;
+/** The Used by row of the open window: shown or not, its button's words, and its list (this character marked "*"). */
+function readUsedBy(world: World): { isShown: boolean; text?: string; listed: string[] } {
+    const row = world.frames.find((frame) => frame.fontStrings.some((text) => text.text === "Used by"));
+    const button = world.frames.find((frame) => frame.parent === row && frame.frameType === "Button");
+    if (row === undefined || button === undefined || !row.isShown) return { isShown: false, listed: [] };
+    const listed = world.openMenu(button).map((choice) => (choice.isChosen() ? `*${choice.label}` : choice.label));
+    return { isShown: true, text: button.text, listed };
 }
 
 describe("which character is on which profile", () => {
@@ -45,7 +48,39 @@ describe("which character is on which profile", () => {
         const bob = login(BOB, { profileName: ANNA.profile }, anna.getAccountSaved());
         expect(bob.getSavedSettings()?.messageSize).toBe(110);
         openProfilesWindow(bob);
-        expect(readRow(bob, "Used by")).toBe("Anna, Bob");
+        expect(readUsedBy(bob)).toEqual({
+            isShown: true,
+            text: "2 characters",
+            listed: ["Anna - Forever (Human Priest)", "*Bob - Forever (Human Priest)"],
+        });
+    });
+
+    it("is not shown for a profile of one's own", () => {
+        const anna = login(ANNA, {});
+        openProfilesWindow(anna);
+        expect(readUsedBy(anna).isShown).toBe(false);
+    });
+
+    it("lists a character by its surname too, in the list and in the question of a delete", () => {
+        const account = login(ANNA, { messageSize: 110 }).getAccountSaved() as Record<string, unknown>;
+        const bob = createWorld(
+            (state) => {
+                playAs(state, PRIEST);
+                state.playerGuid = BOB.guid;
+                state.playerName = BOB.name;
+                state.surname = "Stormlight";
+                state.accountSaved = account;
+            },
+            { profileName: ANNA.profile },
+        );
+        bob.advance(1);
+        openProfilesWindow(bob);
+        expect(readUsedBy(bob).listed).toEqual(["Anna - Forever (Human Priest)", "*Bob Stormlight - Forever (Human Priest)"]);
+        const carl = login({ guid: "Player-1-C", name: "Carl" }, {}, bob.getAccountSaved());
+        openProfilesWindow(carl);
+        carl.setOption("deleteProfile", ANNA.profile);
+        const box = carl.frames.find((frame) => frame.name === "GlowingBarsProfilesQuestion");
+        expect(box?.fontStrings.some((text) => text.text?.includes("Used by Anna, Bob Stormlight:") === true)).toBe(true);
     });
 
     it("names the characters a delete leaves without their profile", () => {
@@ -83,7 +118,7 @@ describe("switching the active profile", () => {
         const bob = switchBob();
         expect(bob.chat.some((line) => line.includes("type /reload"))).toBe(true);
         // Until the reload, the window already says Bob is on Anna's profile
-        expect(readRow(bob, "Used by")).toBe("Anna, Bob");
+        expect(readUsedBy(bob).text).toBe("2 characters");
         const reloaded = reloadWorld(bob);
         reloaded.advance(1);
         expect(reloaded.getSavedSettings()?.profileName).toBe(ANNA.profile);
