@@ -1,6 +1,7 @@
-// How long a debuff cast in a fight is taken to last, the game hiding it there: Forever's own lengths (Demoralizing Shout 45
-// seconds, not Classic's 30), lengthened by the player's talents (Improved Shadow Word: Pain, 3 seconds a rank, found by
-// its name in the talent tree), and a length learned from the aura, forgotten at a talent change.
+// How long a debuff cast in a fight is taken to last, the game hiding it there: Forever's own lengths (Demoralizing Shout
+// 45 seconds, not Classic's 30), by rank where they differ (Rend), lengthened by the player's talents (Improved Shadow
+// Word: Pain, 3 seconds a rank, found by its name in the talent tree), and a length learned from the aura, forgotten at a
+// talent change.
 import {
     createWorld,
     describe,
@@ -62,6 +63,24 @@ describe("a debuff's length in a fight", () => {
         expect(isOnAfter(world, DEMO_SHOUT, 44)).toBe(true);
         world.advance(2);
         expect(world.glowsOn(1)).toBe(1);
+    });
+
+    it("is the rank's own where the ranks differ: Rend 9 seconds at its first rank, 21 at its fifth", () => {
+        for (const [rank, seconds] of [
+            [1, 9],
+            [5, 21],
+        ] as [number, number][]) {
+            const rend: SpellDefinition = { id: rank === 1 ? 772 : 11572, name: "Rend", rank, icon: 132155, isHarmful: true, maxRange: 5 };
+            const world = createFighter(rend, (state) => {
+                playAs(state, WARRIOR);
+                state.target!.yards = 4;
+                // The game knows every rank, the first too, by which the list names it
+                state.spells[772] = { ...rend, id: 772, rank: 1 };
+            });
+            expect(`${rank}: ${tostring(isOnAfter(world, rend, seconds - 1))}`).toBe(`${rank}: true`);
+            world.advance(2);
+            expect(`${rank}: ${world.glowsOn(1)}`).toBe(`${rank}: 1`);
+        }
     });
 
     it("grows with the talent that lengthens it: Shadow Word: Pain 3 seconds a rank of Improved Shadow Word: Pain", () => {

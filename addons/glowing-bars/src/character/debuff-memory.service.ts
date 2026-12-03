@@ -123,7 +123,7 @@ export class DebuffMemoryService {
         const key = buildNameKey(name);
         const targetKey = this.findTargetKey();
         const before = this.ends.get(targetKey)?.get(key);
-        const seconds = this.findSeconds(key, name);
+        const seconds = this.findSeconds(key, name, spellId);
         // One more stack on the one still there; a first one on none
         const stacks = math.min(this.findStacks(key) + 1, this.findWantedStacks(name));
         this.changeEnd(key, seconds === undefined ? UNTIL_TARGET_CHANGES : now + seconds, stacks);
@@ -180,7 +180,7 @@ export class DebuffMemoryService {
     }
 
     /** How long the debuff lasts: as learned from its aura, else as the list says with the talents; undefined when neither knows. */
-    private findSeconds(key: string, name: string): number | undefined {
+    private findSeconds(key: string, name: string, spellId: number): number | undefined {
         const learned = this.settings.get("debuffDurations")[key];
         if (learned !== undefined) return learned;
         const listed = DEBUFF_SECONDS.find(([listId]) => isSameName(this.spells.getSpellName(listId), name))?.[1];
@@ -188,7 +188,14 @@ export class DebuffMemoryService {
         let added = 0;
         for (const [listId, talentId, perRank] of DEBUFF_TALENTS)
             if (isSameName(this.spells.getSpellName(listId), name)) added += readTalentRank(talentId) * perRank;
-        return listed + added;
+        return this.findRankSeconds(listed, spellId) + added;
+    }
+
+    /** The listed length of the rank cast: its own, the last one's past the list, the first's when the rank is not told. */
+    private findRankSeconds(listed: number | number[], spellId: number): number {
+        if (typeof listed === "number") return listed;
+        const rank = this.spells.getSpellRank(spellId) ?? 1;
+        return listed[math.min(rank, listed.length) - 1] ?? listed[0]!;
     }
 
     private changeEnd(key: string, end: number, stacks: number): void {
