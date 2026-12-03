@@ -6,8 +6,8 @@
 //
 // An older build reads only the character's data: each logout leaves a copy of the profile's settings there, and of its own
 // the account keeps, as an older build kept them. At the next login the copy goes back into the profile, winning: it is the
-// profile as it was, or what an older build changed meanwhile. Not into the account's: another character may have changed
-// those (an added spell deleted from all of them).
+// profile as it was, or what an older build changed meanwhile; unless the profile changed on another character since (see
+// profile-revisions). Not into the account's: another character may have changed those (an added spell deleted from all).
 //
 // The rest of the addon sees one set of settings (SettingsStore): get and change go to the profile or to the character by
 // the key.
@@ -18,9 +18,10 @@ import { findPlayer, pickProfileName, UNKNOWN_CHARACTER, type CharacterInfo } fr
 import { copyValue } from "./copy-value";
 import { forgetRename, resolveRenames, type ProfileRenames } from "./profile-renames";
 import { ABOUT_KEY, findProfileAssignments, findProfileUsers, listCharacterLabels, PROFILE_KEY, type ProfileUser } from "./profile-users";
+import { COPY_REVISION_KEY, isCopyCurrent, readRevision, setRevisionName, updateRevision, type RevisionsTable } from "./profile-revisions";
 
 /** What the account keeps of the profiles and the characters, beside whatever else the addon keeps there. */
-interface AccountTable {
+interface AccountTable extends RevisionsTable {
     profiles?: { [name: string]: Record<string, unknown> | undefined };
     /** Each character's settings that every character may see, by its GUID. */
     characters?: { [key: string]: Record<string, unknown> | undefined };
@@ -92,6 +93,9 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         // A new character (nothing saved yet) starts on the profile chosen for new characters, if there is one
         const startOn = saved === undefined ? this.findNewCharacterProfile(account) : undefined;
         const profileName = isOwn ? oldName : (startOn ?? this.createOwnProfile(account));
+        // A copy of the profile as it was before another character changed it is out of date; of a new one, it is the settings
+        const isCopyTaken = !isOwn || isCopyCurrent(account, profileName, character[COPY_REVISION_KEY]);
+        character[COPY_REVISION_KEY] = undefined;
         character.profileName = profileName;
         this.account = account;
         this.accountCharacter = account.characters[this.player.key] ??= {};
@@ -103,7 +107,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         this.saveInAccount(character);
         this.character = character;
         this.profile = account.profiles[profileName] ??= {};
-        this.takeIntoProfile(character);
+        this.takeIntoProfile(character, isCopyTaken);
         this.fillAndRepair();
         this.characterVariables.bindTable(character);
     }
@@ -117,7 +121,9 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
     }
 
     change<K extends keyof T>(key: K, value: T[K]): void {
-        this.findTable(key)[key as string] = value;
+        const target = this.findTable(key);
+        target[key as string] = value;
+        if (target === this.profile) this.markProfileChanged();
         this.updateCopy(key as string, value);
         this.bus.emit("setting.changed", key as string);
     }
@@ -161,6 +167,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         const profiles = this.account.profiles;
         if (profiles?.[name] === undefined || name === this.getProfileName()) return false;
         profiles[name] = undefined;
+        setRevisionName(this.account, name, undefined);
         if (this.account.newCharacterProfile === name) this.account.newCharacterProfile = undefined;
         return true;
     }
@@ -189,6 +196,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         if (name === "" || profiles[name] !== undefined) return false;
         profiles[name] = isCopy ? this.readProfileValues() : {};
         forgetRename(this.account.renamedProfiles, name);
+        updateRevision(this.account, name);
         this.useProfile(name);
         // Until the reload the addon goes on reading the settings: an empty one takes the defaults at once
         this.fillProfileDefaults();
@@ -205,6 +213,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         if (name === "" || name === old || profiles[name] !== undefined) return false;
         profiles[name] = profiles[old];
         profiles[old] = undefined;
+        setRevisionName(this.account, old, name);
         const renames = (this.account.renamedProfiles ??= {});
         renames[old] = name;
         renames[name] = undefined;
@@ -224,6 +233,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         for (const [key] of pairs(this.profile)) this.profile[key as string] = undefined;
         for (const [key, value] of pairs(source)) this.profile[key as string] = copyValue(value);
         this.fillProfileDefaults();
+        this.markProfileChanged();
         return true;
     }
 
@@ -239,6 +249,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         const clean = this.repairProfileValues(values);
         for (const [key] of pairs(this.profile)) this.profile[key as string] = undefined;
         for (const [key, value] of pairs(clean)) this.profile[key as string] = value;
+        this.markProfileChanged();
     }
 
     /**
@@ -253,6 +264,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         for (const [key, value] of pairs(extras)) stored[key as string] = copyValue(value);
         profiles[name] = stored;
         forgetRename(this.account.renamedProfiles, name);
+        updateRevision(this.account, name);
         return true;
     }
 
@@ -271,6 +283,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
     resetProfile(): void {
         for (const [key] of pairs(this.profile)) this.profile[key as string] = undefined;
         this.fillProfileDefaults();
+        this.markProfileChanged();
     }
 
     /** A profile's settings it lacks take their defaults at once: until the reload the addon goes on reading them. */
@@ -336,7 +349,13 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
 
     /** Is the key a character's own, wherever it is kept? Who the character is (in the account's data) is no setting. */
     private isOwnKey(key: string): boolean {
-        return this.characterKeys.has(key) || this.accountCharacterKeys.has(key) || key === PROFILE_KEY || key === ABOUT_KEY;
+        return (
+            this.characterKeys.has(key) ||
+            this.accountCharacterKeys.has(key) ||
+            key === PROFILE_KEY ||
+            key === ABOUT_KEY ||
+            key === COPY_REVISION_KEY
+        );
     }
 
     /** The character's own profile, "Castor Stormlight (Gnome Priest, Normal)", numbered where taken: empty, filled as it loads. */
@@ -354,14 +373,24 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
 
     /**
      * What the character holds that is no setting of its own goes into its profile: all it had, saved before profiles, or
-     * the copy the last logout left for an older build (which may have changed it).
+     * the copy the last logout left for an older build (which may have changed it); dropped where it is out of date.
      */
-    private takeIntoProfile(character: Record<string, unknown>): void {
+    private takeIntoProfile(character: Record<string, unknown>, isTaken: boolean): void {
+        let isFound = false;
         for (const [key, value] of pairs(character)) {
             if (this.isOwnKey(key as string)) continue;
-            this.profile[key as string] = value;
+            if (isTaken) this.profile[key as string] = value;
             character[key as string] = undefined;
+            isFound = true;
         }
+        // Another character's copy of it is out of date now: an older build may have changed this one
+        if (isFound && isTaken) updateRevision(this.account, this.getProfileName());
+    }
+
+    /** This character's profile changed: a new number, which the copy left at the logout notes too. */
+    private markProfileChanged(): void {
+        const revision = updateRevision(this.account, this.getProfileName());
+        if (this.hasLeftCopy) this.character[COPY_REVISION_KEY] = revision;
     }
 
     /**
@@ -372,6 +401,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
     @OnGameEvent("PLAYER_LOGOUT")
     writeCopyForOlderBuilds(): void {
         this.hasLeftCopy = true;
+        this.character[COPY_REVISION_KEY] = readRevision(this.account, this.getProfileName());
         for (const [key, value] of pairs(this.profile)) if (!this.isOwnKey(key as string)) this.character[key as string] = copyValue(value);
         for (const key of this.accountCharacterKeys) this.character[key] = copyValue(this.accountCharacter[key]);
     }

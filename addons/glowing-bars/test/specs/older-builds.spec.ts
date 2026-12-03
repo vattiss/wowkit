@@ -1,7 +1,7 @@
 // Going back to a build before profiles (4.4.0), and forward again: each logout leaves a copy of the profile's settings,
 // and of the spells the character added, in its own saved data, where an older build reads them. At the next login that
 // copy goes back into the profile, with what the older build changed; not into the account's lists, which another
-// character may have changed meanwhile.
+// character may have changed meanwhile; nor the profile's copy, when another character changed the profile since.
 import { createWorld, describe, expect, it, playAs, PRIEST, type World } from "@wowkit/test-kit";
 
 type Table = Record<string, unknown>;
@@ -65,5 +65,72 @@ describe("this build again, after an older one", () => {
         account.characters[GUID]!.addedSpells = [];
         const again = login(saved, account);
         expect(again.getSavedSettings()?.addedSpells).toEqual([]);
+    });
+});
+
+describe("the copy of a profile two characters share", () => {
+    const ANNA = { guid: "Player-1-A", name: "Anna", profile: "Anna - Forever (Human Priest)" };
+
+    /** Anna logs in on her profile and out again; Bob, on the account she left, goes on her profile. */
+    function shareAnnasProfile(): { annaSaved: Table; bob: World } {
+        const anna = createWorld(
+            (state) => {
+                playAs(state, PRIEST);
+                state.playerGuid = ANNA.guid;
+                state.playerName = ANNA.name;
+            },
+            { messageSize: 110 },
+        );
+        anna.advance(1);
+        const annaSaved = { ...logOut(anna) };
+        const bob = login({}, readAccount(anna));
+        (_G as unknown as { GlowingBarsAPI: { SetProfile(name: string): void } }).GlowingBarsAPI.SetProfile(ANNA.profile);
+        return { annaSaved, bob };
+    }
+
+    function loginAnna(saved: Table, account: Table): World {
+        const world = createWorld((state) => {
+            playAs(state, PRIEST);
+            state.playerGuid = ANNA.guid;
+            state.playerName = ANNA.name;
+            state.accountSaved = account;
+        }, saved);
+        world.advance(1);
+        return world;
+    }
+
+    it("does not undo at her next login what the other character changed meanwhile", () => {
+        const { annaSaved, bob } = shareAnnasProfile();
+        const bobAgain = login(logOut(bob), readAccount(bob));
+        bobAgain.setOption("messageSize", 150);
+        logOut(bobAgain);
+        const anna = loginAnna(annaSaved, readAccount(bobAgain));
+        expect(anna.getSavedSettings()?.messageSize).toBe(150);
+        expect(readAccount(anna).profiles[ANNA.profile]?.messageSize).toBe(150);
+    });
+
+    it("does not undo what an import replacing the profile brought (WagoUI updating its pack)", () => {
+        const { annaSaved, bob } = shareAnnasProfile();
+        const text = `GB1:${C_EncodingUtil.SerializeCBOR({ kind: "GlowingBarsProfile", format: 1, name: "Pack", settings: { messageSize: 140 } })}`;
+        const api = (_G as unknown as { GlowingBarsAPI: { ImportProfile(text: string, name: string): boolean } }).GlowingBarsAPI;
+        expect(api.ImportProfile(text, ANNA.profile)).toBe(true);
+        logOut(bob);
+        expect(loginAnna(annaSaved, readAccount(bob)).getSavedSettings()?.messageSize).toBe(140);
+    });
+
+    it("still keeps what an older build changed, when no other character changed the profile", () => {
+        const { annaSaved, bob } = shareAnnasProfile();
+        logOut(bob);
+        annaSaved.messageSize = 120;
+        const anna = loginAnna(annaSaved, readAccount(bob));
+        expect(anna.getSavedSettings()?.messageSize).toBe(120);
+    });
+
+    it("takes a copy left by a build that noted no version of it, as before", () => {
+        const world = login({ messageSize: 150 });
+        const saved = logOut(world);
+        saved.profileCopyRevision = undefined;
+        saved.messageSize = 120;
+        expect(login(saved, readAccount(world)).getSavedSettings()?.messageSize).toBe(120);
     });
 });
