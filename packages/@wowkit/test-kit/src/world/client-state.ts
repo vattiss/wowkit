@@ -189,6 +189,8 @@ export interface ClientState {
     hasDaylight: boolean;
     /** The points spent in each of the three talent trees (a paladin's Holy, Protection, Retribution). */
     talentPoints: number[];
+    /** Talents learned that name a spell (Improved Shadow Word: Pain), and their ranks; they count in no tree. */
+    talents?: { spellId: number; rank: number }[];
     /** The names the client gives the class's three talent trees (the trait tree's groups, left to right); none: it names none. */
     talentTreeNames?: string[];
     isResting: boolean;

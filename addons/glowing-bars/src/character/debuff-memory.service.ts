@@ -5,7 +5,8 @@
 // neither, a cast counts until the target changes. Where the game shows the aura, the aura is the truth. A debuff that
 // stacks (Sunder Armor) counts its stacks too: each cast adds one and starts its time over; it runs out, they are gone.
 // A cast aimed at the target (not a shout around the player) that the target dodged, parried or was missed by, as the game
-// tells of the target (UNIT_COMBAT) at the moment of the cast, put nothing on it.
+// tells of the target (UNIT_COMBAT) at the moment of the cast, put nothing on it. The list's lengths grow with the
+// player's talents (Improved Shadow Word: Pain); a talent change forgets the learned ones.
 import { OnEvent, OnGameEvent } from "@wowkit/core";
 import {
     type ClockService,
@@ -18,9 +19,10 @@ import {
     hasKnownExpiry,
     isReadable,
     isSameName,
+    readTalentRank,
 } from "@wowkit/wow";
 import type { AddedSpellsService } from "../glows/added-spells.service";
-import { DEBUFF_SECONDS, DEBUFF_STACKS, listDebuffs } from "../reminders/debuffs.constants";
+import { DEBUFF_SECONDS, DEBUFF_STACKS, DEBUFF_TALENTS, listDebuffs } from "../reminders/debuffs.constants";
 import type { AddonSettingsService } from "../settings/settings.interface";
 
 /** The end of a debuff whose length is not known: it counts until the target changes. */
@@ -29,6 +31,8 @@ const UNTIL_TARGET_CHANGES = math.huge;
 const AVOID_WINDOW = 0.3;
 /** What UNIT_COMBAT says of an attack the target avoided. */
 const AVOIDED_ACTIONS = ["MISS", "DODGE", "PARRY", "RESIST", "IMMUNE", "EVADE"];
+/** The talent events of a login or a loading screen come within this many seconds of it: they change nothing. */
+const LOGIN_SETTLE = 10;
 
 /** A debuff on an enemy: when it runs out, and how many stacks it has. */
 interface DebuffOn {
@@ -58,6 +62,7 @@ export class DebuffMemoryService {
     private lastCast: CountedCast | undefined;
     /** When the target last avoided an attack. */
     private avoidedAt = -math.huge;
+    private settlesAt = 0;
 
     constructor(
         private readonly addedSpells: AddedSpellsService,
@@ -81,6 +86,19 @@ export class DebuffMemoryService {
         const ends = this.ends.get(cast.targetKey);
         if (cast.before !== undefined) ends?.set(cast.key, cast.before);
         else ends?.delete(cast.key);
+    }
+
+    /** The world is entered (a login, a reload, a loading screen): the talent events that come with it change nothing. */
+    @OnGameEvent("PLAYER_ENTERING_WORLD")
+    noteWorldEntered(): void {
+        this.settlesAt = this.clock.getCurrentTime() + LOGIN_SETTLE;
+    }
+
+    /** The talents changed: a talent may change a debuff's length, which is learned again. */
+    @OnGameEvent("PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED")
+    forgetLearnedSeconds(): void {
+        if (this.clock.getCurrentTime() < this.settlesAt) return;
+        if (next(this.settings.get("debuffDurations"))[0] !== undefined) this.settings.change("debuffDurations", {});
     }
 
     /** A cast of an added debuff with an enemy targeted: its debuff is on that enemy from now, for as long as it lasts. */
@@ -161,11 +179,16 @@ export class DebuffMemoryService {
         this.settings.change("debuffDurations", { ...durations, [key]: seconds });
     }
 
-    /** How long the debuff lasts: as learned from its aura, else as the list says; undefined when neither knows. */
+    /** How long the debuff lasts: as learned from its aura, else as the list says with the talents; undefined when neither knows. */
     private findSeconds(key: string, name: string): number | undefined {
         const learned = this.settings.get("debuffDurations")[key];
         if (learned !== undefined) return learned;
-        return DEBUFF_SECONDS.find(([listId]) => isSameName(this.spells.getSpellName(listId), name))?.[1];
+        const listed = DEBUFF_SECONDS.find(([listId]) => isSameName(this.spells.getSpellName(listId), name))?.[1];
+        if (listed === undefined) return undefined;
+        let added = 0;
+        for (const [listId, talentId, perRank] of DEBUFF_TALENTS)
+            if (isSameName(this.spells.getSpellName(listId), name)) added += readTalentRank(talentId) * perRank;
+        return listed + added;
     }
 
     private changeEnd(key: string, end: number, stacks: number): void {

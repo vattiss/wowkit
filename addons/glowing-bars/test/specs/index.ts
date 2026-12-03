@@ -120,3 +120,4 @@ import "./talent-column.spec";
 import "./talent-glows.spec";
 import "./debuff-stacks.spec";
 import "./debuff-stacks-brute.spec";
+import "./debuff-lengths.spec";

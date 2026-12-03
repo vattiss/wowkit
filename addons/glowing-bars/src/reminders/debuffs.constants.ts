@@ -20,6 +20,11 @@ export const DEBUFF_SECONDS: [spellId: number, seconds: number][] = [
     [Warrior.DemoralizingShout, 45],
 ];
 
+/** The talents that make a debuff last longer: the debuff's spell, the talent's (any rank), and the seconds each rank adds. */
+export const DEBUFF_TALENTS: [spellId: number, talentId: number, secondsPerRank: number][] = [
+    [Priest.ShadowWordPain, Priest.ImprovedShadowWordPain, 3],
+];
+
 /** The debuffs of each class on the Debuffs tab without being added: the first damage over time of a class, to try. */
 export const CLASS_DEBUFFS: { [classToken: string]: number[] | undefined } = {
     HUNTER: [Hunter.SerpentSting, Hunter.HuntersMark],
