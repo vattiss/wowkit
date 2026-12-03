@@ -111,7 +111,7 @@ export class OptionsWindow {
 
     /** `hasDefaults`: false for a tab with nothing to put back (the notes of the versions, the help). */
     addTab(title: string, hasDefaults = true): OptionsTab {
-        const tab = new OptionsTab(this.scroll, title, this.contentWidth, this.window, hasDefaults);
+        const tab = new OptionsTab(this.scroll, title, this.contentWidth, this.window, hasDefaults, () => this.question.isOpen());
         this.tabBar.addTab(title, () => this.selectTab(tab));
         tab.useHeightListener((height) => {
             if (tab === this.current) updateScrollBar(this.scroll, height);

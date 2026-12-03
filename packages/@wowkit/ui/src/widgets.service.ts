@@ -36,14 +36,11 @@ export class WidgetsService {
      */
     addCommandButton(tab: OptionsTab, text: string, command: string): OptionRow {
         return tab.addCustomRow(WIDE_BUTTON_ROW_HEIGHT, (row) => {
-            const button = CreateFrame("Button", undefined, row, "SecureActionButtonTemplate, UIPanelButtonTemplate");
-            button.SetText(text);
-            button.SetSize(((button.GetTextWidth() as number | undefined) ?? 200) + 40, 26);
-            button.SetPoint("BOTTOM", row, "BOTTOM", 0, 8);
-            button.SetAttribute("type", "macro");
-            button.SetAttribute("macrotext", command);
-            // Down or up, as the player's Cast on key down asks
-            button.RegisterForClicks("AnyUp", "AnyDown");
+            // The secure button floats over its place: as the window's child, it would keep the player from walking
+            const place = CreateFrame("Frame", undefined, row);
+            const button = tab.floatCommandButton(place, text, command);
+            place.SetSize(((button.GetTextWidth() as number | undefined) ?? 200) + 40, 26);
+            place.SetPoint("BOTTOM", row, "BOTTOM", 0, 8);
             return undefined;
         });
     }

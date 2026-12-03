@@ -1,5 +1,6 @@
 // One tab of the addon's settings window: its rows, one under the other. A row can depend on the state of the addon, so
 // every row is looked at again whenever the tab is shown or something on it changes.
+import { createFloatingCommandButton } from "./floating-command-button";
 import { BORDER_COLOR } from "./window-frame";
 
 const ROW_HEIGHT = 30;
@@ -88,16 +89,19 @@ export class OptionsTab {
     private isInBox = false;
 
     constructor(
-        parent: Frame,
+        /** The scrolled area the tab's rows are in. */
+        private readonly scrollArea: Frame,
         readonly title: string,
         contentWidth: number,
         /** The window: where the footer goes. */
         private readonly footerParent: Frame,
         /** Does the window's Defaults button count for this tab? */
         readonly hasDefaults: boolean,
+        /** Is the window asking a question over the tab? */
+        private readonly isCovered: (this: void) => boolean = () => false,
     ) {
         this.width = contentWidth - SIDE_PADDING * 2;
-        this.content = CreateFrame("Frame", undefined, parent);
+        this.content = CreateFrame("Frame", undefined, scrollArea);
         this.content.SetSize(contentWidth, 1);
         this.content.Hide();
     }
@@ -342,6 +346,17 @@ export class OptionsTab {
     }
 
     /** A row `build` fills in itself; what it returns brings the row up to date at every refresh. */
+    /** A secure button running the game's command as typed, over `place` (a frame of a row): see createFloatingCommandButton. */
+    floatCommandButton(place: Frame, text: string, command: string): Button {
+        return createFloatingCommandButton(text, command, {
+            window: this.footerParent,
+            place,
+            clip: this.scrollArea,
+            levelAbove: 10,
+            isCovered: this.isCovered,
+        });
+    }
+
     addCustomRow(
         height: number,
         build: (this: void, row: Frame) => ((this: void) => void) | undefined,

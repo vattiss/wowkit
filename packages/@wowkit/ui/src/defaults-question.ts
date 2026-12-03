@@ -1,6 +1,7 @@
 // The question before the Defaults button puts a tab back, and any other the window asks: yes or no, a yes by the game's own
 // command (a reload), or a message with one button. A box of the window's own, not the game's dialogs (StaticPopup): those
 // are shared with the game's own confirmations, and taint carried into them blocks what the game does next.
+import { createFloatingCommandButton } from "./floating-command-button";
 import { createFrameWithBorder } from "./window-frame";
 
 /** The least width of the box; a longer line or yes makes it wider, up to the most. */
@@ -31,8 +32,12 @@ export class DefaultsQuestion {
     private readonly question: string;
     private onReset: ((this: void) => void) | undefined;
     private readonly yesButton: Button;
-    /** A yes that runs the game's command as typed: a secure button, as the game blocks a reload from an addon's click. */
+    /**
+     * A yes that runs the game's command as typed: a secure button, as the game blocks a reload from an addon's click. It
+     * floats over its place in the box (see createFloatingCommandButton).
+     */
     private readonly commandButton: Button;
+    private readonly commandPlace: Frame;
     private readonly cancelButton: Button;
     private readonly resetText: string;
     private readonly cancelText: string;
@@ -63,15 +68,19 @@ export class DefaultsQuestion {
         this.resetText = texts.reset;
         this.cancelText = texts.cancel;
         this.cancelButton = this.addButton(box, texts.cancel, BUTTON_WIDTH / 2 + 6, () => this.cover.Hide());
-        this.commandButton = CreateFrame("Button", undefined, box, "SecureActionButtonTemplate, UIPanelButtonTemplate");
-        this.commandButton.SetSize(BUTTON_WIDTH, 22);
-        this.commandButton.SetAttribute("type", "macro");
-        // Down or up, as the player's Cast on key down asks
-        this.commandButton.RegisterForClicks("AnyUp", "AnyDown");
+        this.commandPlace = CreateFrame("Frame", undefined, box);
+        this.commandPlace.SetSize(BUTTON_WIDTH, 22);
+        // Over the cover and the box, drawn above the window
+        this.commandButton = createFloatingCommandButton("", "", { window, place: this.commandPlace, levelAbove: 60 });
         this.question = texts.question;
         // The window closing, by Escape or for a fight, is a no
         window.HookScript("OnHide", () => this.cover.Hide());
         this.cover.Hide();
+    }
+
+    /** Is it asking over the window? */
+    isOpen(): boolean {
+        return this.cover.IsShown();
     }
 
     /** Opens the question before putting the tab of this name back; `onReset` only on Reset. */
@@ -90,7 +99,7 @@ export class DefaultsQuestion {
     confirmCommand(question: string, yesText: string, command: string, noText: string): void {
         this.commandButton.SetText(yesText);
         this.commandButton.SetAttribute("macrotext", command);
-        this.show(question, this.commandButton, yesText, noText);
+        this.show(question, this.commandPlace, yesText, noText);
     }
 
     /** Tells something (what went wrong), with one button that closes it. */
@@ -99,9 +108,9 @@ export class DefaultsQuestion {
     }
 
     /** The box with these words and this yes button (none: the closing one alone, in the middle), over the window. */
-    private show(question: string, yes: Button | undefined, yesText: string, noText: string): void {
+    private show(question: string, yes: Frame | undefined, yesText: string, noText: string): void {
         this.cancelButton.SetText(noText);
-        for (const button of [this.yesButton, this.commandButton]) button.SetShown(button === yes);
+        for (const button of [this.yesButton, this.commandPlace]) button.SetShown(button === yes);
         // A long yes ("Delete from all characters") makes both buttons wider, alike; a long line the box, a list it taller
         const buttonWidth = math.max(BUTTON_WIDTH, this.measureLine(yesText) + 24, this.measureLine(noText) + 24);
         let lineWidth = 0;
@@ -123,7 +132,7 @@ export class DefaultsQuestion {
     }
 
     /** A button of this width, to the left (-1) or right (1) of the middle, or in it (0). */
-    private setButtonPlace(button: Button, width: number, side: number): void {
+    private setButtonPlace(button: Frame, width: number, side: number): void {
         button.SetWidth(width);
         button.ClearAllPoints();
         button.SetPoint("BOTTOM", this.box, "BOTTOM", side * (width / 2 + 6), 20);

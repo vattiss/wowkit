@@ -1,4 +1,5 @@
-import { createWorld, describe, expect, it, playAs, PRIEST, SHAMAN, WARRIOR, type World } from "@wowkit/test-kit";
+import { openProfilesWindow } from "./profiles.helpers";
+import { createWorld, describe, expect, it, playAs, PRIEST, SHAMAN, WARRIOR, type FakeFrame, type World } from "@wowkit/test-kit";
 
 function createPlayer(token = PRIEST, saved: Record<string, unknown> = {}): World {
     const world = createWorld((state) => playAs(state, token), saved);
@@ -162,6 +163,22 @@ describe("the button of Blizzard's Cooldown Manager", () => {
         expect(button.template).toBe("SecureActionButtonTemplate, UIPanelButtonTemplate");
         expect([button.attributes?.type, button.attributes?.macrotext]).toEqual(["macro", "/cdm"]);
         expect(button.scripts.OnClick).toBe(undefined);
+    });
+});
+
+describe("the addon's windows", () => {
+    it("hold no secure button: one would make the window protected, and the player could not walk while it is open", () => {
+        const world = createPlayer();
+        openProfilesWindow(world);
+        world.openOptions();
+        const isInWindow = (frame: FakeFrame) => {
+            for (let each = frame.parent; each !== undefined; each = each.parent)
+                if (each.name?.startsWith("GlowingBars") === true) return true;
+            return false;
+        };
+        const secure = world.frames.filter((frame) => frame.template?.includes("SecureActionButtonTemplate") === true);
+        expect(secure.length > 0).toBe(true);
+        expect(secure.filter((frame) => isInWindow(frame)).length).toBe(0);
     });
 });
 

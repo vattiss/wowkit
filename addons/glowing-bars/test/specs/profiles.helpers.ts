@@ -24,17 +24,29 @@ export function readDialog(world: World): { text: string; buttons: string[] } {
     return { text: box.fontStrings[0]?.text ?? "", buttons: buttons.map((button) => button.text ?? "") };
 }
 
+/** A frame drawn: each open window of the addon puts its floating secure buttons over their places. */
+export function drawWindows(world: World): void {
+    for (const frame of world.frames) {
+        if (frame.name?.startsWith("GlowingBars") === true && frame.IsVisible()) frame.scripts.OnUpdate?.(frame, 0);
+    }
+}
+
+/** The secure buttons on the screen with this text, once a frame is drawn. */
+export function findShownCommandButtons(world: World, text: string): FakeFrame[] {
+    drawWindows(world);
+    return world.frames.filter(
+        (frame) => frame.template?.includes("SecureActionButtonTemplate") === true && frame.text === text && frame.isShown,
+    );
+}
+
 /** Does the box offer the reload: Reload, by the game's own /reload (a secure button), or Not yet? */
 export function isOfferingReload(world: World): boolean {
-    const box = world.frames.find((frame) => frame.name === "GlowingBarsProfilesQuestion");
-    const reload = world.frames.find((frame) => frame.parent === box && frame.text === "Reload" && frame.isShown);
     const dialog = readDialog(world);
+    const reloads = findShownCommandButtons(world, "Reload");
     return (
         dialog.text === "Done. Reload now to load the new settings?" &&
         dialog.buttons.includes("Not yet") &&
-        reload?.template === "SecureActionButtonTemplate, UIPanelButtonTemplate" &&
-        reload.attributes?.type === "macro" &&
-        reload.attributes?.macrotext === "/reload"
+        reloads.some((button) => button.attributes?.type === "macro" && button.attributes?.macrotext === "/reload")
     );
 }
 

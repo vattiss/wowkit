@@ -1,7 +1,7 @@
 // The Profiles window (issue #76): opened at the top left of the settings. It shows
 // this character's own profile, and copies another's into it or resets it: each asks first, then asks for a /reload.
 import { createWorld, describe, expect, it, playAs, PRIEST, reloadWorld, type World } from "@wowkit/test-kit";
-import { isOfferingReload, openProfilesWindow, readDialog } from "./profiles.helpers";
+import { findShownCommandButtons, isOfferingReload, openProfilesWindow, readDialog } from "./profiles.helpers";
 
 type Profiles = Record<string, Record<string, unknown> | undefined>;
 
@@ -122,12 +122,13 @@ describe("reloading after a change", () => {
         expect(findReloadRow(world).isShown).toBe(false);
         world.clickOption("Reset profile");
         answer(world, "Reset");
-        const row = findReloadRow(world);
-        expect(row.isShown).toBe(true);
-        const button = world.frames.find((frame) => frame.parent === row && frame.text === "Reload")!;
-        expect(button.template).toBe("SecureActionButtonTemplate, UIPanelButtonTemplate");
-        expect([button.attributes?.type, button.attributes?.macrotext]).toEqual(["macro", "/reload"]);
-        expect(button.scripts.OnClick).toBe(undefined);
+        answer(world, "Not yet");
+        expect(findReloadRow(world).isShown).toBe(true);
+        // The row's own, the box closed: floating over the window, not in it (see the walking test)
+        const buttons = findShownCommandButtons(world, "Reload");
+        expect(buttons.length).toBe(1);
+        expect([buttons[0]!.attributes?.type, buttons[0]!.attributes?.macrotext]).toEqual(["macro", "/reload"]);
+        expect(buttons[0]!.scripts.OnClick).toBe(undefined);
         expect(world.state.reloads).toBe(0);
     });
 
@@ -140,6 +141,18 @@ describe("reloading after a change", () => {
         expect(readDialog(world).text).toBe("");
         expect(findReloadRow(world).isShown).toBe(true);
         expect(world.state.reloads).toBe(0);
+    });
+
+    it("hides its buttons with the window", () => {
+        const world = openProfiles({}, { messageSize: 150 });
+        world.clickOption("Reset profile");
+        answer(world, "Reset");
+        // The box's own: the row's hides under the box's shade
+        expect(findShownCommandButtons(world, "Reload").length).toBe(1);
+        answer(world, "Not yet");
+        expect(findShownCommandButtons(world, "Reload").length).toBe(1);
+        world.frames.find((frame) => frame.name === "GlowingBarsProfiles")!.Hide();
+        expect(world.frames.some((frame) => frame.template?.includes("Secure") === true && frame.isShown)).toBe(false);
     });
 });
 

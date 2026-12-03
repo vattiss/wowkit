@@ -250,14 +250,11 @@ export class ProfilesWindowService {
      */
     private addReloadRow(tab: OptionsTab): void {
         const row = tab.createRow(this.locale.getText("OPT_PROFILE_RELOAD"), this.locale.getText("TIP_PROFILE_RELOAD"));
-        const button = CreateFrame("Button", undefined, row, "SecureActionButtonTemplate, UIPanelButtonTemplate");
-        button.SetSize(BUTTON_WIDTH, 22);
-        button.SetPoint("LEFT", row, "LEFT", CONTROL_LEFT, 0);
-        button.SetText(this.locale.getText("BTN_RELOAD"));
-        button.SetAttribute("type", "macro");
-        button.SetAttribute("macrotext", readReloadCommand());
-        // Down or up, as the player's Cast on key down asks
-        button.RegisterForClicks("AnyUp", "AnyDown");
+        // The secure button floats over its place: as the window's child, it would keep the player from walking
+        const place = CreateFrame("Frame", undefined, row);
+        place.SetSize(BUTTON_WIDTH, 22);
+        place.SetPoint("LEFT", row, "LEFT", CONTROL_LEFT, 0);
+        const button = tab.floatCommandButton(place, this.locale.getText("BTN_RELOAD"), readReloadCommand());
         tab.addControl(row, {
             variable: `${VARIABLE_PREFIX}_reloadProfile`,
             apply: () => C_UI.Reload(),

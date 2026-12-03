@@ -1,6 +1,7 @@
 // The door of the ui package: what an addon needs besides the game's door: settings, texts, chat lines and
 // sounds, and the building blocks of the Settings panel pages.
 export * from "./choice-menu";
+export * from "./floating-command-button";
 export * from "./controls.service";
 export * from "./options-tab";
 export * from "./options-window";
