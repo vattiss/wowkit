@@ -22,6 +22,8 @@ export interface FakeFrame {
     text: string | undefined;
     /** The frame the addon last anchored this one to (SetPoint), and how far right of that point. */
     anchor?: FakeFrame;
+    /** The point of this frame that was anchored ("LEFT"). */
+    anchorPoint?: string;
     anchorX?: number;
     /** The width the addon set (36, the size of an action button, until it sets one). */
     width: number;
@@ -181,8 +183,9 @@ function createFakeFrame(init: FrameInit): FakeFrame {
         SetWidth(width) {
             this.width = width;
         },
-        SetPoint(_point, relativeTo, _relativePoint, x) {
+        SetPoint(point, relativeTo, _relativePoint, x) {
             if (type(relativeTo) === "table") this.anchor = relativeTo as FakeFrame;
+            this.anchorPoint = point;
             this.anchorX = type(x) === "number" ? (x as number) : undefined;
         },
         SetParent(parent) {

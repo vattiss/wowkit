@@ -83,6 +83,20 @@ describe("a debuff's length in a fight", () => {
         }
     });
 
+    it("is none for a Rend the enemy parried, as for any debuff aimed at it", () => {
+        const rend: SpellDefinition = { id: 772, name: "Rend", rank: 1, icon: 132155, isHarmful: true, maxRange: 5 };
+        const world = createFighter(rend, (state) => {
+            playAs(state, WARRIOR);
+            state.target!.yards = 4;
+        });
+        world.fire("UNIT_SPELLCAST_SUCCEEDED", "player", `cast-rend-${GetTime()}`, rend.id);
+        world.fire("UNIT_COMBAT", "target", "PARRY", "", 0, 1);
+        world.advance(1);
+        expect(world.glowsOn(1)).toBe(1);
+        cast(world, rend);
+        expect(world.glowsOn(1)).toBe(0);
+    });
+
     it("grows with the talent that lengthens it: Shadow Word: Pain 3 seconds a rank of Improved Shadow Word: Pain", () => {
         const withTalent = createFighter(PAIN, (state) => {
             playAs(state, PRIEST);

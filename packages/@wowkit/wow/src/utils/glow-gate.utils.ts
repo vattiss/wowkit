@@ -2,7 +2,9 @@
 // StatusBar takes it. An invisible bar from threshold - 1 to threshold moves the edge of its fill, and a mask on the glow's
 // textures rides that edge: at the threshold or above the mask lies over the glow and it shows; below, the mask lies beside
 // it and the glow is dark. A mask keeps drawing where clipping to a hidden size would not. The mask is as large as the bar
-// or larger: at the bottom it is wholly left of the bar, at the top it covers it.
+// or larger: at the bottom it is wholly left of the bar, at the top it covers it. A gate that opens below the threshold (a
+// debuff short of its stacks) hangs the mask from the other end of the fill: it covers the bar at the bottom, and lies right
+// of it at the top.
 import { getReadable } from "./secret-value.utils";
 import { attempt, tryCall } from "./protected-call.utils";
 
@@ -15,12 +17,17 @@ export interface GlowGate {
     bar: StatusBar;
     mask: MaskTexture;
     threshold: number;
+    /** It opens below the threshold, not at it or above. */
+    isBelow: boolean;
     /** The textures it masks already: a glow may make more as it plays. */
     masked: LuaSet<Texture>;
 }
 
-/** The gate of a glow's frame, opening at `threshold`; undefined when the client cannot make one (the glow then stays dark). */
-export function createGlowGate(frame: Frame, threshold: number): GlowGate | undefined {
+/**
+ * The gate of a glow's frame, opening at `threshold` (or below it); undefined when the client cannot make one (the glow then
+ * stays dark).
+ */
+export function createGlowGate(frame: Frame, threshold: number, isBelow = false): GlowGate | undefined {
     return attempt(() => {
         // The bar reaches past the frame on every side: the glow's art can be larger than its frame (the alert's start, 150
         // wide whatever the button), and what reaches past the bar would show beside the parked mask
@@ -36,8 +43,8 @@ export function createGlowGate(frame: Frame, threshold: number): GlowGate | unde
         mask.SetTexture(WHITE, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE", "NEAREST");
         // As large as the bar at least, so at the top it covers all of it
         mask.SetSize(size + pad * 2, size + pad * 2);
-        mask.SetPoint("RIGHT", bar.GetStatusBarTexture(), "RIGHT", 0, 0);
-        const gate: GlowGate = { bar, mask, threshold, masked: new LuaSet() };
+        mask.SetPoint(isBelow ? "LEFT" : "RIGHT", bar.GetStatusBarTexture(), "RIGHT", 0, 0);
+        const gate: GlowGate = { bar, mask, threshold, isBelow, masked: new LuaSet() };
         setGateThreshold(gate, threshold);
         return gate;
     });

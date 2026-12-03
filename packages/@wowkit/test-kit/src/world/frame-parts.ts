@@ -77,6 +77,8 @@ export function isShownThroughMasks(texture: FakeFrame): boolean {
         const bar = mask.anchor?.parent;
         if (bar === undefined || bar.fill !== mask.anchor || bar.barMax === undefined) return true;
         const value = readHiddenNumber(bar.barValue);
-        return value !== undefined && value >= bar.barMax;
+        if (value === undefined) return false;
+        // A mask hung by its left from the fill's end covers the bar while the fill is empty: a gate that opens below
+        return mask.anchorPoint === "LEFT" ? value <= (bar.barMin ?? bar.barMax - 1) : value >= bar.barMax;
     });
 }

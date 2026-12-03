@@ -6,6 +6,8 @@ import type { Game } from "./game-services";
 import { ProcRulesService } from "./glows/proc-rules.service";
 import { HealthRulesService } from "./glows/health-rules.service";
 import { StackRulesService } from "./glows/stack-rules.service";
+import { DebuffGatesService } from "./reminders/debuff-gates.service";
+import type { DebuffReminderService } from "./reminders/debuff-reminder.service";
 import { LowHealthRowsService } from "./glows/low-health-rows.service";
 import type { GlowCuesService } from "./glows/glow-cues.service";
 import { ProcRulesEditsService } from "./glows/proc-rules-edits.service";
@@ -54,10 +56,13 @@ export function makeHealthRules(
     glowCues: GlowCuesService,
     glowParts: Readonly<ConstructorParameters<typeof HealthRulesService> extends [unknown, unknown, ...infer Rest] ? Rest : never>,
     viewer: CooldownViewerService,
+    debuffs: DebuffReminderService,
 ): void {
     addon.register(new HealthRulesService(procRules, glowCues, ...glowParts));
     const [player, spells, actionBars, glow, , , styles, settings, , idle, barKeys] = glowParts;
     addon.register(new StackRulesService(procRules, glowCues, player, spells, actionBars, glow, viewer, styles, settings, idle, barKeys));
+    // The debuffs short of their stacks in a fight, let through by the game alike
+    addon.register(new DebuffGatesService(debuffs, player, spells, actionBars, glow, viewer, styles, settings, idle, barKeys));
     // The look and switch of a defensive at low health, moved to its own row once
     addon.register(new LowHealthRowsService(settings, styles));
 }
