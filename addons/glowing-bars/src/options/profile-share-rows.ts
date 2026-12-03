@@ -17,7 +17,7 @@ export interface ShareRowsHost {
     confirmTextThenAskReload: (question: string, yesText: TextKey, act: () => boolean) => void;
     confirm: (question: string, yesText: TextKey, onYes: () => void) => void;
     /** What went wrong, in a box with an OK button. */
-    tell: (message: string) => void;
+    showMessage: (message: string) => void;
 }
 
 /** How tall the box a string is pasted into is: a few lines, to see the whole string went in. */
@@ -63,7 +63,7 @@ export class ProfileShareRows {
         const box = this.createBox(row, left + BUTTON_WIDTH + 12, tab.getRowWidth() - left - BUTTON_WIDTH - 16);
         const showExport = () => {
             const text = this.share.buildExport();
-            if (text === undefined) return this.host?.tell(this.locale.getText("MSG_EXPORT_FAILED"));
+            if (text === undefined) return this.host?.showMessage(this.locale.getText("MSG_EXPORT_FAILED"));
             box.SetText(text);
             box.SetFocus();
             box.HighlightText();
@@ -136,7 +136,7 @@ export class ProfileShareRows {
         const takePasted = () => {
             const shared = this.share.readImport(this.importBox?.GetText() ?? "");
             if (shared === "damaged" || shared === "newer") {
-                this.host?.tell(this.locale.getText(shared === "newer" ? "MSG_IMPORT_NEWER" : "MSG_IMPORT_DAMAGED"));
+                this.host?.showMessage(this.locale.getText(shared === "newer" ? "MSG_IMPORT_NEWER" : "MSG_IMPORT_DAMAGED"));
                 return;
             }
             take(shared);

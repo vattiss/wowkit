@@ -105,8 +105,8 @@ export class OptionsWindow {
     }
 
     /** Tells something over the window (what went wrong), with one button that closes it. */
-    tell(message: string, okText: string): void {
-        this.question.tell(message, okText);
+    showMessage(message: string, okText: string): void {
+        this.question.showMessage(message, okText);
     }
 
     /** `hasDefaults`: false for a tab with nothing to put back (the notes of the versions, the help). */

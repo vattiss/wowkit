@@ -38,7 +38,7 @@ export class WidgetsService {
         return tab.addCustomRow(WIDE_BUTTON_ROW_HEIGHT, (row) => {
             // The secure button floats over its place: as the window's child, it would keep the player from walking
             const place = CreateFrame("Frame", undefined, row);
-            const button = tab.floatCommandButton(place, text, command);
+            const button = tab.addCommandButton(place, text, command);
             place.SetSize(((button.GetTextWidth() as number | undefined) ?? 200) + 40, 26);
             place.SetPoint("BOTTOM", row, "BOTTOM", 0, 8);
             return undefined;

@@ -347,7 +347,7 @@ export class OptionsTab {
 
     /** A row `build` fills in itself; what it returns brings the row up to date at every refresh. */
     /** A secure button running the game's command as typed, over `place` (a frame of a row): see createFloatingCommandButton. */
-    floatCommandButton(place: Frame, text: string, command: string): Button {
+    addCommandButton(place: Frame, text: string, command: string): Button {
         return createFloatingCommandButton(text, command, {
             window: this.footerParent,
             place,

@@ -81,7 +81,7 @@ export class ProfilesWindowService {
             confirmThenAskReload: (question, name, yesText, act) => this.confirmThenAskReload(window, question, name, yesText, act),
             confirmTextThenAskReload: (question, yesText, act) => this.confirmTextThenAskReload(window, question, yesText, act),
             confirm: (question, yesText, onYes) => window.confirm(question, this.locale.getText(yesText), onYes),
-            tell: (message) => window.tell(message, this.locale.getText("BTN_OK")),
+            showMessage: (message) => window.showMessage(message, this.locale.getText("BTN_OK")),
         };
         new ProfileNameRows(this.settings, this.locale, this.messages).addRows(tab, host);
         this.addCopyRow(tab, window);
@@ -254,7 +254,7 @@ export class ProfilesWindowService {
         const place = CreateFrame("Frame", undefined, row);
         place.SetSize(BUTTON_WIDTH, 22);
         place.SetPoint("LEFT", row, "LEFT", CONTROL_LEFT, 0);
-        const button = tab.floatCommandButton(place, this.locale.getText("BTN_RELOAD"), readReloadCommand());
+        const button = tab.addCommandButton(place, this.locale.getText("BTN_RELOAD"), readReloadCommand());
         tab.addControl(row, {
             variable: `${VARIABLE_PREFIX}_reloadProfile`,
             apply: () => C_UI.Reload(),

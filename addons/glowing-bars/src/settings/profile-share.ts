@@ -43,7 +43,7 @@ function isLetterContinued(text: string, position: number): boolean {
 }
 
 /** A profile's name as typed or shared, made safe: no escape codes of the game's texts, no spaces around it, cut between letters. */
-export function cleanProfileName(text: string): string {
+export function makeSafeProfileName(text: string): string {
     const [plain] = string.gsub(text, "[|%c]", "");
     const [trimmed] = string.gsub(plain, "^%s*(.-)%s*$", "%1");
     let end = math.min(trimmed.length, MAX_NAME_LENGTH);
@@ -154,9 +154,9 @@ export class ProfileShare {
         this.settings.change("addedSpells", mine);
     }
 
-    /** A name the string gave, made safe (see cleanProfileName); "Profile" for none. */
+    /** A name the string gave, made safe (see makeSafeProfileName); "Profile" for none. */
     private makeSafeName(name: unknown): string {
-        const clean = type(name) === "string" ? cleanProfileName(name as string) : "";
+        const clean = type(name) === "string" ? makeSafeProfileName(name as string) : "";
         return clean === "" ? "Profile" : clean;
     }
 }

@@ -39,7 +39,7 @@ export function createFloatingCommandButton(text: string, command: string, at: F
     // Down or up, as the player's Cast on key down asks
     button.RegisterForClicks("AnyUp", "AnyDown");
     button.Hide();
-    const update = () => placeButton(button, at);
+    const update = () => updateButtonPlace(button, at);
     at.window.HookScript("OnShow", update);
     at.window.HookScript("OnUpdate", update);
     at.window.HookScript("OnHide", () => {
@@ -49,7 +49,7 @@ export function createFloatingCommandButton(text: string, command: string, at: F
 }
 
 /** Over its place, of its size, while the place is on the screen; hidden while it is not. */
-function placeButton(button: Button, at: FloatingPlace): void {
+function updateButtonPlace(button: Button, at: FloatingPlace): void {
     if (InCombatLockdown()) return;
     if (!at.place.IsVisible() || !isInside(at.place, at.clip) || at.isCovered?.() === true) {
         if (button.IsShown()) button.Hide();

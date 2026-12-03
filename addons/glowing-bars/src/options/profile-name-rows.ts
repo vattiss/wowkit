@@ -4,7 +4,7 @@
 import type { MessagesService, OptionsTab } from "@wowkit/ui";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
-import { cleanProfileName } from "../settings/profile-share";
+import { makeSafeProfileName } from "../settings/profile-share";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import type { ShareRowsHost } from "./profile-share-rows";
 
@@ -61,7 +61,7 @@ export class ProfileNameRows {
         const applyRename = () => {
             const name = this.readName(box);
             if (name === undefined) return;
-            if (!this.settings.changeProfileName(name)) return this.host?.tell(this.locale.getText("MSG_PROFILE_NAME_TAKEN"));
+            if (!this.settings.changeProfileName(name)) return this.host?.showMessage(this.locale.getText("MSG_PROFILE_NAME_TAKEN"));
             box.SetText("");
             this.messages.say(string.format(this.locale.getText("MSG_PROFILE_RENAMED"), name));
             tab.refresh();
@@ -77,15 +77,15 @@ export class ProfileNameRows {
         });
     }
 
-    /** The name typed, made safe (see cleanProfileName); undefined (said why) when empty or taken. */
+    /** The name typed, made safe (see makeSafeProfileName); undefined (said why) when empty or taken. */
     private readName(box: EditBox): string | undefined {
-        const name = cleanProfileName(box.GetText());
+        const name = makeSafeProfileName(box.GetText());
         if (name === "") {
-            this.host?.tell(this.locale.getText("MSG_PROFILE_NAME_EMPTY"));
+            this.host?.showMessage(this.locale.getText("MSG_PROFILE_NAME_EMPTY"));
             return undefined;
         }
         if (this.settings.listProfileNames().includes(name)) {
-            this.host?.tell(this.locale.getText("MSG_PROFILE_NAME_TAKEN"));
+            this.host?.showMessage(this.locale.getText("MSG_PROFILE_NAME_TAKEN"));
             return undefined;
         }
         return name;

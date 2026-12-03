@@ -103,7 +103,7 @@ export class DefaultsQuestion {
     }
 
     /** Tells something (what went wrong), with one button that closes it. */
-    tell(message: string, okText: string): void {
+    showMessage(message: string, okText: string): void {
         this.show(message, undefined, "", okText);
     }
 
