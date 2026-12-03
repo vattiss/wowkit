@@ -2,7 +2,7 @@
 // question and a reload; and the active one renamed, for every character on it. Another character's own data names it the
 // old way until its next login, which follows the rename, also through a chain of them.
 import { createWorld, describe, expect, it, playAs, PRIEST, reloadWorld, type World } from "@wowkit/test-kit";
-import { openProfilesWindow } from "./profiles.helpers";
+import { isTelling, openProfilesWindow } from "./profiles.helpers";
 
 const ANNA = { guid: "Player-1-A", name: "Anna", profile: "Anna - Forever (Human Priest)" };
 const BOB = { guid: "Player-1-B", name: "Bob", profile: "Bob - Forever (Human Priest)" };
@@ -61,7 +61,7 @@ describe("a new profile", () => {
         expect(bob.getSavedSettings()?.messageSize).toBe(120);
     });
 
-    it("is not made with no name, nor with one taken: the chat says why, nothing is asked", () => {
+    it("is not made with no name, nor with one taken: a box says why, nothing is asked", () => {
         for (const [value, words] of [
             ["  ", "Type a name"],
             [BOB.profile, "already exists"],
@@ -69,7 +69,7 @@ describe("a new profile", () => {
             const bob = login(BOB, { messageSize: 120 });
             openProfilesWindow(bob);
             bob.setOption("newProfile", value);
-            expect(bob.chat.some((line) => line.includes(words!))).toBe(true);
+            expect(isTelling(bob, words!)).toBe(true);
             expect(Object.keys(readProfiles(bob)).length).toBe(1);
         }
     });
@@ -111,7 +111,7 @@ describe("renaming the active profile", () => {
         const bob = login(BOB, { messageSize: 120 }, login(ANNA, {}).getAccountSaved());
         openProfilesWindow(bob);
         bob.setOption("renameProfile", ANNA.profile);
-        expect(bob.chat.some((line) => line.includes("already exists"))).toBe(true);
+        expect(isTelling(bob, "already exists")).toBe(true);
         expect(bob.getSavedSettings()?.profileName).toBe(BOB.profile);
     });
 });

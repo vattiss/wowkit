@@ -2,7 +2,7 @@
 // Profiles window can say who shares the active profile, and the question of a delete names whom it leaves without theirs.
 // A character switches to another profile (asked first, then reloaded), and shares it: a change on one reaches the other.
 import { createWorld, describe, expect, it, playAs, PRIEST, reloadWorld, type World } from "@wowkit/test-kit";
-import { openProfilesWindow } from "./profiles.helpers";
+import { isOfferingReload, openProfilesWindow } from "./profiles.helpers";
 
 const ANNA = { guid: "Player-1-A", name: "Anna", profile: "Anna - Forever (Human Priest)" };
 const BOB = { guid: "Player-1-B", name: "Bob", profile: "Bob - Forever (Human Priest)" };
@@ -116,7 +116,7 @@ describe("switching the active profile", () => {
 
     it("puts the character on it from the reload, its own profile kept, the other's settings untouched", () => {
         const bob = switchBob();
-        expect(bob.chat.some((line) => line.includes("type /reload"))).toBe(true);
+        expect(isOfferingReload(bob)).toBe(true);
         // Until the reload, the window already says Bob is on Anna's profile
         expect(readUsedBy(bob).text).toBe("2 characters");
         const reloaded = reloadWorld(bob);

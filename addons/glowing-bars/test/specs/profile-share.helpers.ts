@@ -1,7 +1,7 @@
 // Sharing a profile as a string (issue #93): a priest whose Profiles window is open, the string exported from it, and one
 // pasted into it, taken in either way.
 import { createWorld, playAs, PRIEST, type FakeFrame, type World } from "@wowkit/test-kit";
-import { openProfilesWindow } from "./profiles.helpers";
+import { isTelling, openProfilesWindow } from "./profiles.helpers";
 
 export type Profiles = Record<string, Record<string, unknown> | undefined>;
 
@@ -74,4 +74,4 @@ export function importAsNew(world: World, text: string): void {
     answer(world, "Import");
 }
 
-export const saysDamaged = (world: World) => world.chat.some((line) => line.includes("not a Glowing Bars profile string"));
+export const saysDamaged = (world: World) => isTelling(world, "not a Glowing Bars profile string");

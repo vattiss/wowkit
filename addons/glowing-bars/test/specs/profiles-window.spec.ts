@@ -1,7 +1,7 @@
 // The Profiles window (issue #76): opened at the top left of the settings. It shows
 // this character's own profile, and copies another's into it or resets it: each asks first, then asks for a /reload.
 import { createWorld, describe, expect, it, playAs, PRIEST, reloadWorld, type World } from "@wowkit/test-kit";
-import { openProfilesWindow } from "./profiles.helpers";
+import { isOfferingReload, openProfilesWindow, readDialog } from "./profiles.helpers";
 
 type Profiles = Record<string, Record<string, unknown> | undefined>;
 
@@ -27,7 +27,7 @@ function answer(world: World, text: string): void {
     button.scripts.OnClick!(button);
 }
 
-const asksForReload = (world: World) => world.chat.some((line) => line.includes("type /reload"));
+const asksForReload = (world: World) => isOfferingReload(world);
 
 /** The row that reloads the interface, by its label. */
 const findReloadRow = (world: World) =>
@@ -99,8 +99,8 @@ describe("copying a profile", () => {
         // A copy: changing it leaves the other as it was
         (profiles["Me - Forever (Human Priest)"]!.styles as Record<string, Record<string, unknown>>).missingBuff!.glowPercent = 90;
         expect((profiles.Shared!.styles as Record<string, Record<string, unknown>>).missingBuff!.glowPercent).toBe(40);
-        // A reload is tried; where Forever blocks it, the player is asked for one
-        expect(world.state.reloads).toBe(1);
+        // No reload from the question's click (Forever blocks it): the player is asked for one
+        expect(world.state.reloads).toBe(0);
         expect(asksForReload(world)).toBe(true);
     });
 });
@@ -110,14 +110,14 @@ describe("resetting a profile", () => {
         const world = openProfiles({}, { messageSize: 150 });
         world.clickOption("Reset profile");
         answer(world, "Reset");
-        expect(world.state.reloads).toBe(1);
+        expect(world.state.reloads).toBe(0);
         expect(asksForReload(world)).toBe(true);
         expect(reloadWorld(world).getSavedSettings()?.messageSize).toBe(100);
     });
 });
 
 describe("reloading after a change", () => {
-    it("is offered only once the profile was copied or reset, and reloads by its own click", () => {
+    it("is offered only once the profile was copied or reset, and reloads by the game's own command, as typed", () => {
         const world = openProfiles({}, { messageSize: 150 });
         expect(findReloadRow(world).isShown).toBe(false);
         world.clickOption("Reset profile");
@@ -125,8 +125,21 @@ describe("reloading after a change", () => {
         const row = findReloadRow(world);
         expect(row.isShown).toBe(true);
         const button = world.frames.find((frame) => frame.parent === row && frame.text === "Reload")!;
-        button.scripts.OnClick!(button);
-        expect(world.state.reloads).toBe(2);
+        expect(button.template).toBe("SecureActionButtonTemplate, UIPanelButtonTemplate");
+        expect([button.attributes?.type, button.attributes?.macrotext]).toEqual(["macro", "/reload"]);
+        expect(button.scripts.OnClick).toBe(undefined);
+        expect(world.state.reloads).toBe(0);
+    });
+
+    it("is offered at once in a box: Not yet closes it, and the Reload row stays for later", () => {
+        const world = openProfiles({}, { messageSize: 150 });
+        world.clickOption("Reset profile");
+        answer(world, "Reset");
+        expect(isOfferingReload(world)).toBe(true);
+        answer(world, "Not yet");
+        expect(readDialog(world).text).toBe("");
+        expect(findReloadRow(world).isShown).toBe(true);
+        expect(world.state.reloads).toBe(0);
     });
 });
 

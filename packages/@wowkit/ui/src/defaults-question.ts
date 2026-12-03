@@ -1,5 +1,6 @@
-// The question before the Defaults button puts a tab back. A box of the window's own, not the game's dialogs (StaticPopup):
-// those are shared with the game's own confirmations, and taint carried into them blocks what the game does next.
+// The question before the Defaults button puts a tab back, and any other the window asks: yes or no, a yes by the game's own
+// command (a reload), or a message with one button. A box of the window's own, not the game's dialogs (StaticPopup): those
+// are shared with the game's own confirmations, and taint carried into them blocks what the game does next.
 import { createFrameWithBorder } from "./window-frame";
 
 /** The least width of the box; a longer line or yes makes it wider, up to the most. */
@@ -30,8 +31,11 @@ export class DefaultsQuestion {
     private readonly question: string;
     private onReset: ((this: void) => void) | undefined;
     private readonly yesButton: Button;
+    /** A yes that runs the game's command as typed: a secure button, as the game blocks a reload from an addon's click. */
+    private readonly commandButton: Button;
     private readonly cancelButton: Button;
     private readonly resetText: string;
+    private readonly cancelText: string;
 
     constructor(window: Frame, name: string, texts: DefaultsQuestionTexts) {
         this.cover = CreateFrame("Frame", undefined, window);
@@ -57,7 +61,13 @@ export class DefaultsQuestion {
             onYes?.();
         });
         this.resetText = texts.reset;
+        this.cancelText = texts.cancel;
         this.cancelButton = this.addButton(box, texts.cancel, BUTTON_WIDTH / 2 + 6, () => this.cover.Hide());
+        this.commandButton = CreateFrame("Button", undefined, box, "SecureActionButtonTemplate, UIPanelButtonTemplate");
+        this.commandButton.SetSize(BUTTON_WIDTH, 22);
+        this.commandButton.SetAttribute("type", "macro");
+        // Down or up, as the player's Cast on key down asks
+        this.commandButton.RegisterForClicks("AnyUp", "AnyDown");
         this.question = texts.question;
         // The window closing, by Escape or for a fight, is a no
         window.HookScript("OnHide", () => this.cover.Hide());
@@ -73,8 +83,27 @@ export class DefaultsQuestion {
     confirm(question: string, yesText: string, onYes: (this: void) => void): void {
         this.onReset = onYes;
         this.yesButton.SetText(yesText);
+        this.show(question, this.yesButton, yesText, this.cancelText);
+    }
+
+    /** Asks, and on yes runs the game's command as typed (`/reload`); `noText` closes it. */
+    confirmCommand(question: string, yesText: string, command: string, noText: string): void {
+        this.commandButton.SetText(yesText);
+        this.commandButton.SetAttribute("macrotext", command);
+        this.show(question, this.commandButton, yesText, noText);
+    }
+
+    /** Tells something (what went wrong), with one button that closes it. */
+    tell(message: string, okText: string): void {
+        this.show(message, undefined, "", okText);
+    }
+
+    /** The box with these words and this yes button (none: the closing one alone, in the middle), over the window. */
+    private show(question: string, yes: Button | undefined, yesText: string, noText: string): void {
+        this.cancelButton.SetText(noText);
+        for (const button of [this.yesButton, this.commandButton]) button.SetShown(button === yes);
         // A long yes ("Delete from all characters") makes both buttons wider, alike; a long line the box, a list it taller
-        const buttonWidth = math.max(BUTTON_WIDTH, this.measureLine(yesText) + 24);
+        const buttonWidth = math.max(BUTTON_WIDTH, this.measureLine(yesText) + 24, this.measureLine(noText) + 24);
         let lineWidth = 0;
         for (const line of question.split("\n")) lineWidth = math.max(lineWidth, this.measureLine(line));
         const width = math.min(MOST_BOX_WIDTH, math.max(BOX_WIDTH, lineWidth + TEXT_SIDES, 2 * buttonWidth + 12 + TEXT_SIDES));
@@ -83,8 +112,8 @@ export class DefaultsQuestion {
         this.text.SetText(question);
         const textHeight = (this.text.GetStringHeight() as number | undefined) ?? 0;
         this.box.SetHeight(math.max(BOX_HEIGHT, TEXT_TOP + textHeight + BELOW_TEXT));
-        this.setButtonPlace(this.yesButton, buttonWidth, -1);
-        this.setButtonPlace(this.cancelButton, buttonWidth, 1);
+        if (yes !== undefined) this.setButtonPlace(yes, buttonWidth, -1);
+        this.setButtonPlace(this.cancelButton, buttonWidth, yes !== undefined ? 1 : 0);
         this.cover.Show();
     }
 
@@ -93,7 +122,7 @@ export class DefaultsQuestion {
         return (this.text.GetUnboundedStringWidthForText(line) as number | undefined) ?? 0;
     }
 
-    /** A button of this width, to the left (-1) or right (1) of the middle. */
+    /** A button of this width, to the left (-1) or right (1) of the middle, or in it (0). */
     private setButtonPlace(button: Button, width: number, side: number): void {
         button.SetWidth(width);
         button.ClearAllPoints();

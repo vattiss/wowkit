@@ -99,6 +99,16 @@ export class OptionsWindow {
         this.question.confirm(question, yesText, onYes);
     }
 
+    /** Asks, over the window: its yes runs the game's command as typed (`/reload`, which the game blocks from an addon). */
+    confirmCommand(question: string, yesText: string, command: string, noText: string): void {
+        this.question.confirmCommand(question, yesText, command, noText);
+    }
+
+    /** Tells something over the window (what went wrong), with one button that closes it. */
+    tell(message: string, okText: string): void {
+        this.question.tell(message, okText);
+    }
+
     /** `hasDefaults`: false for a tab with nothing to put back (the notes of the versions, the help). */
     addTab(title: string, hasDefaults = true): OptionsTab {
         const tab = new OptionsTab(this.scroll, title, this.contentWidth, this.window, hasDefaults);

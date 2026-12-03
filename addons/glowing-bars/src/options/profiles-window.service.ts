@@ -1,7 +1,7 @@
 // The Profiles window (issue #76), opened by the button at the top left of the settings: each character
 // has a profile of its own, which can take another's settings or the defaults. A copy or a reset takes effect from the next
-// load of the interface, as the settings are read then: each asks first, then reloads it; where Forever blocks that, a
-// Reload row of its own is there.
+// load of the interface, as the settings are read then: each asks first, then offers the reload, which a Reload row of its
+// own keeps offering.
 import { OnGameEvent } from "@wowkit/core";
 import { connectChoiceMenu, type MessagesService, OptionsWindow, type OptionsTab } from "@wowkit/ui";
 import type { AddonLocale } from "../locale/locale.interface";
@@ -18,6 +18,12 @@ const BUTTON_WIDTH = 80;
 const CONTROL_LEFT = 340;
 /** The start of each control's name, so the window's controls are found by it. */
 const VARIABLE_PREFIX = "GlowingBars";
+
+/** The game's /reload, in the client's own words for it. */
+function readReloadCommand(): string {
+    const command = (_G as unknown as { SLASH_RELOADUI1?: unknown }).SLASH_RELOADUI1;
+    return type(command) === "string" && command !== "" ? (command as string) : "/reload";
+}
 
 export class ProfilesWindowService {
     private window: OptionsWindow | undefined;
@@ -75,6 +81,7 @@ export class ProfilesWindowService {
             confirmThenAskReload: (question, name, yesText, act) => this.confirmThenAskReload(window, question, name, yesText, act),
             confirmTextThenAskReload: (question, yesText, act) => this.confirmTextThenAskReload(window, question, yesText, act),
             confirm: (question, yesText, onYes) => window.confirm(question, this.locale.getText(yesText), onYes),
+            tell: (message) => window.tell(message, this.locale.getText("BTN_OK")),
         };
         new ProfileNameRows(this.settings, this.locale, this.messages).addRows(tab, host);
         this.addCopyRow(tab, window);
@@ -237,12 +244,20 @@ export class ProfilesWindowService {
         return this.settings.listProfileNames().filter((name) => name !== this.settings.getProfileName());
     }
 
-    /** Reloads the interface by a click of its own, as the Welcome tab's button does; only once there is something to load. */
+    /**
+     * Reloads the interface by the game's own command, as typed (a secure button: Forever blocks the addon's call); only once
+     * there is something to load. Never in a fight: the window closes as one starts.
+     */
     private addReloadRow(tab: OptionsTab): void {
         const row = tab.createRow(this.locale.getText("OPT_PROFILE_RELOAD"), this.locale.getText("TIP_PROFILE_RELOAD"));
-        const button = this.createButton(row, CONTROL_LEFT, BUTTON_WIDTH);
+        const button = CreateFrame("Button", undefined, row, "SecureActionButtonTemplate, UIPanelButtonTemplate");
+        button.SetSize(BUTTON_WIDTH, 22);
+        button.SetPoint("LEFT", row, "LEFT", CONTROL_LEFT, 0);
         button.SetText(this.locale.getText("BTN_RELOAD"));
-        button.SetScript("OnClick", () => C_UI.Reload());
+        button.SetAttribute("type", "macro");
+        button.SetAttribute("macrotext", readReloadCommand());
+        // Down or up, as the player's Cast on key down asks
+        button.RegisterForClicks("AnyUp", "AnyDown");
         tab.addControl(row, {
             variable: `${VARIABLE_PREFIX}_reloadProfile`,
             apply: () => C_UI.Reload(),
@@ -251,8 +266,8 @@ export class ProfilesWindowService {
     }
 
     /**
-     * Asks first; on yes, `act` and, when it took, a reload (the settings are read as the interface loads). Forever has
-     * blocked that from the question's click: the Reload row shows, and the player is told, before it is tried.
+     * Asks first; on yes, `act` and, when it took, a second question: Reload now (the game's own command, as Forever blocks a
+     * reload from an addon's click), or Not yet, with the Reload row there for later. The settings are read as the interface loads.
      */
     private confirmThenAskReload(window: OptionsWindow, question: TextKey, name: string, yesText: TextKey, act: () => boolean): void {
         this.confirmTextThenAskReload(window, string.format(this.locale.getText(question), name), yesText, act);
@@ -263,9 +278,10 @@ export class ProfilesWindowService {
         window.confirm(question, this.locale.getText(yesText), () => {
             if (!act()) return;
             this.isReloadWaiting = true;
-            this.messages.say(this.locale.getText("MSG_TYPE_RELOAD"));
             this.tab?.refresh();
-            C_UI.Reload();
+            // Not yet: the Reload row stays for later
+            const readText = (key: TextKey) => this.locale.getText(key);
+            window.confirmCommand(readText("Q_RELOAD_NOW"), readText("BTN_RELOAD"), readReloadCommand(), readText("BTN_NOT_YET"));
         });
     }
 

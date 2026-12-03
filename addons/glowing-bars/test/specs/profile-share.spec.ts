@@ -16,6 +16,7 @@ import {
     readQuestion,
     saysDamaged,
 } from "./profile-share.helpers";
+import { isOfferingReload, isTelling } from "./profiles.helpers";
 
 const ADDED = [{ id: 1297774, reminderType: "missingBuff" }];
 /** A profile someone set up: some looks, switches and sliders, a spell added, and a few settings of the character's own. */
@@ -49,7 +50,7 @@ describe("importing a profile into this one", () => {
         const text = exportString(openShare(SET_UP));
         const world = openShare({ addedSpells: [{ id: 2512, reminderType: "lowStock" }] });
         importIntoMine(world, text);
-        expect(world.chat.some((line) => line.includes("type /reload"))).toBe(true);
+        expect(isOfferingReload(world)).toBe(true);
         expect(world.getSavedSettings()?.addedSpells).toEqual([{ id: 2512, reminderType: "lowStock" }, ...ADDED]);
         const reloaded = reloadWorld(world);
         reloaded.advance(1);
@@ -147,7 +148,7 @@ describe("a string that cannot be taken in", () => {
     it("from a newer build asks for an update", () => {
         const world = openShare({});
         importAsNew(world, makeString({ kind: "GlowingBarsProfile", format: 2, settings: {} }));
-        expect(world.chat.some((line) => line.includes("newer Glowing Bars"))).toBe(true);
+        expect(isTelling(world, "newer Glowing Bars")).toBe(true);
         expect(Object.keys(readProfiles(world)).length).toBe(1);
     });
 });
@@ -189,6 +190,6 @@ describe("the summary before an import", () => {
         answer(world, "Use");
         expect(world.getSavedSettings()?.profileName).toBe(`${OWN_PROFILE} (imported)`);
         expect(world.getSavedSettings()?.addedSpells).toEqual(ADDED);
-        expect(world.chat.some((line) => line.includes("type /reload"))).toBe(true);
+        expect(isOfferingReload(world)).toBe(true);
     });
 });

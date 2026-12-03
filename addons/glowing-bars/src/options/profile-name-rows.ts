@@ -1,6 +1,6 @@
 // The Profiles window's rows that name profiles: a new one (empty, or a copy of the active one) this character goes on
 // after a question and a reload, and the active one renamed, for every character on it. A name is cleaned of the game's
-// escape codes; an empty or taken one changes nothing, and the chat says why.
+// escape codes; an empty or taken one changes nothing, and a box says why.
 import type { MessagesService, OptionsTab } from "@wowkit/ui";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
@@ -13,6 +13,8 @@ const BUTTON_WIDTH = 64;
 const VARIABLE_PREFIX = "GlowingBars";
 
 export class ProfileNameRows {
+    private host: ShareRowsHost | undefined;
+
     constructor(
         private readonly settings: AddonSettingsService,
         private readonly locale: AddonLocale,
@@ -20,6 +22,7 @@ export class ProfileNameRows {
     ) {}
 
     addRows(tab: OptionsTab, host: ShareRowsHost): void {
+        this.host = host;
         this.addNewRow(tab, host);
         this.addRenameRow(tab, host.controlLeft);
     }
@@ -58,7 +61,7 @@ export class ProfileNameRows {
         const applyRename = () => {
             const name = this.readName(box);
             if (name === undefined) return;
-            if (!this.settings.changeProfileName(name)) return this.messages.say(this.locale.getText("MSG_PROFILE_NAME_TAKEN"));
+            if (!this.settings.changeProfileName(name)) return this.host?.tell(this.locale.getText("MSG_PROFILE_NAME_TAKEN"));
             box.SetText("");
             this.messages.say(string.format(this.locale.getText("MSG_PROFILE_RENAMED"), name));
             tab.refresh();
@@ -78,11 +81,11 @@ export class ProfileNameRows {
     private readName(box: EditBox): string | undefined {
         const name = cleanProfileName(box.GetText());
         if (name === "") {
-            this.messages.say(this.locale.getText("MSG_PROFILE_NAME_EMPTY"));
+            this.host?.tell(this.locale.getText("MSG_PROFILE_NAME_EMPTY"));
             return undefined;
         }
         if (this.settings.listProfileNames().includes(name)) {
-            this.messages.say(this.locale.getText("MSG_PROFILE_NAME_TAKEN"));
+            this.host?.tell(this.locale.getText("MSG_PROFILE_NAME_TAKEN"));
             return undefined;
         }
         return name;
