@@ -123,6 +123,8 @@ import "./talent-glows.spec";
 import "./profile-users.spec";
 import "./profile-names.spec";
 import "./profile-system-fuzz.spec";
+import "./profile-share-roundtrip-fuzz.spec";
+import "./profile-name-brute.spec";
 import "./debuff-stacks.spec";
 import "./debuff-stacks-brute.spec";
 import "./debuff-lengths.spec";
