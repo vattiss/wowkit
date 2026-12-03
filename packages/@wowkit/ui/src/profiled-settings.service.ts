@@ -14,7 +14,8 @@
 import { OnGameEvent, type EventBus, type OnAddonLoaded } from "@wowkit/core";
 import type { SavedVariablesService } from "@wowkit/wow";
 import type { SettingsStore } from "./settings.service";
-import { describeCharacter, findPlayer, pickProfileName, type CharacterInfo } from "./character-identity";
+import { buildCharacterName, describeCharacter, findPlayer, pickProfileName, type CharacterInfo } from "./character-identity";
+import { resolveRenames, type ProfileRenames } from "./profile-renames";
 
 /** Where a character's entry in the account's data says who it is (name, realm, race, class). */
 const ABOUT_KEY = "about";
@@ -26,6 +27,19 @@ interface AccountTable {
     profiles?: { [name: string]: Record<string, unknown> | undefined };
     /** Each character's settings that every character may see, by its GUID. */
     characters?: { [key: string]: Record<string, unknown> | undefined };
+    /** A renamed profile's old name to its new one, for a character whose own data still names it the old way. */
+    renamedProfiles?: ProfileRenames;
+    /** The profile a new character starts on; none: one of its own. */
+    newCharacterProfile?: string;
+}
+
+/** A character on a profile, as the Profiles window names it. */
+export interface ProfileUser {
+    /** "Castor Stormlight": the name with its surname. */
+    name: string;
+    /** "Castor Stormlight - Forever (Gnome Priest, Normal)": what tells it apart from another of the same name. */
+    description: string;
+    isThisCharacter: boolean;
 }
 
 /** What a character keeps: the name of its own profile, and the settings of its own besides. */
@@ -86,16 +100,21 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         const saved = this.characterVariables.loadTable<CharacterTable & Record<string, unknown>>();
         const character: CharacterTable & Record<string, unknown> = saved ?? {};
         this.player = this.findCharacter();
-        const oldName = character.profileName;
+        // A profile renamed on another character goes by its new name
+        const oldName = resolveRenames(account.profiles, account.renamedProfiles, character.profileName);
         // No profile yet (new, or saved before profiles), or its own gone: one of its own
         const isOwn = oldName !== undefined && account.profiles[oldName] !== undefined;
-        const profileName = isOwn ? oldName : this.createOwnProfile(account);
+        // A new character (nothing saved yet) starts on the profile chosen for new characters, if there is one
+        const startOn = saved === undefined ? this.findNewCharacterProfile(account) : undefined;
+        const profileName = isOwn ? oldName : (startOn ?? this.createOwnProfile(account));
         character.profileName = profileName;
         this.account = account;
         this.accountCharacter = account.characters[this.player.key] ??= {};
         // Who it is, for the list of every character's added spells
         const { name, surname, realm, race, className, ruleset } = this.player;
         this.accountCharacter[ABOUT_KEY] = { name, surname, realm, race, className, ruleset };
+        // Which profile it is on, for every character to see: who shares a profile, and whom a delete leaves without theirs
+        this.accountCharacter[PROFILE_KEY] = profileName;
         this.saveInAccount(character);
         this.character = character;
         this.profile = account.profiles[profileName] ??= {};
@@ -118,6 +137,36 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         this.bus.emit("setting.changed", key as string);
     }
 
+    /**
+     * The characters on this profile at their last login, this one among them, in order of their names; a character deleted
+     * in the game is still listed, as the account cannot tell.
+     */
+    listProfileUsers(name: string): ProfileUser[] {
+        const users: ProfileUser[] = [];
+        for (const [key, entry] of pairs(this.account.characters ?? {})) {
+            const fields = entry as Record<string, unknown>;
+            const about = fields[ABOUT_KEY] as CharacterInfo | undefined;
+            if (fields[PROFILE_KEY] !== name || about === undefined) continue;
+            users.push({
+                name: buildCharacterName({ ...about, realm: "" }),
+                description: describeCharacter(about),
+                isThisCharacter: key === this.player.key,
+            });
+        }
+        table.sort(users, (a, b) => a.description < b.description);
+        return users;
+    }
+
+    /** The profile a new character starts on; undefined: one of its own, named after it. */
+    getNewCharacterProfile(): string | undefined {
+        return this.findNewCharacterProfile(this.account);
+    }
+
+    /** Which profile a new character starts on from now on; undefined: one of its own. */
+    setNewCharacterProfile(name: string | undefined): void {
+        this.account.newCharacterProfile = name;
+    }
+
     /** Every profile of the account, by name. */
     listProfileNames(): string[] {
         const names: string[] = [];
@@ -134,6 +183,59 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         const profiles = this.account.profiles;
         if (profiles?.[name] === undefined || name === this.getProfileName()) return false;
         profiles[name] = undefined;
+        if (this.account.newCharacterProfile === name) this.account.newCharacterProfile = undefined;
+        return true;
+    }
+
+    /**
+     * This character goes on that profile, shared with whoever else is on it, from the next load of the interface on; false
+     * for none, or the one it is on. Its own settings stay its own.
+     */
+    useProfile(name: string): boolean {
+        const target = this.account.profiles?.[name];
+        if (target === undefined || name === this.getProfileName()) return false;
+        (this.character as CharacterTable).profileName = name;
+        this.accountCharacter[PROFILE_KEY] = name;
+        // The copy for older builds is left at the reload's logout and wins at the next load: it must be of the new profile,
+        // not carry the old one's settings into it
+        this.profile = target;
+        return true;
+    }
+
+    /**
+     * A new profile of this name, empty (the defaults) or a copy of this one, that this character goes on from the next load
+     * of the interface on; false when the name is empty or taken.
+     */
+    createProfile(name: string, isCopy: boolean): boolean {
+        const profiles = (this.account.profiles ??= {});
+        if (name === "" || profiles[name] !== undefined) return false;
+        profiles[name] = isCopy ? this.readProfileValues() : {};
+        if (this.account.renamedProfiles !== undefined) this.account.renamedProfiles[name] = undefined;
+        this.useProfile(name);
+        // Until the reload the addon goes on reading the settings: an empty one takes the defaults at once
+        this.fillProfileDefaults();
+        return true;
+    }
+
+    /**
+     * The profile this character is on takes a new name, for every character on it; false when the name is empty, the same,
+     * or taken. Another character's own data names it the old way until its next login, which follows the rename.
+     */
+    changeProfileName(name: string): boolean {
+        const profiles = (this.account.profiles ??= {});
+        const old = this.getProfileName();
+        if (name === "" || name === old || profiles[name] !== undefined) return false;
+        profiles[name] = profiles[old];
+        profiles[old] = undefined;
+        const renames = (this.account.renamedProfiles ??= {});
+        renames[old] = name;
+        renames[name] = undefined;
+        if (this.account.newCharacterProfile === old) this.account.newCharacterProfile = name;
+        (this.character as CharacterTable).profileName = name;
+        for (const [, entry] of pairs(this.account.characters ?? {})) {
+            const fields = entry as Record<string, unknown>;
+            if (fields[PROFILE_KEY] === old) fields[PROFILE_KEY] = name;
+        }
         return true;
     }
 
@@ -145,6 +247,44 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         for (const [key, value] of pairs(source)) this.profile[key as string] = copyValue(value);
         this.fillProfileDefaults();
         return true;
+    }
+
+    /** This character's profile's settings, as a copy, without any of a character's own: what an export carries. */
+    readProfileValues(): Record<string, unknown> {
+        const values: Record<string, unknown> = {};
+        for (const [key, value] of pairs(this.profile)) if (!this.isOwnKey(key as string)) values[key as string] = copyValue(value);
+        return values;
+    }
+
+    /** Settings from elsewhere (an import) replace this profile's, put right first, from the next load of the interface on. */
+    replaceProfile(values: Record<string, unknown>): void {
+        const clean = this.repairProfileValues(values);
+        for (const [key] of pairs(this.profile)) this.profile[key as string] = undefined;
+        for (const [key, value] of pairs(clean)) this.profile[key as string] = value;
+    }
+
+    /**
+     * A new profile of settings from elsewhere, put right first, for any character to copy; false when the name is taken.
+     * `extras` are kept beside them as they are (what the addon wants to hand the character that copies it).
+     */
+    saveProfile(name: string, values: Record<string, unknown>, extras: Record<string, unknown> = {}): boolean {
+        const profiles = (this.account.profiles ??= {});
+        if (profiles[name] !== undefined) return false;
+        const stored = this.repairProfileValues(values);
+        for (const [key, value] of pairs(extras)) stored[key as string] = copyValue(value);
+        profiles[name] = stored;
+        return true;
+    }
+
+    /** Settings from elsewhere as a profile would take them in (put right, see repairProfileValues), changing nothing. */
+    readRepairedValues(values: Record<string, unknown>): Record<string, unknown> {
+        return this.repairProfileValues(values);
+    }
+
+    /** A copy of the profile of this name, as it is kept; undefined for none. */
+    readStoredProfile(name: string): Record<string, unknown> | undefined {
+        const stored = this.account.profiles?.[name];
+        return stored !== undefined ? (copyValue(stored) as Record<string, unknown>) : undefined;
     }
 
     /** This character's profile back to the defaults, from the next load of the interface on. */
@@ -205,12 +345,34 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         return this.characterKeys.has(key as string) ? this.character : this.profile;
     }
 
+    /**
+     * A profile's settings out of data from elsewhere: only the keys a profile has, each of its default's type, the rest
+     * the defaults; then put right as saved settings are (the repair runs on them as one set).
+     */
+    private repairProfileValues(values: Record<string, unknown>): Record<string, unknown> {
+        const all = this.createDefaults() as Record<string, unknown>;
+        for (const [key, byDefault] of pairs(this.createDefaults() as Record<string, unknown>)) {
+            const value = values[key as string];
+            if (!this.isOwnKey(key as string) && value !== undefined && type(value) === type(byDefault))
+                all[key as string] = copyValue(value);
+        }
+        this.repair?.(all as T);
+        const clean: Record<string, unknown> = {};
+        for (const [key, value] of pairs(all)) if (!this.isOwnKey(key as string)) clean[key as string] = value;
+        return clean;
+    }
+
     /** Is the key a character's own, wherever it is kept? Who the character is (in the account's data) is no setting. */
     private isOwnKey(key: string): boolean {
         return this.characterKeys.has(key) || this.accountCharacterKeys.has(key) || key === PROFILE_KEY || key === ABOUT_KEY;
     }
 
     /** The character's own profile, "Castor Stormlight (Gnome Priest, Normal)", numbered where taken: empty, filled as it loads. */
+    private findNewCharacterProfile(account: AccountTable): string | undefined {
+        const name = account.newCharacterProfile;
+        return name !== undefined && account.profiles?.[name] !== undefined ? name : undefined;
+    }
+
     private createOwnProfile(account: AccountTable): string {
         const profiles = account.profiles!;
         const name = pickProfileName((taken) => profiles[taken] !== undefined, this.player);

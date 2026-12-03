@@ -6,7 +6,7 @@ import { createWorld, describe, expect, type FakeFrame, INNER_FIRE, it, learnSpe
 
 /** "default": none chosen. */
 const PLACES = ["default", "both", "bars", "icons"] as const;
-const ACCESSES = ["full", "read", "off"] as const;
+const ACCESSES = ["full", "readOnly", "off"] as const;
 const WINDOW_ICONS = ["show", "hide"] as const;
 
 interface Case {

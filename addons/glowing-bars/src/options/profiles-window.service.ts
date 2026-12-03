@@ -9,6 +9,9 @@ import type { TextKey } from "../locale/texts.constants";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import { BASIC_WINDOW_WIDTH, WINDOW_HEIGHT } from "./style-table.constants";
 import { COMMAND } from "./table-command";
+import { ProfileShareRows, type ShareRowsHost } from "./profile-share-rows";
+import { ProfileNameRows } from "./profile-name-rows";
+import { ProfileShare } from "../settings/profile-share";
 
 const BUTTON_WIDTH = 80;
 /** Where the controls of a row start, as the settings window's do. */
@@ -18,6 +21,8 @@ const VARIABLE_PREFIX = "GlowingBars";
 
 export class ProfilesWindowService {
     private window: OptionsWindow | undefined;
+    /** The profile as a string to share, and one taken back in (the Share rows, and a copy of an imported profile). */
+    private readonly share: ProfileShare;
     private tab: OptionsTab | undefined;
     /** Was the profile copied or reset since the interface loaded, so a reload is wanted? */
     private isReloadWaiting = false;
@@ -26,7 +31,9 @@ export class ProfilesWindowService {
         private readonly settings: AddonSettingsService,
         private readonly locale: AddonLocale,
         private readonly messages: MessagesService,
-    ) {}
+    ) {
+        this.share = new ProfileShare(settings);
+    }
 
     /** Opens the window (built the first time); not in a fight. */
     open(): void {
@@ -61,28 +68,69 @@ export class ProfilesWindowService {
         window.addTopLeftButton(readText("BTN_SETTINGS"), () => SlashCmdList[COMMAND]?.("settings", undefined as never));
         const tab = window.addTab(readText("TAB_PROFILES"), false);
         tab.addHeader(readText("HDR_PROFILE"));
-        this.addCurrentRow(tab);
+        this.addActiveRow(tab, window);
+        this.addUsedByRow(tab);
+        const host: ShareRowsHost = {
+            controlLeft: CONTROL_LEFT,
+            confirmThenAskReload: (question, name, yesText, act) => this.confirmThenAskReload(window, question, name, yesText, act),
+            confirmTextThenAskReload: (question, yesText, act) => this.confirmTextThenAskReload(window, question, yesText, act),
+            confirm: (question, yesText, onYes) => window.confirm(question, this.locale.getText(yesText), onYes),
+        };
+        new ProfileNameRows(this.settings, this.locale, this.messages).addRows(tab, host);
         this.addCopyRow(tab, window);
         this.addResetRow(tab, window);
         this.addDeleteRow(tab, window);
+        this.addNewCharactersRow(tab);
         this.addReloadRow(tab);
+        new ProfileShareRows(this.share, this.locale, this.messages).addRows(tab, host);
         this.tab = tab;
         return window;
     }
 
-    /** This character's profile, by name, where the other rows have their controls. */
-    private addCurrentRow(tab: OptionsTab): void {
-        const row = tab.createRow(this.locale.getText("OPT_CURRENT_PROFILE"), this.locale.getText("TIP_CURRENT_PROFILE"));
-        const name = row.CreateFontString(undefined, "OVERLAY", "GameFontHighlight");
-        name.SetPoint("LEFT", row, "LEFT", CONTROL_LEFT + 6, 0);
-        name.SetWidth(findChoiceWidth(tab) - 6);
-        name.SetJustifyH("LEFT");
-        name.SetWordWrap(false);
+    /** The profile this character is on, by name, and a dropdown of every profile to switch to (asked first, then reloaded). */
+    private addActiveRow(tab: OptionsTab, window: OptionsWindow): void {
+        const row = tab.createRow(this.locale.getText("OPT_ACTIVE_PROFILE"), this.locale.getText("TIP_ACTIVE_PROFILE"));
+        const button = this.createButton(row, CONTROL_LEFT, findChoiceWidth(tab));
+        const pick = (value?: unknown) =>
+            // A profile an import made hands over the spells added in its string, as Copy from does
+            this.confirmThenAskReload(window, "Q_SWITCH_PROFILE", value as string, "BTN_SWITCH", () =>
+                this.share.useImported(value as string),
+            );
+        connectChoiceMenu(button, () =>
+            this.settings.listProfileNames().map((name) => ({
+                label: name,
+                isChosen: () => name === this.settings.getProfileName(),
+                choose: () => {
+                    if (name !== this.settings.getProfileName()) pick(name);
+                },
+            })),
+        );
         tab.addControl(row, {
-            apply: () => undefined,
-            refresh: () => name.SetText(this.settings.getProfileName()),
-            setEnabled: () => undefined,
+            variable: `${VARIABLE_PREFIX}_activeProfile`,
+            apply: pick,
+            refresh: () => button.SetText(this.settings.getProfileName()),
+            setEnabled: (isEnabled) => button.SetEnabled(isEnabled),
+            reset: () => undefined,
         });
+    }
+
+    /**
+     * How many characters are on this profile, and a list of them on a click (this one marked); only while another one is on
+     * it too: a profile of one's own says nothing.
+     */
+    private addUsedByRow(tab: OptionsTab): void {
+        const row = tab.createRow(this.locale.getText("OPT_USED_BY"), this.locale.getText("TIP_USED_BY"));
+        const button = this.createButton(row, CONTROL_LEFT, findChoiceWidth(tab));
+        const listUsers = () => this.settings.listProfileUsers(this.settings.getProfileName());
+        connectChoiceMenu(button, () =>
+            listUsers().map((user) => ({ label: user.description, isChosen: () => user.isThisCharacter, choose: () => undefined })),
+        );
+        tab.addControl(row, {
+            variable: `${VARIABLE_PREFIX}_usedBy`,
+            apply: () => undefined,
+            refresh: () => button.SetText(string.format(this.locale.getText("USED_BY_COUNT"), listUsers().length)),
+            setEnabled: (isEnabled) => button.SetEnabled(isEnabled),
+        }).showWhen(() => listUsers().length > 1);
     }
 
     /** A dropdown of the other profiles: the one picked is copied into this one's, asked first. */
@@ -91,9 +139,12 @@ export class ProfilesWindowService {
         const button = this.createButton(row, CONTROL_LEFT, findChoiceWidth(tab));
         button.SetText("...");
         const pick = (value?: unknown) =>
-            this.confirmThenAskReload(window, "Q_COPY_PROFILE", value as string, "BTN_COPY", () =>
-                this.settings.copyProfile(value as string),
-            );
+            this.confirmThenAskReload(window, "Q_COPY_PROFILE", value as string, "BTN_COPY", () => {
+                if (!this.settings.copyProfile(value as string)) return false;
+                // A profile an import made carries the spells added in its string
+                this.share.takeImportedSpells(value as string);
+                return true;
+            });
         connectChoiceMenu(button, () =>
             this.settings
                 .listProfileNames()
@@ -135,7 +186,12 @@ export class ProfilesWindowService {
         button.SetText("...");
         const pick = (value?: unknown) => {
             const name = value as string;
-            window.confirm(string.format(this.locale.getText("Q_DELETE_PROFILE"), name), this.locale.getText("BTN_DELETE"), () => {
+            const users = this.settings.listProfileUsers(name);
+            const question =
+                users.length > 0
+                    ? string.format(this.locale.getText("Q_DELETE_USED_PROFILE"), name, users.map((user) => user.name).join(", "))
+                    : string.format(this.locale.getText("Q_DELETE_PROFILE"), name);
+            window.confirm(question, this.locale.getText("BTN_DELETE"), () => {
                 if (this.settings.deleteProfile(name)) tab.refresh();
             });
         };
@@ -146,6 +202,31 @@ export class ProfilesWindowService {
             variable: `${VARIABLE_PREFIX}_deleteProfile`,
             apply: pick,
             refresh: () => button.SetEnabled(this.listOtherProfiles().length > 0),
+            setEnabled: (isEnabled) => button.SetEnabled(isEnabled),
+            reset: () => undefined,
+        });
+    }
+
+    /** The profile a new character starts on: its own (the default), or one picked; no reload, it is for the next new one. */
+    private addNewCharactersRow(tab: OptionsTab): void {
+        const row = tab.createRow(this.locale.getText("OPT_NEW_CHARACTERS"), this.locale.getText("TIP_NEW_CHARACTERS"));
+        const button = this.createButton(row, CONTROL_LEFT, findChoiceWidth(tab));
+        const own = this.locale.getText("NEW_CHARACTERS_OWN");
+        const pick = (value?: unknown) => {
+            this.settings.setNewCharacterProfile(value === "" || type(value) !== "string" ? undefined : (value as string));
+            tab.refresh();
+        };
+        connectChoiceMenu(button, () =>
+            ["", ...this.settings.listProfileNames()].map((name) => ({
+                label: name === "" ? own : name,
+                isChosen: () => (this.settings.getNewCharacterProfile() ?? "") === name,
+                choose: () => pick(name),
+            })),
+        );
+        tab.addControl(row, {
+            variable: `${VARIABLE_PREFIX}_newCharacters`,
+            apply: pick,
+            refresh: () => button.SetText(this.settings.getNewCharacterProfile() ?? own),
             setEnabled: (isEnabled) => button.SetEnabled(isEnabled),
             reset: () => undefined,
         });
@@ -174,7 +255,12 @@ export class ProfilesWindowService {
      * blocked that from the question's click: the Reload row shows, and the player is told, before it is tried.
      */
     private confirmThenAskReload(window: OptionsWindow, question: TextKey, name: string, yesText: TextKey, act: () => boolean): void {
-        window.confirm(string.format(this.locale.getText(question), name), this.locale.getText(yesText), () => {
+        this.confirmTextThenAskReload(window, string.format(this.locale.getText(question), name), yesText, act);
+    }
+
+    /** As confirmThenAskReload, with the question's words as they are. */
+    private confirmTextThenAskReload(window: OptionsWindow, question: string, yesText: TextKey, act: () => boolean): void {
+        window.confirm(question, this.locale.getText(yesText), () => {
             if (!act()) return;
             this.isReloadWaiting = true;
             this.messages.say(this.locale.getText("MSG_TYPE_RELOAD"));

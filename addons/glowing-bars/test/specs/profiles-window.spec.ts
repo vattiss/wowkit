@@ -49,8 +49,8 @@ describe("the Profiles window's buttons", () => {
 
     it("says which profile this character uses", () => {
         const world = openProfiles();
-        const row = world.frames.find((frame) => frame.fontStrings.some((text) => text.text === "Current profile"))!;
-        expect(row.fontStrings.some((text) => text.text === "Me - Forever (Human Priest)")).toBe(true);
+        const row = world.frames.find((frame) => frame.fontStrings.some((text) => text.text === "Active profile"))!;
+        expect(world.frames.some((frame) => frame.parent === row && frame.text === "Me - Forever (Human Priest)")).toBe(true);
     });
 
     it("shows no tab button: it has only the one tab", () => {

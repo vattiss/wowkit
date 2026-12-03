@@ -28,19 +28,38 @@ function createCurve(): LuaCurveObject {
     });
 }
 
+/**
+ * The tables an addon serialized, kept for every world of the run: a string shared from one world (an exported profile)
+ * reads back in another. Each is kept as a copy, and read back as one, as the bytes of real CBOR would be.
+ */
+const serialized: unknown[] = [];
+
+function copyData(value: unknown): unknown {
+    if (type(value) !== "table") return value;
+    const copy: Record<string, unknown> = {};
+    for (const [key, each] of pairs(value as object)) copy[key as string] = copyData(each);
+    return copy;
+}
+
 /** The windows of the Cooldown Manager: the icons of the tracked buffs are in the first buff window, an icon's cooldown ID is its spell's. */
 function installCooldownViewers(state: ClientState): void {
-    // The addon's table goes through the encoding as it is
+    // The compression and the Base64 leave a string as it is; the CBOR is a token of a kept copy ("cbor:3"). The
+    // Cooldown Manager's own saved layouts read back as the state has them
     let written: { [field: number]: unknown } | undefined;
     defineNamespace<typeof C_EncodingUtil>("C_EncodingUtil", {
         DecodeBase64: (source) => source,
         EncodeBase64: (source) => source,
         DecompressString: (source) => source,
         CompressString: (source) => source,
-        DeserializeCBOR: () => state.layoutData,
+        DeserializeCBOR: (source) => {
+            const [index] = string.match(source, "^cbor:(%d+)$");
+            if (index !== undefined) return copyData(serialized[tonumber(index)! - 1]);
+            return source === "saved" ? state.layoutData : undefined;
+        },
         SerializeCBOR: (value) => {
             written = value as { [field: number]: unknown };
-            return "saved";
+            serialized.push(copyData(value));
+            return `cbor:${serialized.length}`;
         },
     });
     defineNamespace<typeof C_UI>("C_UI", {

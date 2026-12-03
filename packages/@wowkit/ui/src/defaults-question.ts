@@ -50,9 +50,11 @@ export class DefaultsQuestion {
         this.text.SetPoint("TOP", box, "TOP", 0, -TEXT_TOP);
         this.text.SetWidth(BOX_WIDTH - TEXT_SIDES);
         this.yesButton = this.addButton(box, texts.reset, -BUTTON_WIDTH / 2 - 6, () => {
-            // What it does first, in the click itself (a reload may need it), and only then the box closes
-            this.onReset?.();
+            // The box closes first, so what it does may ask a question of its own; it still does it in the click itself (a
+            // reload needs that)
+            const onYes = this.onReset;
             this.cover.Hide();
+            onYes?.();
         });
         this.resetText = texts.reset;
         this.cancelButton = this.addButton(box, texts.cancel, BUTTON_WIDTH / 2 + 6, () => this.cover.Hide());
