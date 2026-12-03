@@ -25,11 +25,15 @@ export const DEBUFF_TALENTS: [spellId: number, talentId: number, secondsPerRank:
     [Priest.ShadowWordPain, Priest.ImprovedShadowWordPain, 3],
 ];
 
-/** The debuffs of each class on the Debuffs tab without being added: the first damage over time of a class, to try. */
+/**
+ * The debuffs of each class on the Debuffs tab without being added: the first damage over time of a class, to try; a
+ * warrior's armor and shout debuffs.
+ */
 export const CLASS_DEBUFFS: { [classToken: string]: number[] | undefined } = {
     HUNTER: [Hunter.SerpentSting, Hunter.HuntersMark],
     PRIEST: [Priest.ShadowWordPain],
     WARLOCK: [Warlock.Corruption, Warlock.CurseOfAgony],
+    WARRIOR: [Warrior.SunderArmor, Warrior.DemoralizingShout],
 };
 
 /** The class's own debuffs (none for a class without). */
