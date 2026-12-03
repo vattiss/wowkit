@@ -1,6 +1,6 @@
 {
   "name": "glowing-bars",
-  "version": "4.7.0-beta.1",
+  "version": "4.7.1",
   "description": "World of Warcraft: Forever addon reminding of missing buffs, weapon buffs and party buffs, and of buffs missing from the action bars",
   "private": true,
   "license": "MIT",
@@ -11,6 +11,7 @@
     "build": "node ../../scripts/generate-release-notes.ts && node ../../scripts/generate-faq.ts && tstl -p tsconfig.json && node ../../scripts/package-addon.ts",
     "watch": "node ../../scripts/package-addon.ts && tstl -p tsconfig.json --watch",
     "build:tests": "tstl -p tsconfig.test.json",
+    "test:only": "pnpm build && pnpm build:tests && node ../../scripts/smoke-test.ts --grep",
     "test:run": "node ../../scripts/smoke-test.ts && node ../../scripts/smoke-test.ts --settings shouldUseProcRules=true",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "deploy:game": "pnpm build && node ../../scripts/deploy.ts",

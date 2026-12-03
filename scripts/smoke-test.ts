@@ -29,7 +29,14 @@ for (const file of [addonFile, testsFile]) {
 const settingsAt = process.argv.indexOf("--settings");
 const runSettings = settingsAt >= 0 ? process.argv[settingsAt + 1] : undefined;
 if (runSettings !== undefined) console.log(`Again, every world with ${runSettings}:`);
-const env = runSettings !== undefined ? { ...process.env, WOWKIT_TEST_SETTINGS: runSettings } : process.env;
+// --grep text: only the tests with the text in their name, or in a block's around them
+const grepAt = process.argv.indexOf("--grep");
+const grep = grepAt >= 0 ? process.argv[grepAt + 1] : undefined;
+const env = {
+    ...process.env,
+    ...(runSettings !== undefined ? { WOWKIT_TEST_SETTINGS: runSettings } : {}),
+    ...(grep !== undefined ? { WOWKIT_TEST_GREP: grep } : {}),
+};
 const result = spawnSync(lua, [testsFile, addonFile], { stdio: "inherit", env });
 if (result.error) {
     console.error(`Could not run "${lua}": ${result.error.message}. Install LuaJIT or set LUA.`);

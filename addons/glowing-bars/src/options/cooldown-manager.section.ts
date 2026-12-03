@@ -70,10 +70,10 @@ export class CooldownManagerSection {
                 )
                 .showWhen(() => hasHiddenWindows());
         }
-        // At the end of the tab; the settings window stays open beside it
-        this.widgets
-            .addWideButton(tab, this.locale.getText("BTN_OPEN_MANAGER"), () => this.viewer.openSettingsWindow())
-            .showWhen(() => this.viewer.hasSettingsWindow());
+        // At the end of the tab: a button that opens Blizzard's window by the game's own command, as typed (else it is tainted)
+        const command = this.viewer.readSettingsCommand();
+        if (this.viewer.hasSettingsWindow() && command !== undefined)
+            this.widgets.addCommandButton(tab, this.locale.getText("BTN_OPEN_MANAGER"), command);
     }
 
     /** The choice of the Welcome tab: how far the addon may go, the windows, and the reload it all needs. */

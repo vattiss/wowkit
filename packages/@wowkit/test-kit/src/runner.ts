@@ -162,7 +162,19 @@ function indent(depth: number): string {
     return string.rep("  ", depth + 1);
 }
 
+/** The text a test's name, or the name of a block around it, must have to run (WOWKIT_TEST_GREP); none: every test runs. */
+const picked = string.lower(os.getenv("WOWKIT_TEST_GREP") ?? "");
+
+/** Is the test one of those picked to run: its name or a block's around it has the text? */
+function isPicked(test: TestCase, suite: Suite): boolean {
+    if (picked === "") return true;
+    let names = test.name;
+    for (let block: Suite | undefined = suite; block !== undefined; block = block.parent) names = `${block.name} ${names}`;
+    return string.find(string.lower(names), picked, 1, true)[0] !== undefined;
+}
+
 function runTest(test: TestCase, suite: Suite, tally: Tally): void {
+    if (!isPicked(test, suite)) return;
     const hooks = collectHooks(suite);
     const [didSucceed, error] = pcall(() => {
         for (const hook of hooks) hook();

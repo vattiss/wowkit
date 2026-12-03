@@ -26,7 +26,7 @@ export const SPELL_STYLE_DEFAULTS: { [key in ReminderType]?: { [spellId: number]
     },
     // Shield Block lasts 7 seconds: out of a fight it is no use
     // Battle Shout runs out in a fight and needs rage: asked for a little before it does
-    // Righteous Fury is a tank's: switched on, it glows for Protection
+    // Righteous Fury is a tank's: it glows for Protection
     missingBuff: {
         [Warrior.ShieldBlock]: { when: "inCombat" },
         [Warrior.BattleShout]: { before: 3 },

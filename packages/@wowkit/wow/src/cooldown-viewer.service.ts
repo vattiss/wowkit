@@ -14,7 +14,7 @@ import {
 } from "./cooldown-layouts";
 import type { SpellsService } from "./spells.service";
 import { attempt } from "./utils/protected-call.utils";
-import { getReadable } from "./utils/secret-value.utils";
+import { getReadable, isReadable } from "./utils/secret-value.utils";
 import { readItemStacks, type BuffStacks } from "./utils/buff-stacks.utils";
 import { listAuraIds, listEntrySpells, noteState } from "./utils/cooldown-entry.utils";
 
@@ -99,9 +99,13 @@ export class CooldownViewerService {
         return (_G as unknown as { CooldownViewerSettings?: Frame }).CooldownViewerSettings !== undefined;
     }
 
-    /** Opens Blizzard's Cooldown Manager settings window. Only shows it: anything more from addon code (picking a tab) taints it. */
-    openSettingsWindow(): void {
-        (_G as unknown as { CooldownViewerSettings?: Frame }).CooldownViewerSettings?.Show();
+    /**
+     * The game's own command that opens Blizzard's Cooldown Manager settings window ("/cdm"), as the client writes it. Addon
+     * code must not open the window: even showing it runs its setup tainted, and the window then fails as it is used.
+     */
+    readSettingsCommand(): string | undefined {
+        const command = (_G as unknown as { SLASH_COOLDOWNMANAGER1?: unknown }).SLASH_COOLDOWNMANAGER1;
+        return isReadable(command) && type(command) === "string" && command !== "" ? (command as string) : undefined;
     }
 
     isTurnedOn(): boolean {

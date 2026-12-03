@@ -213,6 +213,8 @@ export const Priest = {
     // Attacks
     Smite: 585,
     ShadowWordPain: 589,
+    /** The talent: Shadow Word: Pain lasts 3 seconds longer a rank. */
+    ImprovedShadowWordPain: 15275,
     MindBlast: 8092,
     HolyFire: 14914,
     HolyNova: 15237,

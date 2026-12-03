@@ -1,5 +1,6 @@
 // The Debuffs tab (beta): its switch (off by default, everything under it faded and locked while off), the class's own
-// debuffs listed without adding them (a hunter's stings and mark, a priest's Shadow Word: Pain), and its purple look.
+// debuffs listed without adding them (a hunter's stings and mark, a priest's Shadow Word: Pain, a warrior's Sunder Armor and
+// Demoralizing Shout), and its purple look.
 import {
     createWorld,
     describe,
@@ -9,6 +10,7 @@ import {
     playAs,
     PRIEST,
     targetEnemy,
+    WARRIOR,
     type FakeFrame,
     type SpellDefinition,
     type World,
@@ -85,6 +87,31 @@ describe("the Debuffs tab (beta)", () => {
         showTab(world, "Debuffs");
         expect(countRows(world, SERPENT_STING.name)).toBe(1);
         expect(countRows(world, HUNTERS_MARK.name)).toBe(1);
+    });
+
+    it("has a warrior's Sunder Armor and Demoralizing Shout without adding them, one row each when added by hand too", () => {
+        const sunder: SpellDefinition = { id: 7386, name: "Sunder Armor", rank: 1, icon: 132363, isHarmful: true, maxRange: 5 };
+        const shout: SpellDefinition = { id: 1160, name: "Demoralizing Shout", rank: 1, icon: 132366, isHarmful: true };
+        for (const isAdded of [false, true]) {
+            const added = isAdded ? [sunder, shout].map((spell) => ({ id: spell.id, reminderType: "missingDebuff" })) : [];
+            const world = createWorld(
+                (state) => {
+                    playAs(state, WARRIOR);
+                    learnSpell(state, sunder);
+                    learnSpell(state, shout);
+                    state.bars[1] = sunder.id;
+                    state.bars[2] = shout.id;
+                    targetEnemy(state, { yards: 4 });
+                },
+                { shouldUseDebuffs: true, addedSpells: added },
+            );
+            world.advance(1);
+            expect([world.glowsOn(1), world.glowsOn(2)]).toEqual([1, 1]);
+            toggleTable();
+            showTab(world, "Debuffs");
+            expect([countRows(world, sunder.name), countRows(world, shout.name)]).toEqual([1, 1]);
+            toggleTable();
+        }
     });
 
     it("has one row for a debuff both listed and added", () => {

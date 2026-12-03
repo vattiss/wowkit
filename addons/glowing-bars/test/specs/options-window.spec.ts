@@ -155,14 +155,13 @@ describe("a fight that starts", () => {
 });
 
 describe("the button of Blizzard's Cooldown Manager", () => {
-    it("opens Blizzard's window, and the settings stay open", () => {
+    it("runs the game's own command as a secure macro: the addon never opens Blizzard's window, which would taint it", () => {
         const world = createPlayer();
         world.openOptions();
-        const settings = world.frames.find((frame) => frame.name === "GlowingBarsOptions")!;
         const button = world.frames.find((frame) => frame.frameType === "Button" && frame.text === "Open Blizzard's Cooldown Manager")!;
-        button.scripts.OnClick!(button);
-        expect(world.state.isViewerSettingsShown).toBe(true);
-        expect(settings.isShown).toBe(true);
+        expect(button.template).toBe("SecureActionButtonTemplate, UIPanelButtonTemplate");
+        expect([button.attributes?.type, button.attributes?.macrotext]).toEqual(["macro", "/cdm"]);
+        expect(button.scripts.OnClick).toBe(undefined);
     });
 });
 
