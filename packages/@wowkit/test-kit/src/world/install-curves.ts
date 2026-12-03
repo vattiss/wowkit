@@ -140,6 +140,8 @@ function installCooldownViewers(state: ClientState): void {
         },
     };
     defineValues({
+        // The game's command that opens the settings window
+        SLASH_COOLDOWNMANAGER1: "/cdm",
         CooldownViewerUtil: { GetCurrentClassAndSpecTag: () => state.viewerLayout },
         CooldownViewerSettings: {
             GetDataProvider() {

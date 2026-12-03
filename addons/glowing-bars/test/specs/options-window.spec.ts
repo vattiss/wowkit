@@ -154,15 +154,16 @@ describe("a fight that starts", () => {
     });
 });
 
-describe("the button of Blizzard's Cooldown Manager", () => {
-    it("opens Blizzard's window, and the settings stay open", () => {
+describe("the way to Blizzard's Cooldown Manager", () => {
+    it("is the game's own command, told in the settings: the addon never opens Blizzard's window, which would taint it", () => {
         const world = createPlayer();
         world.openOptions();
-        const settings = world.frames.find((frame) => frame.name === "GlowingBarsOptions")!;
-        const button = world.frames.find((frame) => frame.frameType === "Button" && frame.text === "Open Blizzard's Cooldown Manager")!;
-        button.scripts.OnClick!(button);
-        expect(world.state.isViewerSettingsShown).toBe(true);
-        expect(settings.isShown).toBe(true);
+        const told = world.frames.some((frame) =>
+            frame.fontStrings.some((text) => text.text === "To open Blizzard's Cooldown Manager, type /cdm in the chat."),
+        );
+        expect(told).toBe(true);
+        expect(world.frames.some((frame) => frame.frameType === "Button" && frame.text === "Open Blizzard's Cooldown Manager")).toBe(false);
+        expect(world.state.isViewerSettingsShown).toBe(false);
     });
 });
 
