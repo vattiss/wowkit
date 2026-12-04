@@ -1,5 +1,5 @@
-// The player's proc rules on the health (beta): "glow Holy Light while my health is at or below 35%". The game hides the
-// health from addons, so, as with Templar's Bulwark, the glow is lit while the spell is ready and the game fades it through
+// The player's proc rules on the health and the mana (beta): "glow Holy Light while my health is at or below 35%". The game
+// hides the health and the mana from addons, so, as with Templar's Bulwark, the glow is lit while the spell is ready and the game fades it through
 // a curve: it shows only below the percent. A spell a rule the addon can read lit already has nothing to add. Each rule
 // glows with the look of its group's row ("Holy Light (my health below 35%)"), where nothing that needs to know when the glow
 // starts (sound, repeat, glow time) can be set; one message at a time, the first rule's, as faded as its glow.
@@ -9,6 +9,7 @@ import type {
     BarKeysService,
     ButtonGlow,
     GlowService,
+    HiddenAlpha,
     NoticeService,
     PlayerService,
     SpellsService,
@@ -29,6 +30,8 @@ import type { ProcRulesService } from "./proc-rules.service";
 const TEXT_OWNER = "healthRules";
 /** The curve's short ramp ends this far below the percent, where the glow is full. */
 const CURVE_RAMP = 2;
+/** The classes with no mana: a rule on the mana never holds for them (the game would say 0%). */
+const NO_MANA_CLASSES = ["WARRIOR", "ROGUE", "DEATHKNIGHT"];
 
 /** A rule's glow: the glow of its animation and place (its kind), and its one spell in a list kept for it. */
 interface RuleGlow {
@@ -86,9 +89,8 @@ export class HealthRulesService {
         if (this.settings.get("enabledSpells")[buildGroupSwitchKey(name, group)] === false) return false;
         const style = this.styles.getGroupStyle(rule.spellId, group);
         if (!readWhenState(this.player, this.whenState)[style.when] || !isTalentTreeOn(this.player, style.talentTree)) return false;
-        const unit = rule.kind === "targetHealth" ? "target" : "player";
         const percent = (rule.value ?? 0) + CURVE_RAMP;
-        const alpha = this.curves.getHealthAlpha(unit, percent, "below", style.glowPercent / 100);
+        const alpha = this.readAlpha(rule, percent, style.glowPercent / 100);
         if (alpha === undefined) return false;
         // One glow for a group, as one row: every rule of the spell (any rank) with that group lights the same
         const key = `${name}:${group}`;
@@ -97,7 +99,13 @@ export class HealthRulesService {
         ruleGlow.glow.show(ruleGlow.spellIds, style.color);
         ruleGlow.glow.setAlpha(alpha);
         this.litKeys.add(key);
-        return !hasText && this.showText(spellId, style, unit, percent);
+        return !hasText && this.showText(spellId, style, rule, percent);
+    }
+
+    /** The rule's health or mana through the curve, at this strength; undefined when the client cannot do it. */
+    private readAlpha(rule: ProcRule, percent: number, strength: number): HiddenAlpha | undefined {
+        if (rule.kind === "myMana") return this.curves.getManaAlpha(percent, "below", strength);
+        return this.curves.getHealthAlpha(rule.kind === "targetHealth" ? "target" : "player", percent, "below", strength);
     }
 
     /**
@@ -111,20 +119,25 @@ export class HealthRulesService {
         return this.procRules.isLitNow(spellId) || !this.hasUnit(rule) ? undefined : spellId;
     }
 
-    /** A rule on the target's health needs a living enemy targeted; one on the player's, a living player. */
+    /**
+     * A rule on the target's health needs a living enemy targeted; one on the player's, a living player; one on the mana, a
+     * living player of a class with mana.
+     */
     private hasUnit(rule: ProcRule): boolean {
-        return rule.kind === "targetHealth" ? this.player.hasEnemyTarget() : !this.player.isDead();
+        if (rule.kind === "targetHealth") return this.player.hasEnemyTarget();
+        if (rule.kind === "myMana" && NO_MANA_CLASSES.includes(this.player.getClassToken() ?? "")) return false;
+        return !this.player.isDead();
     }
 
     /** Its message, if the player wants one: as hidden from the addon as the glow is. */
-    private showText(spellId: number, style: Style, unit: UnitToken, percent: number): boolean {
+    private showText(spellId: number, style: Style, rule: ProcRule, percent: number): boolean {
         // The line of the addon's own glows on the health (Templar's Bulwark, Execute) comes first: it is not overwritten
         const owner = this.notice.findFadedTextOwner();
         if (owner !== undefined && owner !== TEXT_OWNER) {
             this.isTextShown = false;
             return false;
         }
-        const alpha = style.isMessageOn ? this.curves.getHealthAlpha(unit, percent, "below") : undefined;
+        const alpha = style.isMessageOn ? this.readAlpha(rule, percent, 1) : undefined;
         if (alpha === undefined) return false;
         const choice = style.messageTextChoice ?? "typeOnly";
         const { words } = findWords(choice, style.messageText, this.locale.getText("TEXT_PROC"), this.spells.getSpellLabel(spellId));

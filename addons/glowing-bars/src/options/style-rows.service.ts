@@ -6,7 +6,7 @@ import { Warrior } from "@wowkit/wow-data";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { GlowCuesService } from "../glows/glow-cues.service";
 import { listClassDebuffs } from "../reminders/debuffs.constants";
-import { findGlowOnlyGroup, HEALTH_KINDS, HIDDEN_KINDS } from "../glows/proc-rules.interface";
+import { findGlowOnlyGroup, PERCENT_KINDS, HIDDEN_KINDS } from "../glows/proc-rules.interface";
 import type { ProcRulesService } from "../glows/proc-rules.service";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
@@ -270,7 +270,7 @@ export class StyleRowsService {
         // hidden kind can only light: its row has nothing that needs to know when the glow starts
         const healthRules = this.procRules.listOwnHealthRules();
         for (const rule of [...this.procRules.listRules(), ...healthRules]) {
-            if (HEALTH_KINDS.includes(rule.kind) && !healthRules.includes(rule)) continue;
+            if (PERCENT_KINDS.includes(rule.kind) && !healthRules.includes(rule)) continue;
             const isHidden = HIDDEN_KINDS.includes(rule.kind);
             const group = isHidden ? findGlowOnlyGroup(rule) : rule.group;
             if (group === undefined) continue;

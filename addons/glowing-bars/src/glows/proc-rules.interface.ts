@@ -16,6 +16,8 @@ import type { AddonSettingsService } from "../settings/settings.interface";
  *   from the game, is out of range, so it never glows by a guess
  * - targetHealth / myHealth: the target's or the player's health is at or below `value` percent (only the game knows: a glow
  *   it fades, see the services of the low health)
+ * - myMana: the player's mana is at or below `value` percent (only the game knows, as the health); never for a class with no
+ *   mana (a warrior, a rogue)
  * - buffStacks: a buff (`value`) is on the player with at least `stacks` stacks; in a fight its icon in the Cooldown Manager
  *   tells, and the game alone compares the number (see StackRulesService)
  * - myRole: the player's role in the group (`value`, see GROUP_ROLES: 1 Tank, 2 Healer, 3 Damage), as the group finder or
@@ -36,6 +38,7 @@ export type ProcConditionKind =
     | "inRange"
     | "targetHealth"
     | "myHealth"
+    | "myMana"
     | "buffStacks"
     | "myRole"
     | "myTree";
@@ -54,6 +57,7 @@ export const PROC_CONDITION_KINDS: ProcConditionKind[] = [
     "inRange",
     "targetHealth",
     "myHealth",
+    "myMana",
     "buffStacks",
     "myRole",
     "myTree",
@@ -64,7 +68,7 @@ export type ProcRuleResult = "glow" | "noGlow";
 export interface ProcRule {
     spellId: number;
     kind: ProcConditionKind;
-    /** The buff's spell ID, the creature type's ID, or the health percent, for the kinds that take one. */
+    /** The buff's spell ID, the creature type's ID, or the health or mana percent, for the kinds that take one. */
     value?: number;
     /** The stacks a buffStacks rule's buff needs, at least. */
     stacks?: number;
@@ -99,13 +103,22 @@ export interface BuiltInProcRule extends ProcRule {
  * The kinds whose answer only the game may know (a glow it fades, or one it lets through): the engine of the ticks leaves
  * them to their own services, and their glow can only light, with no sound, repeat or glow time.
  */
-export const HIDDEN_KINDS: ProcConditionKind[] = ["targetHealth", "myHealth", "buffStacks"];
+export const HIDDEN_KINDS: ProcConditionKind[] = ["targetHealth", "myHealth", "myMana", "buffStacks"];
 
-/** The kinds on the health: their value is a percent. */
-export const HEALTH_KINDS: ProcConditionKind[] = ["targetHealth", "myHealth"];
+/** The kinds on the health or the mana: their value is a percent. */
+export const PERCENT_KINDS: ProcConditionKind[] = ["targetHealth", "myHealth", "myMana"];
 
 /** The kinds that take a value, and the ones that take none. */
-export const VALUE_KINDS: ProcConditionKind[] = ["buff", "targetType", "targetHealth", "myHealth", "buffStacks", "myRole", "myTree"];
+export const VALUE_KINDS: ProcConditionKind[] = [
+    "buff",
+    "targetType",
+    "targetHealth",
+    "myHealth",
+    "myMana",
+    "buffStacks",
+    "myRole",
+    "myTree",
+];
 
 /** The stacks a rule needs: at least 1. */
 export function findRuleStacks(rule: ProcRule): number {
@@ -114,12 +127,13 @@ export function findRuleStacks(rule: ProcRule): number {
 
 /**
  * The group of a rule of a hidden kind: always one (its glow can do less than the spell's row), by default its condition
- * ("my health below 35%", "3 stacks").
+ * ("my health below 35%", "my mana below 20%", "3 stacks").
  */
 export function findGlowOnlyGroup(rule: ProcRule): string {
     if (rule.group !== undefined && rule.group !== "") return rule.group;
     if (rule.kind === "buffStacks") return string.format("%d stacks", findRuleStacks(rule));
-    return string.format("%s below %d%%", rule.kind === "myHealth" ? "my health" : "target health", rule.value ?? 0);
+    const subject = rule.kind === "myMana" ? "my mana" : rule.kind === "myHealth" ? "my health" : "target health";
+    return string.format("%s below %d%%", subject, rule.value ?? 0);
 }
 
 /** Has the player switched this built-in rule off, with the rules on? (The rules on the health are lit by services of their own.) */

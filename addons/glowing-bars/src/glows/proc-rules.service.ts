@@ -17,7 +17,7 @@ import { BUILT_IN_PROC_RULES, GROUP_ROLE_TOKENS } from "./proc-rules.constants";
 import {
     buildGroupSwitchKey,
     buildProcRuleKey,
-    HEALTH_KINDS,
+    PERCENT_KINDS,
     HIDDEN_KINDS,
     type BuiltInProcRule,
     type ProcConditionKind,
@@ -188,7 +188,7 @@ export class ProcRulesService {
 
     /** The player's rules on the health that are on: lit by a service of their own, as only the game knows the health. */
     listOwnHealthRules(): ProcRule[] {
-        this.ownHealthRules ??= this.settings.get("procRules").filter((rule) => rule.isOff !== true && HEALTH_KINDS.includes(rule.kind));
+        this.ownHealthRules ??= this.settings.get("procRules").filter((rule) => rule.isOff !== true && PERCENT_KINDS.includes(rule.kind));
         return this.ownHealthRules;
     }
 

@@ -22,8 +22,8 @@ export class ValueCurvesService {
     }
 
     /** The player's mana through the curve; undefined when the client cannot do it. */
-    getManaAlpha(thresholdPercent: number, side: CurveSide): HiddenAlpha | undefined {
-        const curve = this.getCurve(thresholdPercent, side);
+    getManaAlpha(thresholdPercent: number, side: CurveSide, strength = 1): HiddenAlpha | undefined {
+        const curve = this.getCurve(thresholdPercent, side, strength);
         if (curve === undefined) return undefined;
         return attempt(UnitPowerPercent, "player", Enum.PowerType.Mana, false, curve) as HiddenAlpha | undefined;
     }

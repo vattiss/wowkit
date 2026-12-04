@@ -34,6 +34,7 @@ export const PROC_RULES_TEXTS = {
     COND_IN_RANGE: "In range",
     COND_TARGET_HEALTH: "Target health below",
     COND_MY_HEALTH: "My health below",
+    COND_MY_MANA: "My mana below",
     COND_BUFF_STACKS: "Buff at stacks",
     COND_MY_ROLE: "My role: %s",
     ROLE_TANK: "Tank",
@@ -95,13 +96,13 @@ export const PROC_RULES_TEXTS = {
     HELP_RULES_ROLE_HOW: "the role the group finder or the raid gave you (Tank, Healer, Damage). Solo, or with no roles set: none.",
     HELP_RULES_TREE: "My talent tree",
     HELP_RULES_TREE_HOW: "the tree with the most of your talent points. With none spent: none.",
-    HELP_RULES_HEALTH: "Target health below, My health below",
+    HELP_RULES_HEALTH: "Target health below, My health below, My mana below",
     HELP_RULES_HEALTH_HOW:
-        "only the game knows the health: the glow fades in below the percent, with no sound, repeat or glow time, and Glow only. It always has a row of its own on the Procs tab.",
+        "only the game knows the health and mana: the glow fades in below the percent, with no sound, repeat or glow time, and Glow only. It always has a row of its own on the Procs tab.",
     HELP_RULES_STACKS: "Buff at stacks",
     HELP_RULES_STACKS_HOW:
         "the buff has at least that many stacks (Unsealed Wrath at 3). In a fight its Cooldown Manager icon tells, and only the game lets the glow through. Glow only, a row of its own.",
     MSG_RULE_NO_STACKS: "Enter the stacks, 1 to 99, beside the Buff ID.",
-    MSG_RULE_NO_PERCENT: "Enter the health percent, 1 to 99.",
+    MSG_RULE_NO_PERCENT: "Enter the percent, 1 to 99.",
     MSG_RULE_NO_BUFF: "Enter the Buff ID of the buff, as a spell's ID.",
 };

@@ -6,7 +6,7 @@ import type { AddonSettingsService } from "../settings/settings.interface";
 import { CDM_TEXTS, findCdmStatus } from "./proc-rule-cdm";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
-import { HEALTH_KINDS, HIDDEN_KINDS, type ProcRuleResult } from "../glows/proc-rules.interface";
+import { PERCENT_KINDS, HIDDEN_KINDS, type ProcRuleResult } from "../glows/proc-rules.interface";
 import type { ProcRulesEditsService } from "../glows/proc-rules-edits.service";
 import { CONDITION_CHOICES, describeChoice, type ConditionChoice } from "./proc-rule-words";
 
@@ -97,14 +97,14 @@ export class ProcRulesAddRow {
         if (isHidden) this.result = "glow";
         conditionButton.SetText(describeChoice(this.choice, this.locale));
         resultButton.SetText(this.locale.getText(RESULT_TEXTS[this.result]));
-        const isHealth = HEALTH_KINDS.includes(kind);
+        const isPercent = PERCENT_KINDS.includes(kind);
         const isStacks = kind === "buffStacks";
-        const hasValue = kind === "buff" || isHealth || isStacks;
+        const hasValue = kind === "buff" || isPercent || isStacks;
         buff.SetShown(hasValue);
         buff.SetWidth(isStacks ? 44 : 70);
         stacks.SetShown(isStacks);
         buffLabel.SetShown(hasValue);
-        buffLabel.SetText(this.locale.getText(isHealth ? "LABEL_RULE_PERCENT" : isStacks ? "LABEL_RULE_STACKS" : "LABEL_RULE_BUFF"));
+        buffLabel.SetText(this.locale.getText(isPercent ? "LABEL_RULE_PERCENT" : isStacks ? "LABEL_RULE_STACKS" : "LABEL_RULE_BUFF"));
         if (isHidden) resultButton.Disable();
         else if (this.isOn) resultButton.Enable();
     }
@@ -189,7 +189,7 @@ export class ProcRulesAddRow {
     private readValue(typed: string): number | undefined | false {
         const kind = this.choice.kind;
         const number = tonumber(typed);
-        if (HEALTH_KINDS.includes(kind)) {
+        if (PERCENT_KINDS.includes(kind)) {
             if (number !== undefined && number >= 1 && number <= 99) return math.floor(number);
             this.messages.say(this.locale.getText("MSG_RULE_NO_PERCENT"));
             return false;

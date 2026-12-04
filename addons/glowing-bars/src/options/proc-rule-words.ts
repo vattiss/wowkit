@@ -5,7 +5,7 @@ import { findTreeName } from "./talent-tree-names";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
 import { CREATURE_TYPES, GROUP_ROLES } from "../glows/proc-rules.constants";
-import { findRuleStacks, type ProcConditionKind, type ProcRule } from "../glows/proc-rules.interface";
+import { findRuleStacks, PERCENT_KINDS, type ProcConditionKind, type ProcRule } from "../glows/proc-rules.interface";
 
 /** The words of each kind; a creature type's are "Target: <type>", a role's "My role: <role>". */
 const KIND_TEXTS: { [kind in ProcConditionKind]: TextKey } = {
@@ -21,6 +21,7 @@ const KIND_TEXTS: { [kind in ProcConditionKind]: TextKey } = {
     inRange: "COND_IN_RANGE",
     targetHealth: "COND_TARGET_HEALTH",
     myHealth: "COND_MY_HEALTH",
+    myMana: "COND_MY_MANA",
     buffStacks: "COND_BUFF_STACKS",
     myRole: "COND_MY_ROLE",
     myTree: "COND_MY_TREE",
@@ -67,6 +68,7 @@ export const CONDITION_CHOICES: ConditionChoice[] = [
     { kind: "inRange" },
     { kind: "targetHealth" },
     { kind: "myHealth" },
+    { kind: "myMana" },
     { kind: "buffStacks" },
     ...ROLE_TEXTS.map(([role]) => ({ kind: "myRole" as const, role })),
     ...[1, 2, 3].map((tree) => ({ kind: "myTree" as const, tree })),
@@ -93,6 +95,6 @@ export function describeCondition(rule: ProcRule, locale: AddonLocale, spells: S
     const buff = rule.value !== undefined ? (spells.getSpellLabel(rule.value) ?? string.format("%d", rule.value)) : "?";
     if (rule.kind === "buff") return `${words}: ${buff}`;
     if (rule.kind === "buffStacks") return string.format("%s: %s, %d", words, buff, findRuleStacks(rule));
-    if (rule.kind === "targetHealth" || rule.kind === "myHealth") return string.format("%s %d%%", words, rule.value ?? 0);
+    if (PERCENT_KINDS.includes(rule.kind)) return string.format("%s %d%%", words, rule.value ?? 0);
     return words;
 }
