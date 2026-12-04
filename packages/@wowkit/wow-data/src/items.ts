@@ -12,6 +12,14 @@ export const Reagents = {
     SymbolOfDivinity: 17033,
 };
 
+/** A mage's mana gems, each made by a conjure spell of its own (see Mage.ConjureMana*). */
+export const ManaGems = {
+    Agate: 5514,
+    Jade: 5513,
+    Citrine: 8007,
+    Ruby: 8008,
+};
+
 /** Items whose use is a spell with a cooldown of its own, read off the item: the Hearthstone. */
 export const UseItems = {
     Hearthstone: 6948,

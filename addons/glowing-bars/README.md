@@ -34,7 +34,8 @@ Your Rotation.
     Might for the rest. A Greater Blessing when enough of a class miss it, by the same setting. In a raid only the
     classes you buffed there.
 - **Reagents**: the group buff on your action bar (Prayer of Fortitude, Gift of the Wild...) glows, quietly, while its
-  reagent runs low (below 10 by default, a paladin's Symbol of Divinity for Divine Intervention below 5; set in the Below column of the table); in a town or an inn a message on the
+  reagent runs low (below 10 by default, a paladin's Symbol of Divinity for Divine Intervention below 5; set in the Below column of the table). A mage's
+  conjure spell of a mana gem (Agate, Jade, Citrine, Ruby) glows the same way while that gem is not in the bags; in a town or an inn a message on the
   screen names the reagents. Its When can also keep the glow to a town, or bring the message anywhere. Each group buff
   has a row of its own in the table, named after its reagent (`Symbol of Kings (Greater Blessing of Kings)`), with its own
   look, switch and limit; a spell you add as `Low reagent` (by its Spell ID) is named the same way.

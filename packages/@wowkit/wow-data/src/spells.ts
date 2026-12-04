@@ -366,6 +366,11 @@ export const Mage = {
     AmplifyMagic: 1008,
     ArcaneBrilliance: [23028],
     DampenMagic: 604,
+    // The mana gems: each makes one gem of its own (see ManaGems)
+    ConjureManaAgate: 759,
+    ConjureManaJade: 3552,
+    ConjureManaCitrine: 10053,
+    ConjureManaRuby: 10054,
     // Wand
     Shoot: 5019,
     // Attacks

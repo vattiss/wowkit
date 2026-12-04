@@ -1,6 +1,6 @@
 // Reagents of the group buffs (classic item IDs; the English name is a fallback for the tooltip
-// check when the client has not loaded the item yet).
-import { Druid, Mage, Paladin, Priest, Reagents } from "@wowkit/wow-data";
+// check when the client has not loaded the item yet), and the items a spell makes that run low the same way (a mana gem).
+import { Druid, Mage, ManaGems, Paladin, Priest, Reagents } from "@wowkit/wow-data";
 import type { Reagent } from "./reagent.interface";
 
 export const REAGENTS: Reagent[] = [
@@ -28,4 +28,11 @@ export const REAGENTS: Reagent[] = [
         spells: [Paladin.DivineIntervention],
         defaultLimit: 5,
     },
+    // Made by their spells, not used: one of each can be carried, and it is low when there is none
+    ...[
+        { itemId: ManaGems.Agate, name: "Mana Agate", spell: Mage.ConjureManaAgate },
+        { itemId: ManaGems.Jade, name: "Mana Jade", spell: Mage.ConjureManaJade },
+        { itemId: ManaGems.Citrine, name: "Mana Citrine", spell: Mage.ConjureManaCitrine },
+        { itemId: ManaGems.Ruby, name: "Mana Ruby", spell: Mage.ConjureManaRuby },
+    ].map(({ itemId, name, spell }) => ({ itemId, name, classToken: "MAGE", spells: [spell], defaultLimit: 1, isMadeBySpell: true })),
 ];

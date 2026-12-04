@@ -30,10 +30,10 @@ export class ReagentsService {
         for (const [id] of this.tooltipNeedsReagent) this.tooltipNeedsReagent.delete(id);
     }
 
-    /** Can the spell be cast as far as reagents go? */
+    /** Can the spell be cast as far as reagents go? (A spell that makes its item needs none.) */
     hasReagentFor(spellId: number): boolean {
         const reagent = this.findReagentFor(spellId);
-        return reagent === undefined || this.getReagentCount(reagent) > 0;
+        return reagent === undefined || reagent.isMadeBySpell === true || this.getReagentCount(reagent) > 0;
     }
 
     /** The first item of the "Reagents:" line of the spell's tooltip (the English client's wording); undefined without one. */
@@ -147,9 +147,10 @@ export class ReagentsService {
         return isNeeded;
     }
 
-    /** The reagent this spell costs on this client, if any. */
+    /** The reagent this spell costs on this client, if any; or the item it makes, whose tooltip names none. */
     private findReagentFor(spellId: number): Reagent | undefined {
         const reagent = this.reagentBySpell.get(spellId);
+        if (reagent?.isMadeBySpell === true) return reagent;
         return reagent && this.doesTooltipNameReagent(spellId, reagent) ? reagent : undefined;
     }
 }

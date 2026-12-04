@@ -106,6 +106,7 @@ import "./consoleport.spec";
 import "./ellesmere-shapes.spec";
 import "./elemental-focus.spec";
 import "./proc-rules-mana.spec";
+import "./mana-gems.spec";
 import "./party-message.spec";
 import "./older-builds.spec";
 import "./poisons-fuzz.spec";
