@@ -348,7 +348,7 @@ export class GlowService {
 
     /** A round button: one another addon registered as round, or a round one of the gamepad bars (Forever). */
     private isRoundButton(button: ActionButton): boolean {
-        return this.actionBars.getButtonShape(button) === "Circle";
+        return this.actionBars.getButtonShape(button, this.extraTargets.has(button)) === "Circle";
     }
 
     /**

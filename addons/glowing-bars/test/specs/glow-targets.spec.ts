@@ -91,6 +91,14 @@ describe("the glow on the Cooldown Manager's icons", () => {
         expect(world.glowsOn(1)).toBe(1);
     });
 
+    it("keeps the square glow on the icon with Round glow on All buttons: the icons are no buttons", () => {
+        const world = createPriest({ barsThatGlow: { trackedBuffs: true }, ...ICONS_SHOWN, roundGlowOn: "all" });
+        expect(countIconGlows(world)).toBe(1);
+        const button = world.findFrame((frame) => frame.name === "ActionButton1");
+        expect(world.frames.some((frame) => frame.parent === button && frame.template === "ActionButtonSpellAlertTemplate")).toBe(false);
+        expect(world.glowsOn(1)).toBe(1);
+    });
+
     it("lights the icon of the spell when it is switched on", () => {
         expect(countIconGlows(createPriest({ barsThatGlow: { trackedBuffs: true }, ...ICONS_SHOWN }))).toBe(1);
     });

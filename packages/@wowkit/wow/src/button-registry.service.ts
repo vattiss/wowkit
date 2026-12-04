@@ -50,12 +50,12 @@ export class ButtonRegistryService {
     }
 
     /**
-     * Round for every button where all count as round; else the shape a registered button said it has, else the one
-     * EllesmereUI applied to it, else the one the button says itself (`ownShape`), else round by its name; undefined when
-     * none says.
+     * Round for every button where all count as round (not for an icon of the Cooldown Manager, `isIcon`); else the shape a
+     * registered button said it has, else the one EllesmereUI applied to it, else the one the button says itself
+     * (`ownShape`), else round by its name; undefined when none says.
      */
-    findShape(button: ActionButton, ownShape?: ButtonShape): ButtonShape | undefined {
-        if (this.isAllRound) return "Circle";
+    findShape(button: ActionButton, ownShape?: ButtonShape, isIcon = false): ButtonShape | undefined {
+        if (this.isAllRound && !isIcon) return "Circle";
         return (
             this.shapes.get(button) ?? this.findEllesmereShape(button) ?? ownShape ?? (this.isRoundByName(button) ? "Circle" : undefined)
         );
