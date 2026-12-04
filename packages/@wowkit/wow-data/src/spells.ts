@@ -315,6 +315,8 @@ export const Shaman = {
     // Not a totem on Forever: it erupts at the fire totem that stands
     FireNova: 408341,
     Purge: 370,
+    // Elemental Focus's proc: the next damage spells cost less
+    ElementalFocusClearcasting: 16246,
     // Heals
     HealingWave: 331,
     LesserHealingWave: 8004,

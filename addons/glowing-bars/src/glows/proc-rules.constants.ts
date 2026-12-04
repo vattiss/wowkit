@@ -34,6 +34,8 @@ export const GROUP_ROLE_TOKENS: { [role: number]: string } = {
  */
 const CDM = "CDM";
 const BACKUP = "backup";
+/** The groups of a proc's rules on a spell with another proc too (Lightning Bolt), named by its buff. */
+const CLEARCASTING = "Clearcasting";
 
 /** A rule that lights its spell, asked first, with no group. */
 function describeGlow(spellId: number, kind: ProcConditionKind, value?: number): BuiltInProcRule {
@@ -61,6 +63,16 @@ const EXORCISM: BuiltInProcRule[] = [CREATURE_TYPES.Undead, CREATURE_TYPES.Demon
  */
 const ARCANE_MISSILES: BuiltInProcRule[] = [describeGlow(Mage.ArcaneMissiles, "buff", Mage.MissileBarrage)];
 
+/**
+ * Lightning Bolt: instant with 5 stacks of Maelstrom Weapon only (its icon shows at any number, so no buff tells), and cheap
+ * with Elemental Focus's Clearcasting, by its buff; where the Cooldown Manager has no say, by its being free.
+ */
+const LIGHTNING_BOLT: BuiltInProcRule[] = [
+    describeGlow(Shaman.LightningBolt, "instant"),
+    { ...describeGlow(Shaman.LightningBolt, "buff", Shaman.ElementalFocusClearcasting), group: CLEARCASTING },
+    { spellId: Shaman.LightningBolt, kind: "free", result: "glow", priority: 2, group: `${CLEARCASTING} ${BACKUP}` },
+];
+
 /** The two rules on the health the addon lights by services of their own (and rows of their own on the Procs tab). */
 export const EXECUTE_HEALTH_RULE: BuiltInProcRule = { ...describeGlow(Warrior.Execute, "targetHealth", 20), group: "Defensive Stance" };
 export const BULWARK_HEALTH_RULE: BuiltInProcRule = { ...describeGlow(Paladin.TemplarsBulwark, "myHealth", 10), group: "low health" };
@@ -76,8 +88,7 @@ export const BUILT_IN_PROC_RULES: { [classToken: string]: BuiltInProcRule[] | un
     MAGE: ARCANE_MISSILES,
     PALADIN: [describeGlow(Paladin.HammerOfWrath, "usable"), ...EXORCISM, BULWARK_HEALTH_RULE, UNSEALED_WRATH],
     ROGUE: [describeGlow(Rogue.Riposte, "usable")],
-    // Instant with 5 stacks of Maelstrom Weapon only; its icon shows at any number, so no buff tells
-    SHAMAN: [describeGlow(Shaman.LightningBolt, "instant")],
+    SHAMAN: LIGHTNING_BOLT,
     WARLOCK: [
         { ...describeGlow(Warlock.ShadowBolt, "buff", Warlock.ShadowTrance), group: CDM },
         { spellId: Warlock.ShadowBolt, kind: "instant", result: "glow", priority: 2, group: BACKUP },
