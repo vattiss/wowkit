@@ -102,6 +102,7 @@ import "./profiles.spec";
 import "./profiles-window.spec";
 import "./profiles-fuzz.spec";
 import "./consoleport.spec";
+import "./ellesmere-shapes.spec";
 import "./party-message.spec";
 import "./older-builds.spec";
 import "./poisons-fuzz.spec";

@@ -1,7 +1,9 @@
 // The buttons other addons registered (a UI addon with bars of its own, through an addon's API): action buttons, with the
 // bar each counts as, and stance buttons, with the stance each stands for. The bars are mapped with them
 // (ActionBarsService), and the faded bars fade them (BarFadeService). A button may say its shape, and its glow takes it
-// (GlowService); the buttons whose names start so count as round where they say none (an addon's choice).
+// (GlowService); so does the shape EllesmereUI applied to its buttons (see ellesmere-shapes); the buttons whose names start
+// so count as round where they say none (an addon's choice).
+import { findEllesmereButtons, readEllesmereShape, type EllesmereButtons } from "./ellesmere-shapes";
 import { attempt } from "./utils/protected-call.utils";
 
 /** The shape of a button, named as the gamepad bars of Forever name theirs (their `activeButtonShape`). */
@@ -17,6 +19,8 @@ export class ButtonRegistryService {
     private isThereElse: ((this: void, spellId: number) => boolean) | undefined;
     /** The shape each button said it has, when it said one. */
     private readonly shapes = new LuaMap<ActionButton, ButtonShape>();
+    /** EllesmereUI's table of its buttons, once found. */
+    private ellesmereButtons: EllesmereButtons | undefined;
 
     /**
      * An action button, counting as the bar `bar` (1 to 8), or as no bar, and of the shape `shape` when it says one. It
@@ -39,11 +43,18 @@ export class ButtonRegistryService {
     }
 
     /**
-     * The shape a registered button said it has, else the one the button says itself (`ownShape`), else round by its name;
-     * undefined when none says.
+     * The shape a registered button said it has, else the one EllesmereUI applied to it, else the one the button says itself
+     * (`ownShape`), else round by its name; undefined when none says.
      */
     findShape(button: ActionButton, ownShape?: ButtonShape): ButtonShape | undefined {
-        return this.shapes.get(button) ?? ownShape ?? (this.isRoundByName(button) ? "Circle" : undefined);
+        return (
+            this.shapes.get(button) ?? this.findEllesmereShape(button) ?? ownShape ?? (this.isRoundByName(button) ? "Circle" : undefined)
+        );
+    }
+
+    private findEllesmereShape(button: ActionButton): ButtonShape | undefined {
+        this.ellesmereButtons ??= findEllesmereButtons();
+        return this.ellesmereButtons !== undefined ? readEllesmereShape(this.ellesmereButtons, button) : undefined;
     }
 
     private isRoundByName(button: ActionButton): boolean {
