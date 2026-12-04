@@ -1,7 +1,7 @@
 // Written by scripts/generate-release-notes.ts from release-notes/*.md, at each build: not to be edited by hand.
 
 /** The version of the addon this build is. */
-export const ADDON_VERSION = "4.8.1";
+export const ADDON_VERSION = "4.8.2";
 
 export interface ReleaseNote {
     version: string;
@@ -15,6 +15,7 @@ export interface ReleaseNote {
 
 /** Every release, the newest first. */
 export const RELEASE_NOTES: ReleaseNote[] = [
+    { version: "4.8.2", date: "2026-12-04", hasNew: false, text: "|cffffd100Fixed|r\n\n• EllesmereUI's round buttons get the round glow, also with its standalone Action Bars." },
     { version: "4.8.1", date: "2026-12-03", hasNew: true, text: "|cffffd100New|r\n\n• For UI packs: Glowing Bars profiles can be part of a WagoUI pack, once WagoUI adds Glowing Bars.\n\n|cffffd100Fixed|r\n\n• A shared profile keeps what another character changed on it. Until now, the next login of a character on the same profile could undo those changes." },
     { version: "4.8.0", date: "2026-12-03", hasNew: true, text: "|cffffd100New|r\n\n• Profiles your characters can share: switch a character to any profile (Active profile), and every character on it shares its settings. Start a new profile, empty or as a copy, rename one, see who uses it, and pick the profile new characters start on.\n• Export your profile as a string, with your added spells, to share with friends or keep as a backup, and import one: into your profile, or as a new one you can switch to at once. You see what it changes before anything does.\n\n|cffffd100Changed|r\n\n• Righteous Fury moved from the proc rules to the Buffs tab, on by default for Protection.\n\n|cffffd100Fixed|r\n\n• Your character can walk again while the settings window is open. Since 4.7.1 its Cooldown Manager button kept the keys from reaching the game." },
     { version: "4.7.1", date: "2026-12-03", hasNew: false, text: "|cffffd100Changed|r\n\n• Debuffs tab (beta): the debuffs go in the Cooldown Manager's Tracked Buffs (after a /reload), and in a fight the addon goes by their icons there: Sunder Armor glows until the target really has 5 stacks.\n• Debuffs tab (beta): warriors get Rend, Sunder Armor and Demoralizing Shout without adding them. Switch any off on its row.\n\n|cffffd100Fixed|r\n\n• Moving icons in Blizzard's Cooldown Manager no longer gives an error after it was opened from the addon's button.\n• Debuffs tab (beta): Rend and Corruption last as long as their rank does.\n• Debuffs tab (beta): a Sunder Armor the target dodges, parries or is missed by no longer counts as a stack in a fight.\n• Debuffs tab (beta): Demoralizing Shout lasts 45 seconds on Forever, not 30, so it no longer glows 15 seconds early in a fight.\n• Debuffs tab (beta): Shadow Word: Pain counts the seconds Improved Shadow Word: Pain adds. A talent change makes the addon learn the debuffs' lengths again." },
