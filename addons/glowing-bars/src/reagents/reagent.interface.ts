@@ -5,6 +5,8 @@ export interface Reagent {
     classToken: string;
     /** The spells that use it. */
     spells: number[];
+    /** How few of it is running low until the player sets a limit on its rows; none: the limit of its type. */
+    defaultLimit?: number;
 }
 
 /** A reagent and how many of it the player has. */

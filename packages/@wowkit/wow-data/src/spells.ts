@@ -83,6 +83,8 @@ export const Paladin = {
     FlashOfLight: 19750,
     LayOnHands: 633,
     LightsVigil: 1310911,
+    // Takes a Symbol of Divinity
+    DivineIntervention: 19752,
     // Seals and judgements
     SealOfRighteousness: 20154,
     SealOfFury: 20163,

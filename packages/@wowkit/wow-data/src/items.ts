@@ -9,6 +9,7 @@ export const Reagents = {
     WildThornroot: 17026,
     ArcanePowder: 17020,
     SymbolOfKings: 21177,
+    SymbolOfDivinity: 17033,
 };
 
 /** Items whose use is a spell with a cooldown of its own, read off the item: the Hearthstone. */

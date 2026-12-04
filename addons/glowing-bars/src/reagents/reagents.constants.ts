@@ -20,4 +20,12 @@ export const REAGENTS: Reagent[] = [
         classToken: "PALADIN",
         spells: [...Paladin.GreaterBlessingMight, ...Paladin.GreaterBlessingKings, ...Paladin.GreaterBlessingWisdom],
     },
+    // One a cast, and rarely cast: a stack of 5 lasts
+    {
+        itemId: Reagents.SymbolOfDivinity,
+        name: "Symbol of Divinity",
+        classToken: "PALADIN",
+        spells: [Paladin.DivineIntervention],
+        defaultLimit: 5,
+    },
 ];

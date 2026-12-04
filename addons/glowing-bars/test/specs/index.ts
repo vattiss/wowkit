@@ -80,6 +80,7 @@ import "./ready-at-login.spec";
 import "./buff-rank-icons.spec";
 import "./reagent-languages.spec";
 import "./low-stock-table.spec";
+import "./divine-intervention.spec";
 import "./food-buff-names.spec";
 import "./buff-groups.spec";
 import "./warlock.spec";
