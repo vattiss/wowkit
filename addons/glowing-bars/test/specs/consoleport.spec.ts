@@ -147,7 +147,7 @@ describe("a bar addon's button of no known name, made after the login", () => {
     });
 });
 
-describe("the round glow on ConsolePort's crossbar buttons", () => {
+describe("which buttons get the round glow", () => {
     /** Is Blizzard's square spell alert lit on the button (the missing buff circles: a round button breathes instead)? */
     function hasSquareAlert(world: World, name: string): boolean {
         const button = world.findFrame((frame) => frame.name === name);
@@ -156,56 +156,56 @@ describe("the round glow on ConsolePort's crossbar buttons", () => {
         );
     }
 
-    /** Whether the crossbar's button, and another addon's of the library, have the square alert, with the setting so. */
-    function readSquareAlerts(isRound: boolean): [crossbar: boolean, other: boolean] | undefined {
-        const world = login({ areConsolePortButtonsRound: isRound });
+    /** Whether the crossbar's button, and another addon's of the library, have the square alert, with these settings. */
+    function readSquareAlerts(saved: Record<string, unknown>): [crossbar: boolean, other: boolean] | undefined {
+        const world = login(saved);
         return readWithLibrary([makeButton("CPB_PADDUP_"), makeButton("OtherBarButton1")], () => {
             world.advance(5);
             return [hasSquareAlert(world, "CPB_PADDUP_"), hasSquareAlert(world, "OtherBarButton1")];
         });
     }
 
-    it("is there once the player turns it on: another addon's buttons stay square", () => {
-        expect(readSquareAlerts(true)).toEqual([false, true]);
+    it("is the round ones only by default: ConsolePort's crossbar buttons say no shape", () => {
+        expect(readSquareAlerts({})).toEqual([true, true]);
     });
 
-    it("is not there by default", () => {
-        expect(readSquareAlerts(false)).toEqual([true, true]);
+    it("takes in ConsolePort's crossbar buttons once the player picks them: another addon's stay square", () => {
+        expect(readSquareAlerts({ roundGlowOn: "consolePort" })).toEqual([false, true]);
     });
 
-    it("turns on as the box is ticked, with no reload", () => {
-        const world = createWorld((state) => {
-            setUp(state);
-            state.loadedAddons.ConsolePort_Bar = true;
-        });
-        world.advance(5);
-        const alerts = readWithLibrary([makeButton("CPB_PADDUP_")], () => {
+    it("is every button with All buttons", () => {
+        expect(readSquareAlerts({ roundGlowOn: "all" })).toEqual([false, false]);
+    });
+
+    it("keeps ConsolePort's buttons round for a player who had ticked the old box", () => {
+        expect(readSquareAlerts({ areConsolePortButtonsRound: true })).toEqual([false, true]);
+        const world = login({ areConsolePortButtonsRound: true });
+        expect(world.getSavedSettings()!.roundGlowOn).toBe("consolePort");
+        expect(world.getSavedSettings()!.areConsolePortButtonsRound).toBe(undefined);
+    });
+
+    it("is the round ones again for a choice no longer known", () => {
+        expect(readSquareAlerts({ roundGlowOn: "square" })).toEqual([true, true]);
+    });
+
+    it("changes as the player picks another, with no reload", () => {
+        const world = login();
+        const alerts = readWithLibrary([makeButton("CPB_PADDUP_"), makeButton("OtherBarButton1")], () => {
             world.advance(5);
-            const before = hasSquareAlert(world, "CPB_PADDUP_");
-            world.setOption("consolePortRound", true);
+            const before = hasSquareAlert(world, "OtherBarButton1");
+            world.setOption("roundGlowOn", "all");
             world.advance(2);
-            return [before, hasSquareAlert(world, "CPB_PADDUP_")];
+            return [before, hasSquareAlert(world, "OtherBarButton1")];
         });
         expect(alerts).toEqual([true, false]);
     });
 
-    it("is offered only where ConsolePort's crossbar is loaded", () => {
-        const isOffered = (isLoaded: boolean) => {
-            const world = createWorld((state) => {
-                setUp(state);
-                state.loadedAddons.ConsolePort_Bar = isLoaded;
-            });
-            world.advance(1);
-            world.openOptions();
-            world.advance(1);
-            const general = world.frames.find((frame) => frame.frameType === "Button" && frame.text === "General")!;
-            general.scripts.OnClick!(general);
-            const row = world.frames.find(
-                (frame) => (frame as unknown as { optionLabel?: string }).optionLabel === "Round glow on ConsolePort's buttons (alpha)",
-            )!;
-            return row.isShown;
-        };
-        expect(isOffered(true)).toBe(true);
-        expect(isOffered(false)).toBe(false);
+    it("is offered without ConsolePort too", () => {
+        const world = login();
+        world.openOptions();
+        const general = world.frames.find((frame) => frame.frameType === "Button" && frame.text === "General")!;
+        general.scripts.OnClick!(general);
+        const row = world.frames.find((frame) => (frame as unknown as { optionLabel?: string }).optionLabel === "Round glow on (alpha)");
+        expect(row?.isShown).toBe(true);
     });
 });

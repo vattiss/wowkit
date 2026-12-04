@@ -92,7 +92,8 @@ weapon buff to keep up, when the cooldowns glow), Cooldown Manager, Bars (the ac
 Messages and Help. The window and the table don't open in a fight, and close when one starts. Blizzard's own action bars are supported, Forever's
 gamepad bars, and Bartender4's, Dominos's, EllesmereUI's, ElvUI's and DaylightUI's bars (their bar N counts as Action Bar N;
 EllesmereUI's bars 9 and 10 and ElvUI's bars of no Blizzard bar glow, but have no switch of their own; EllesmereUI's round buttons get
-the round glow, also with its standalone Action Bars).
+the round glow, also with its standalone Action Bars). *Round glow on* (General tab) also gives it to ConsolePort's
+crossbar buttons, or to every button, for a UI whose round buttons don't say they are (Azerite).
 
 **For UI addons** ([the whole guide](../../docs/glowing-bars-api.md)): an addon with action buttons of its own registers them with `GlowingBars.RegisterButton(button, bar)`,
 `bar` being the Action Bar (1 to 8) the button counts as, for its switch and its fading, or `nil` for none. The button

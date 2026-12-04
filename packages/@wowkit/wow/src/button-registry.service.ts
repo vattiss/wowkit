@@ -12,6 +12,8 @@ export type ButtonShape = "Circle" | "Square";
 export class ButtonRegistryService {
     /** The starts of the names of buttons that count as round where nothing else says their shape (an addon's choice). */
     private roundPrefixes: string[] = [];
+    /** Does every button count as round (an addon's choice)? */
+    private isAllRound = false;
     /** The action buttons, with the bar each counts as: 1 to 8, or 0 for none. */
     private readonly bars = new LuaMap<ActionButton, number>();
     /** The stance buttons, with the stance each stands for. */
@@ -42,11 +44,18 @@ export class ButtonRegistryService {
         this.roundPrefixes = prefixes;
     }
 
+    /** Every button counts as round, whatever shape it says (an addon's choice, for a UI whose round buttons say none). */
+    useRoundForAll(isAll: boolean): void {
+        this.isAllRound = isAll;
+    }
+
     /**
-     * The shape a registered button said it has, else the one EllesmereUI applied to it, else the one the button says itself
-     * (`ownShape`), else round by its name; undefined when none says.
+     * Round for every button where all count as round; else the shape a registered button said it has, else the one
+     * EllesmereUI applied to it, else the one the button says itself (`ownShape`), else round by its name; undefined when
+     * none says.
      */
     findShape(button: ActionButton, ownShape?: ButtonShape): ButtonShape | undefined {
+        if (this.isAllRound) return "Circle";
         return (
             this.shapes.get(button) ?? this.findEllesmereShape(button) ?? ownShape ?? (this.isRoundByName(button) ? "Circle" : undefined)
         );

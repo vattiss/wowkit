@@ -159,6 +159,9 @@ export function convertOldSettings(settings: AddonSettings): void {
     for (const name of ["fadedBars", "enabledSpells", "enabledBuffs", "enabledReagents"]) values[name] = readTable(values[name]);
     if (values.roundGlowStyle !== undefined) values.roundAnimation = values.roundGlowStyle === "still" ? "none" : values.roundGlowStyle;
     values.roundGlowStyle = undefined;
+    // ConsolePort's buttons were one switch beside the round ones; the switch on is that choice of which get the round glow
+    if (values.areConsolePortButtonsRound === true) values.roundGlowOn = "consolePort";
+    values.areConsolePortButtonsRound = undefined;
     convertStyles(values);
     convertLimits(values);
     convertSwitchedOff(values, "rankOff", "enabledRanks");

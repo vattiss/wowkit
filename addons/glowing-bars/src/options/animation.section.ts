@@ -1,11 +1,12 @@
 // What a circling glow does on a round button (Forever's gamepad bars, another addon's round buttons), where it cannot
-// circle: breathe, or stand still; and whether ConsolePort's crossbar buttons count as round (only where it is loaded). How
-// each glow moves is the table's (its Animation column).
+// circle: breathe, or stand still; and which buttons get the round glow (the round ones, with ConsolePort's crossbar
+// buttons, or every one). How each glow moves is the table's (its Animation column).
 
-import { attemptMulti, type GlowAnimation } from "@wowkit/wow";
+import type { GlowAnimation } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
-import type { AddonSettings, AddonSettingsService } from "../settings/settings.interface";
+import { ROUND_GLOW_CHOICES } from "../settings/round-glow";
+import type { AddonSettings, AddonSettingsService, RoundGlowOn } from "../settings/settings.interface";
 import type { ControlsService, OptionsTab } from "@wowkit/ui";
 
 /** The words of each style (the table's Animation column says them too). */
@@ -28,6 +29,13 @@ export const ANIMATION_TEXTS: { [style in GlowAnimation]: TextKey } = {
 const ROUND_TEXTS: { [style in GlowAnimation]?: TextKey } = {
     breathing: "ANIMATION_ROUND_BREATHING",
     none: "ANIMATION_ROUND_NONE",
+};
+
+/** The words of the choices of which buttons get the round glow. */
+const ROUND_GLOW_TEXTS: { [choice in RoundGlowOn]: TextKey } = {
+    round: "ROUND_GLOW_ROUND",
+    consolePort: "ROUND_GLOW_CONSOLEPORT",
+    all: "ROUND_GLOW_ALL",
 };
 
 export class AnimationSection {
@@ -56,22 +64,25 @@ export class AnimationSection {
             () => styles.map((style): [string, string] => [style, this.locale.getText(ROUND_TEXTS[style] ?? ANIMATION_TEXTS[style])]),
             false,
         );
-        this.controls
-            .addCheckbox(
-                tab,
-                "consolePortRound",
-                this.locale.getText("OPT_CONSOLEPORT_ROUND"),
-                this.locale.getText("TIP_CONSOLEPORT_ROUND"),
-                false,
-                () => this.settings.get("areConsolePortButtonsRound"),
-                (isChecked) => this.settings.change("areConsolePortButtonsRound", isChecked),
-            )
-            .showWhen(() => isConsolePortBarLoaded());
+        this.addRoundGlowOn(tab);
     }
-}
 
-/** Is ConsolePort's crossbar (its Action Bar module) loaded? */
-function isConsolePortBarLoaded(): boolean {
-    const [didRead, isLoaded] = attemptMulti(() => C_AddOns.IsAddOnLoaded("ConsolePort_Bar"));
-    return didRead && isLoaded === true;
+    /** Which buttons get the round glow: the round ones, with ConsolePort's crossbar buttons, or every one. */
+    private addRoundGlowOn(tab: OptionsTab): void {
+        const key = "roundGlowOn";
+        this.controls.addDropdown(
+            tab,
+            key,
+            this.locale.getText("OPT_ROUND_GLOW_ON"),
+            this.locale.getText("TIP_ROUND_GLOW_ON"),
+            this.settings.getDefault(key),
+            () => this.settings.get(key),
+            (value) => {
+                const choice = ROUND_GLOW_CHOICES.find((listChoice) => listChoice === value);
+                this.settings.change(key, choice ?? this.settings.getDefault(key));
+            },
+            () => ROUND_GLOW_CHOICES.map((choice): [string, string] => [choice, this.locale.getText(ROUND_GLOW_TEXTS[choice])]),
+            true,
+        );
+    }
 }

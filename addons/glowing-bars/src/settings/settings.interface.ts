@@ -109,6 +109,9 @@ export interface AddedSpell {
 /** The parts of a look the player changed; the rest is inherited. */
 export type StyleOverride = Partial<Style>;
 
+/** The buttons that get the round glow: the round ones, those and ConsolePort's crossbar buttons, or every one. */
+export type RoundGlowOn = "round" | "consolePort" | "all";
+
 /** Add what the addon needs, only read what is there, or leave it alone. */
 export type CooldownManagerAccess = "full" | "readOnly" | "off";
 export type CooldownManagerIcons = "hide" | "show";
@@ -169,8 +172,8 @@ export interface AddonSettings {
     shouldGlowOnEveryMacroSpell: boolean;
     /** What a circling glow does on a round button (Forever's gamepad bars, another addon's), where it cannot circle. */
     roundAnimation: GlowAnimation;
-    /** Do ConsolePort's crossbar buttons get the round glow, as the round buttons do? */
-    areConsolePortButtonsRound: boolean;
+    /** Which buttons get the round glow: the round ones, with ConsolePort's crossbar buttons, or every one. */
+    roundGlowOn: RoundGlowOn;
     isMissingBuffEnabled: boolean;
     isWeaponBuffEnabled: boolean;
     /** Party members missing the player's buffs. */

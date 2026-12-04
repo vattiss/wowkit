@@ -49,7 +49,7 @@ const SETTINGS_OF_THE_LOOK: string[] = [
     "idOverrides",
     "addedSpells",
     "roundAnimation",
-    "areConsolePortButtonsRound",
+    "roundGlowOn",
     "shouldGlowOnMacros",
     "shouldGlowOnEveryMacroSpell",
     "cooldownManagerAccess",

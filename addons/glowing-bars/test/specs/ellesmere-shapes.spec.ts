@@ -13,14 +13,14 @@ const STANDALONE = { core: "EUICoreStandaloneActionBars", module: "EUIStandalone
 
 type Globals = Record<string, unknown>;
 
-/** A priest missing Fortitude, which is on EllesmereUI's Action Bar 2 only; logged in, its buttons made. */
-function login(): World {
+/** A priest missing Fortitude, which is on EllesmereUI's Action Bar 2 only, with these settings; logged in, its buttons made. */
+function login(saved?: Record<string, unknown>): World {
     const world = createWorld((state) => {
         playAs(state, PRIEST);
         learnSpell(state, FORTITUDE);
         state.hasEllesmere = true;
         state.bars[SLOT] = FORTITUDE.id;
-    });
+    }, saved);
     world.advance(2);
     return world;
 }
@@ -62,11 +62,11 @@ function withoutLeftovers<T>(check: () => T): T {
     return result;
 }
 
-/** The glow on the button, round or not, with EllesmereUI where `at` says giving it this shape. */
-function readRoundness(at: { core: string; module: string }, shape: string | undefined): boolean | undefined {
+/** The glow on the button, round or not, with EllesmereUI where `at` says giving it this shape, and these settings. */
+function readRoundness(at: { core: string; module: string }, shape?: string, saved?: Record<string, unknown>): boolean | undefined {
     return withoutLeftovers(() => {
         loadEllesmere(at, makeButtons(shape));
-        const world = login();
+        const world = login(saved);
         world.advance(5);
         return isGlowRound(world);
     });
@@ -80,6 +80,10 @@ describe("EllesmereUI's button shapes", () => {
 
     it("give any other shape, or none, the square glow", () => {
         for (const shape of ["square", "csquare", "hexagon", "diamond", undefined]) expect(readRoundness(SUITE, shape)).toBe(false);
+    });
+
+    it("give way to All buttons: a square gets the round glow too", () => {
+        expect(readRoundness(SUITE, "square", { roundGlowOn: "all" })).toBe(true);
     });
 
     it("keep the square glow without EllesmereUI's table, or with one not as expected", () => {

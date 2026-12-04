@@ -1,6 +1,6 @@
-// ConsolePort's crossbar buttons (CPB_...) are round, and it puts a round glow of its own on them; they say no shape the
-// glow can take. Where the player wants it (a setting, off by default), they count as round, so they get the round glow
-// of Forever's gamepad bars.
+// Which buttons get the round glow (a setting): the round ones only, by default; those and ConsolePort's crossbar buttons
+// (CPB_...), which are round and put a round glow of their own on them, but say no shape the glow can take; or every
+// button, for a UI whose round buttons say no shape at all.
 import { OnEvent, type OnFirstLogin } from "@wowkit/core";
 import type { ButtonRegistryService } from "@wowkit/wow";
 import type { AddonSettingsService } from "../settings/settings.interface";
@@ -21,10 +21,12 @@ export class RoundButtonsService implements OnFirstLogin {
     /** The setting changed (the glows are drawn again for it). */
     @OnEvent("setting.changed")
     applyChangedSetting(key: string): void {
-        if (key === "areConsolePortButtonsRound") this.applySetting();
+        if (key === "roundGlowOn") this.applySetting();
     }
 
     private applySetting(): void {
-        this.registry.useRoundPrefixes(this.settings.get("areConsolePortButtonsRound") ? [CONSOLEPORT_PREFIX] : []);
+        const choice = this.settings.get("roundGlowOn");
+        this.registry.useRoundPrefixes(choice === "consolePort" ? [CONSOLEPORT_PREFIX] : []);
+        this.registry.useRoundForAll(choice === "all");
     }
 }

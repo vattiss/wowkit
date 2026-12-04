@@ -13,6 +13,7 @@ import type {
     MessageTextChoice,
     GlowPlace,
 } from "./settings.interface";
+import { repairRoundGlow } from "./round-glow";
 import { findUpdateMs, UPDATE_RATES } from "./update-rate.constants";
 
 /** The global the TOC saves per character (## SavedVariablesPerCharacter). */
@@ -115,7 +116,7 @@ export function createDefaultSettings(): AddonSettings {
         isCooldownManagerSetUp: false,
         isCooldownManagerOurs: false,
         roundAnimation: "breathing",
-        areConsolePortButtonsRound: false,
+        roundGlowOn: "round",
         isMissingBuffEnabled: true,
         isWeaponBuffEnabled: true,
         messageSize: 100,
@@ -331,9 +332,9 @@ export function repairSettings(values: AddonSettings): void {
     // Whatever goes wrong with old settings, the addon still loads: what was not converted is the default
     tryCall(() => convertOldSettings(values));
     splitTrackedBars(values);
-    // A style no longer known (or circling on a round button) is the default again
+    // A choice no longer known is the default again
     const defaults = createDefaultSettings();
-    if (!["breathing", "none"].includes(values.roundAnimation)) values.roundAnimation = defaults.roundAnimation;
+    repairRoundGlow(values, defaults);
     if (!TABLE_TAB_KEYS.includes(values.tableTab)) values.tableTab = defaults.tableTab;
     if (!FADED_OPACITY_CHOICES.includes(values.fadedOpacity)) values.fadedOpacity = defaults.fadedOpacity;
     // An added spell that is not a number and a type is dropped
