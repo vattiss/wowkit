@@ -9,51 +9,36 @@ import { DebuffGatesService } from "./reminders/debuff-gates.service";
 import type { DebuffReminderService } from "./reminders/debuff-reminder.service";
 import { LowHealthRowsService } from "./glows/low-health-rows.service";
 import type { GlowCuesService } from "./glows/glow-cues.service";
-import { ProcRulesEditsService } from "./glows/proc-rules-edits.service";
 import type { StanceProcsService } from "./glows/stance-procs.service";
 import type { BuffStateService } from "./character/buff-state.service";
-import { ProcRulesAddRow } from "./options/proc-rules-add-row";
-import { ProcRulesTab } from "./options/proc-rules-tab";
-import { ProcRuleRows } from "./options/proc-rule-rows";
-import type { StyleWindowService } from "./options/style-window.service";
+import { ProcsSwitch } from "./options/procs-switch";
+import { TabSwitches } from "./options/tab-switches";
 import type { BetaTabs } from "./options/style-table.service";
 import { DebuffsSwitch } from "./options/debuffs-switch";
 import { ProcRowsGear } from "./options/proc-rows-gear";
 
-/** The engine of the proc rules (beta), the looks of their groups' rows while it is on, and the changes of the table. */
+/** The engine of the proc rules (beta), and the looks of their named rows while it is on. */
 export function makeProcRules(
     addon: Addon,
     game: Game,
     texts: Texts,
     stanceProcs: StanceProcsService,
     buffState: BuffStateService,
-): { procRules: ProcRulesService; procEdits: ProcRulesEditsService } {
+): ProcRulesService {
     const { spells, player, units, spellDetails, cooldownViewer, auras } = game;
     const procRules = addon.register(
         new ProcRulesService(texts.settings, spells, player, units, spellDetails, stanceProcs, cooldownViewer, auras, buffState),
     );
     texts.styles.useProcGroups((spellId) => (procRules.isOn() ? procRules.findLitGroup(spellId) : undefined));
-    const procEdits = addon.register(new ProcRulesEditsService(texts.settings, player));
-    return { procRules, procEdits };
+    return procRules;
 }
 
-/**
- * The tabs of the beta features: the Proc rules tab, with the row that adds a rule, the gear of a proc row on the Procs tab,
- * and the switch over the Debuffs tab.
- */
-export function makeProcRulesTab(
-    game: Game,
-    texts: Texts,
-    procRules: ProcRulesService,
-    procEdits: ProcRulesEditsService,
-    windows: StyleWindowService,
-): BetaTabs {
-    const { locale, settings, messages } = texts;
-    const addRow = new ProcRulesAddRow(locale, game.spells, procEdits, messages, game.cooldownViewer, settings);
-    const rows = new ProcRuleRows(locale, game.spells, settings, procEdits, game.cooldownViewer);
-    const procRulesTab = new ProcRulesTab(locale, game.spells, settings, procEdits, windows, addRow, rows);
+/** The parts of the beta features in the table: the switch over the Procs tab, the gear of a proc row, the switch over the Debuffs tab. */
+export function makeProcRulesTab(game: Game, texts: Texts, procRules: ProcRulesService): BetaTabs {
+    const { locale, settings } = texts;
     const rulesGear = new ProcRowsGear(locale, game.spells, procRules);
-    return { procRules: procRulesTab, debuffs: new DebuffsSwitch(locale, settings), rulesGear };
+    const switches = new TabSwitches(new ProcsSwitch(locale, settings, procRules), new DebuffsSwitch(locale, settings));
+    return { switches, rulesGear };
 }
 
 /**

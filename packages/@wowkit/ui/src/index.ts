@@ -4,6 +4,7 @@ export * from "./choice-menu";
 export * from "./floating-command-button";
 export * from "./controls.service";
 export * from "./options-tab";
+export * from "./defaults-question";
 export * from "./options-window";
 export * from "./tab-bar";
 export * from "./window-frame";

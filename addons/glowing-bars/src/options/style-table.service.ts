@@ -28,8 +28,7 @@ import { TYPE_TEXTS, type StyleRow, type StyleRowsService } from "./style-rows.s
 import { StyleRowWidgets, type RowWidgets } from "./style-row-widgets";
 import { TakenOverNotice } from "./taken-over-notice";
 import { TableHelp } from "./table-help";
-import type { ProcRulesTab } from "./proc-rules-tab";
-import type { DebuffsSwitch } from "./debuffs-switch";
+import type { TabSwitches } from "./tab-switches";
 import type { ProcRowsGear } from "./proc-rows-gear";
 
 /** The words beside the switch of the spells not learned yet. */
@@ -37,10 +36,9 @@ const UNLEARNED_LABEL_WIDTH = 130;
 /** How often a redraw for newly learned spells looks again whether the player still types in a box, in seconds. */
 const TYPING_RECHECK = 1;
 
-/** The parts of the tabs of the beta features: the Proc rules tab, and the switch over the Debuffs tab. */
+/** The parts of the tabs of the beta features: the switches over the Procs and Debuffs tabs, and the gear of a proc row. */
 export interface BetaTabs {
-    procRules: ProcRulesTab;
-    debuffs: DebuffsSwitch;
+    switches: TabSwitches;
     /** The gear of a proc row in the Rules column. */
     rulesGear: ProcRowsGear;
 }
@@ -70,8 +68,7 @@ export class StyleTableService {
     private readonly takenOver: TakenOverNotice;
     /** The help on the columns, on its own tab. */
     private readonly help: TableHelp;
-    private readonly procRulesTab: ProcRulesTab;
-    private readonly debuffsSwitch: DebuffsSwitch;
+    private readonly switches: TabSwitches;
     private readonly rulesGear: ProcRowsGear;
 
     constructor(
@@ -84,8 +81,7 @@ export class StyleTableService {
         private readonly edits: StyleEditsService,
         betaTabs: BetaTabs,
     ) {
-        this.procRulesTab = betaTabs.procRules;
-        this.debuffsSwitch = betaTabs.debuffs;
+        this.switches = betaTabs.switches;
         this.rowWidgets = new StyleRowWidgets(locale, styles, choices, windows, edits, betaTabs.rulesGear);
         this.rulesGear = betaTabs.rulesGear;
         this.takenOver = new TakenOverNotice(locale);
@@ -172,22 +168,21 @@ export class StyleTableService {
             tab.key,
         );
         this.hideTabParts();
+        // The Debuffs and Procs tabs (betas) under their switches
+        const switchBottom = this.switches.draw(content, tab.key, this.contentLeft, this.tableWidth);
         const y =
             tab.key === "sounds"
                 ? this.drawCustomSounds(content, 0)
                 : tab.key === "help"
                   ? this.help.draw(content, 0, this.tableWidth, this.windows.isAdvanced(), this.contentLeft)
-                  : tab.key === "procRules"
-                    ? this.procRulesTab.draw(content, 0, this.tableWidth, this.contentLeft)
-                    : this.drawTypeTab(
-                          content,
-                          tab,
-                          typeRows.filter((row) => isInTab(row)),
-                          spellRows.filter((row) => isInTab(row)),
-                          // The Debuffs tab (beta) under its switch
-                          tab.key === "debuffs" ? this.debuffsSwitch.draw(content, 0, this.contentLeft, this.tableWidth) : 0,
-                      );
-        if (tab.key === "debuffs") this.debuffsSwitch.applyFade(content, y);
+                  : this.drawTypeTab(
+                        content,
+                        tab,
+                        tabTypeRows,
+                        spellRows.filter((row) => isInTab(row)),
+                        switchBottom,
+                    );
+        this.switches.applyFade(content, tab.key, y);
         for (let i = this.usedHeaders; i < this.headers.length; i++) this.headers[i]!.Hide();
         for (let i = this.usedWidgets; i < this.widgets.length; i++) this.widgets[i]!.frame.Hide();
         content.SetHeight(math.max(10, y));
@@ -264,12 +259,12 @@ export class StyleTableService {
     }
 
     /** What only some tabs show, out of sight: the tab drawn shows its own again (another tab must not keep them). */
+
     private hideTabParts(): void {
         if (this.content !== undefined) hideHeaderTip(this.content);
         this.windows.hideCustomSounds();
         this.help.hide();
-        this.procRulesTab.hide();
-        this.debuffsSwitch.hide();
+        this.switches.hide();
         this.takenOver.hide();
         this.addRow?.Hide();
         this.edits.useAddHeader(undefined);

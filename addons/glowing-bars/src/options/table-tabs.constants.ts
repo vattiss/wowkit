@@ -18,7 +18,6 @@ export const TABLE_TABS: TableTabInfo[] = [
     },
     { key: "debuffs", text: "TAB_TABLE_DEBUFFS", types: ["missingDebuff"] },
     { key: "cooldowns", text: "TAB_TABLE_COOLDOWNS", types: ["readyCooldown", "utilityCooldown"] },
-    { key: "procRules", text: "TAB_TABLE_PROC_RULES", types: [] },
     { key: "procs", text: "TAB_TABLE_PROCS", types: ["proc"] },
     { key: "consumables", text: "TAB_TABLE_CONSUMABLES", types: ["lowReagent", "lowStock"] },
     { key: "oldRanks", text: "TAB_TABLE_OLD_RANKS", types: ["oldRank"] },

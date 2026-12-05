@@ -1,6 +1,5 @@
 // The engine of the proc rules (beta, "Use advanced proc rules"): the addon's built-in proc rows of the class and the
-// player's own (see proc-rows-engine.ts), for now converted from the old rules each time they change (see
-// proc-rows-convert.ts): a spell glows while a rule set of one of its rows holds (see proc-rows-evaluate.ts), with the look
+// player's own (see proc-rows-engine.ts), made once from the old rules (see proc-rows-saved.ts): a spell glows while a rule set of one of its rows holds (see proc-rows-evaluate.ts), with the look
 // of the first such row (each condition asked as proc-condition-checks.ts says). The rule sets with conditions only the game
 // knows in a fight (health, stacks) are left to HiddenRulesService.
 import { OnEvent } from "@wowkit/core";
@@ -15,9 +14,10 @@ import {
 } from "@wowkit/wow";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import { ProcConditionChecks } from "./proc-condition-checks";
-import { BUILT_IN_PROC_RULES } from "./proc-rules.constants";
-import { buildGroupSwitchKey, buildProcRuleKey, HIDDEN_TYPES, type BuiltInProcRule } from "./proc-rules.interface";
-import { convertOldSettings } from "./proc-rows-convert";
+import { buildGroupSwitchKey } from "./proc-rules.interface";
+import type { ConvertContext } from "./proc-rows-convert";
+import type { SavedProcRows } from "./proc-rows.interface";
+import { convertOldRules, hasOldRules, type OldRuleSettings } from "./proc-rows-saved";
 import { BUILT_IN_PROC_ROWS } from "./proc-rows.constants";
 import { listEngineRows, type EngineCondition, type EngineRow } from "./proc-rows-engine";
 import { hasGates, isRuleSetLit } from "./proc-rows-evaluate";
@@ -42,6 +42,8 @@ export class ProcRulesService {
     /** The rows with a rule set only the game can light in a fight, worked out with the others. */
     private hiddenRows: EngineRow[] = [];
     private readonly checks: ProcConditionChecks;
+    /** Has the spellbook been indexed since the login: are the spells' names known? */
+    private isBookIndexed = false;
 
     constructor(
         private readonly settings: AddonSettingsService,
@@ -68,24 +70,38 @@ export class ProcRulesService {
         this.spellIds = undefined;
     }
 
-    /** Every rule that counts: the class's own but those switched off, and the player's. */
-    listRules(): BuiltInProcRule[] {
-        const disabled = this.settings.get("disabledProcRules");
-        const builtIn = BUILT_IN_PROC_RULES[this.player.getClassToken() ?? ""] ?? [];
-        const own = this.settings
-            .get("procRules")
-            .filter((rule) => rule.isOff !== true)
-            .map((rule) => ({ ...rule, isOwn: true }));
-        return [...builtIn.filter((rule) => disabled[buildProcRuleKey(rule)] !== true), ...own];
+    /**
+     * Saves the rows made from the old rules, once, whether the rules are on or not: when the spellbook is first indexed (the
+     * spells' names are known, which tell a spell's ranks for one), and when settings without rows come in later (an
+     * imported or copied profile). Until then the rows are made from the old rules each time.
+     */
+    @OnEvent("spellbook.indexed", "setting.changed")
+    saveRowsOnce(key?: string): void {
+        if (key === undefined) this.isBookIndexed = true;
+        if (!this.isBookIndexed || this.player.getClassToken() === undefined || this.settings.get("procRows").isConverted) return;
+        this.settings.change("procRows", convertOldRules(this.readOldRules(), this.createContext()));
     }
 
-    /** The spells the rules can light by the ticks' engine: those with a rule whose answer the addon can know. */
+    /** The spells the rows can light by the ticks' engine: those with a rule set switched on whose answer the addon can know. */
     listSpellIds(): number[] {
         if (this.spellIds !== undefined) return this.spellIds;
         const ids: number[] = [];
-        for (const rule of this.listRules()) if (!HIDDEN_TYPES.includes(rule.kind) && !ids.includes(rule.spellId)) ids.push(rule.spellId);
+        for (const row of this.listRows()) {
+            const isReadable = row.ruleSets.some((ruleSet) => ruleSet.isOff !== true && !hasGates(ruleSet));
+            if (isReadable && !ids.includes(row.spellId)) ids.push(row.spellId);
+        }
         if (this.player.getClassToken() !== undefined) this.spellIds = ids;
         return ids;
+    }
+
+    /** Has the player old rules to make the rows from again (Restore my old rules)? */
+    hasOldRules(): boolean {
+        return hasOldRules(this.readOldRules());
+    }
+
+    /** Makes the rows from the old rules again, as when they were made the first time: what was changed since is gone. */
+    restoreOldRules(): void {
+        this.settings.change("procRows", convertOldRules(this.readOldRules(), this.createContext()));
     }
 
     /**
@@ -159,15 +175,19 @@ export class ProcRulesService {
     }
 
     /**
-     * The buffs the rules that count ask for (the player's on a buff, any on its stacks), for the Cooldown Manager to track;
-     * none while the rules are off.
+     * The buffs the rule sets switched on ask for (the player's on a buff, any on its stacks), for the Cooldown Manager to
+     * track; none while the rules are off.
      */
     listRuleBuffs(): number[] {
         if (!this.isOn()) return [];
         const buffs: number[] = [];
-        for (const rule of this.listRules()) {
-            const isAsked = rule.kind === "buffStacks" || (rule.kind === "buff" && rule.isOwn === true);
-            if (isAsked && rule.value !== undefined && !buffs.includes(rule.value)) buffs.push(rule.value);
+        for (const row of this.listRows()) {
+            for (const ruleSet of row.ruleSets.filter((each) => each.isOff !== true)) {
+                for (const { type: asked, value, isOwn } of ruleSet.conditions) {
+                    const isAsked = asked === "buffStacks" || (asked === "buff" && isOwn === true);
+                    if (isAsked && value !== undefined && !buffs.includes(value)) buffs.push(value);
+                }
+            }
         }
         return buffs;
     }
@@ -208,22 +228,16 @@ export class ProcRulesService {
 
     /** The rows of every spell by its key, and beside them the rows in order, the hidden ones and the spells of plain rows. */
     private buildRows(): LuaMap<string, EngineRow[]> {
+        const engineRows = listEngineRows(BUILT_IN_PROC_ROWS[this.player.getClassToken() ?? ""] ?? [], this.readSavedRows());
         const byName = new LuaMap<string, EngineRow[]>();
-        // Only the spells with a rule that counts, or added, have rows, as before: one whose rules are all off goes by the game
-        const addedProcs = this.listAddedProcs();
-        for (const rule of this.listRules()) byName.set(this.findSpellKey(rule.spellId), []);
-        for (const spellId of addedProcs) byName.set(this.findSpellKey(spellId), byName.get(this.findSpellKey(spellId)) ?? []);
-        const context = {
-            findSpellKey: (id: number) => this.findSpellKey(id),
-            isGroupOff: (id: number, group: string) => this.isGroupOff(id, group),
-        };
-        const builtIn = BUILT_IN_PROC_ROWS[this.player.getClassToken() ?? ""] ?? [];
-        const defaultRules = BUILT_IN_PROC_RULES[this.player.getClassToken() ?? ""] ?? [];
-        const saved = convertOldSettings({ rules: this.listOldRules(), defaultRules, addedProcs }, builtIn, context);
+        // Only the spells with a rule set switched on, or added, have rows, as before: one whose rule sets are all off goes by the game
+        for (const row of engineRows)
+            if (row.ruleSets.some((ruleSet) => ruleSet.isOff !== true)) byName.set(this.findSpellKey(row.spellId), []);
+        for (const spellId of this.listAddedProcs()) byName.set(this.findSpellKey(spellId), byName.get(this.findSpellKey(spellId)) ?? []);
         this.hiddenRows = [];
         this.tableRows = [];
         this.plainKeys = new LuaSet<string>();
-        for (const row of listEngineRows(builtIn, saved)) {
+        for (const row of engineRows) {
             const key = this.findSpellKey(row.spellId);
             const rows = byName.get(key);
             if (rows === undefined) continue;
@@ -243,12 +257,22 @@ export class ProcRulesService {
             .map((spell) => spell.id);
     }
 
-    /** Every old rule: the class's built-in ones (those the player switched off, off) and the player's. */
-    private listOldRules(): BuiltInProcRule[] {
-        const disabled = this.settings.get("disabledProcRules");
-        const builtIn = BUILT_IN_PROC_RULES[this.player.getClassToken() ?? ""] ?? [];
-        const own = this.settings.get("procRules").map((rule) => ({ ...rule, isOwn: true }));
-        return [...builtIn.map((rule) => (disabled[buildProcRuleKey(rule)] === true ? { ...rule, isOff: true } : rule)), ...own];
+    /** The rows as the player keeps them; until they are saved (see saveRowsOnce), made from the old rules. */
+    private readSavedRows(): SavedProcRows {
+        const saved = this.settings.get("procRows");
+        return saved.isConverted ? saved : convertOldRules(this.readOldRules(), this.createContext());
+    }
+
+    private readOldRules(): OldRuleSettings {
+        const procRules = this.settings.get("procRules");
+        return { procRules, disabledProcRules: this.settings.get("disabledProcRules"), addedProcs: this.listAddedProcs() };
+    }
+
+    private createContext(): ConvertContext {
+        return {
+            findSpellKey: (id: number) => this.findSpellKey(id),
+            isGroupOff: (id: number, group: string) => this.isGroupOff(id, group),
+        };
     }
 
     private findSpellKey(spellId: number): string {

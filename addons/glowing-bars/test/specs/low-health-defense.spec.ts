@@ -1,17 +1,6 @@
 // A paladin's Templar's Bulwark at low health (an idea of sorrow8's fork): lit all the while it is ready, and shown by the
 // health the game hides, through a curve, only at 10% or below. It has a row among the procs, but no proc glow of its own.
-import {
-    createWorld,
-    describe,
-    expect,
-    it,
-    learnSpell,
-    PALADIN,
-    playAs,
-    type FakeFrame,
-    type SpellDefinition,
-    type World,
-} from "@wowkit/test-kit";
+import { createWorld, describe, expect, it, learnSpell, PALADIN, playAs, type SpellDefinition, type World } from "@wowkit/test-kit";
 import { findLabel, findRow, showTab, toggleTable } from "./table.helpers";
 
 const BULWARK: SpellDefinition = { id: 1311015, name: "Templar's Bulwark", rank: 1, icon: 135880, isHelpful: true, cooldownSeconds: 120 };
@@ -90,11 +79,6 @@ describe("the row of Templar's Bulwark at low health", () => {
         showTab(world, "Procs");
         expect(findRow(world, "Templar's Bulwark (low health)").sound.alpha < 1).toBe(true);
         expect(findRow(world, "Templar's Bulwark").sound.alpha).toBe(1);
-        // On the Proc rules tab its built-in rule shows no made-up group: its row is named above
-        showTab(world, "Proc rules");
-        const isShown = (frame: FakeFrame | undefined): boolean => frame === undefined || (frame.isShown && isShown(frame.parent));
-        const shownTexts = world.frames.filter((frame) => isShown(frame)).flatMap((frame) => frame.fontStrings);
-        expect(shownTexts.some((text) => text.text === "my health below 10%" && text.isShown !== false)).toBe(false);
     });
 
     it("takes the look and the switch the spell's row had, once", () => {

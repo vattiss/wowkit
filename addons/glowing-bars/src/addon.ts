@@ -132,7 +132,7 @@ function makeReminders(addon: Addon, addonName: string, game: Game, texts: Texts
     const tracker = addon.register(new CooldownTrackerService(game.spells, game.cooldowns, game.clock, game.cooldownViewer, settings));
     makeGlowExtras(addon, game, settings);
     const stanceProcs = addon.register(new StanceProcsService(game.player, game.spells, game.clock, addon.events));
-    const { procRules, procEdits } = makeProcRules(addon, game, texts, stanceProcs, buffs.state);
+    const procRules = makeProcRules(addon, game, texts, stanceProcs, buffs.state);
     const glowCues = addon.register(
         new GlowCuesService(
             game.player,
@@ -166,7 +166,7 @@ function makeReminders(addon: Addon, addonName: string, game: Game, texts: Texts
     for (const reminder of [buff, weapon, added, seal]) reminder.useLooks(texts.styles);
     return {
         ...{ buff, reagents, party, weaponChoice, weapon, outdatedRanks, glowCues, addedSpells, added, fedBuffs, limits, seal, tracking },
-        ...{ procRules, procEdits },
+        procRules,
     };
 }
 export type Reminders = ReturnType<typeof makeReminders> & StageReminders;
@@ -258,7 +258,7 @@ function makeTable(addon: Addon, addonName: string, game: Game, texts: Texts, bu
     const edits = addon.register(
         new StyleEditsService(locale, reminders.addedSpells, tableNotice, switches, rows, styles, reminders.limits),
     );
-    const procRulesTab = makeProcRulesTab(game, texts, reminders.procRules, reminders.procEdits, windows);
+    const procRulesTab = makeProcRulesTab(game, texts, reminders.procRules);
     return addon.register(new StyleTableService(locale, styles, rows, messages, choices, windows, edits, procRulesTab));
 }
 

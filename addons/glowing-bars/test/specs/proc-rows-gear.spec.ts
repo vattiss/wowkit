@@ -1,18 +1,7 @@
 // The Rules column of the Procs tab while the proc rules are on: the gear of each proc row, whose tooltip lists the rule
 // sets that light it; dim for a row as the addon made it, bright for the player's.
-import {
-    createWorld,
-    describe,
-    expect,
-    it,
-    learnSpell,
-    PALADIN,
-    playAs,
-    type FakeFrame,
-    type SpellDefinition,
-    type World,
-} from "@wowkit/test-kit";
-import { findLabel, findLabelOnTab, showTab, toggleTable } from "./table.helpers";
+import { createWorld, describe, expect, it, learnSpell, PALADIN, playAs, type SpellDefinition, type World } from "@wowkit/test-kit";
+import { findGear, findLabelOnTab, readGearTip, showTab, toggleTable } from "./table.helpers";
 
 const HOLY_LIGHT: SpellDefinition = { id: 635, name: "Holy Light", rank: 1, icon: 135920, isHelpful: true };
 const HAMMER: SpellDefinition = { id: 24275, name: "Hammer of Wrath", rank: 1, icon: 132326, isHarmful: true };
@@ -35,21 +24,6 @@ function openProcs(settings: Record<string, unknown>): World {
     toggleTable();
     showTab(world, "Procs");
     return world;
-}
-
-/** The gear of the row with this label: its button with a tooltip and no template. */
-function findGear(world: World, label: string): FakeFrame {
-    const row = findLabel(world, label)!.parent;
-    return world.frames.find(
-        (frame) =>
-            frame.parent === row && frame.frameType === "Button" && frame.template === undefined && frame.scripts.OnEnter !== undefined,
-    )!;
-}
-
-function readGearTip(world: World, label: string): string | undefined {
-    const gear = findGear(world, label);
-    gear.scripts.OnEnter!(gear);
-    return world.findFrame((frame) => frame.name === "GameTooltip")?.text;
 }
 
 describe("the Rules column of the Procs tab", () => {

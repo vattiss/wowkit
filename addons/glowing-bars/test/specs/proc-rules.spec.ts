@@ -11,11 +11,10 @@ import {
     playAs,
     targetEnemy,
     WARRIOR,
-    type FakeFrame,
     type SpellDefinition,
     type World,
 } from "@wowkit/test-kit";
-import { showTab, toggleTable } from "./table.helpers";
+import { readGearTip, showTab, toggleTable } from "./table.helpers";
 
 const MISSILE_BARRAGE = "Missile Barrage";
 const MY_TALENT_TREE_RETRIBUTION = "My talent tree: Retribution";
@@ -221,39 +220,26 @@ describe("the proc rules on the talent tree", () => {
         expect(createSpecced([], asProtection).glowsOn(1)).toBe(0);
     });
 
-    it("names the trees as the client does, or by their place where it names none", () => {
-        const world = createWorld((state) => playAs(state, PALADIN), { shouldUseProcRules: true });
-        world.advance(1);
+    /** The words of the rule set of Holy Strike's row on the Procs tab, its rule asking for the third tree. */
+    function readTreeWords(world: World): string | undefined {
         toggleTable();
-        showTab(world, "Proc rules");
-        const isShown = (frame: FakeFrame | undefined): boolean => frame === undefined || (frame.isShown && isShown(frame.parent));
-        const addRow = world.frames.find((frame) => isShown(frame) && frame.fontStrings.some((text) => text.text === "Add a rule"))!;
-        const [conditionButton] = world.frames.filter((frame) => frame.parent === addRow && frame.frameType === "Button");
-        expect(
-            world
-                .openMenu(conditionButton!)
-                .map((choice) => choice.label)
-                .slice(-3),
-        ).toEqual(["My talent tree: Tree 1", "My talent tree: Tree 2", "My talent tree: Tree 3"]);
-    });
+        showTab(world, "Procs");
+        const words = readGearTip(world, HOLY_STRIKE.name)?.split("\n")[1];
+        toggleTable();
+        return words;
+    }
 
-    it("offers the class's own trees in the add row, and its rule says the tree", () => {
-        const world = createSpecced(AS_PROTECTION);
-        toggleTable();
-        showTab(world, "Proc rules");
-        const isShown = (frame: FakeFrame | undefined): boolean => frame === undefined || (frame.isShown && isShown(frame.parent));
-        const findFrameOf = (words: string) =>
-            world.frames.find((frame) => isShown(frame) && frame.fontStrings.some((text) => text.text === words));
-        const addRow = findFrameOf("Add a rule")!;
-        const [spell] = world.frames.filter((frame) => frame.parent === addRow && frame.frameType === "EditBox");
-        const [conditionButton, , addButton] = world.frames.filter((frame) => frame.parent === addRow && frame.frameType === "Button");
-        const labels = world.openMenu(conditionButton!).map((choice) => choice.label);
-        expect(labels.slice(-3)).toEqual(["My talent tree: Holy", "My talent tree: Protection", MY_TALENT_TREE_RETRIBUTION]);
-        world.pickFromMenu(conditionButton!, MY_TALENT_TREE_RETRIBUTION);
-        spell!.text = String(HOLY_STRIKE.id);
-        addButton!.scripts.OnClick!(addButton!);
-        const added = (world.getSavedSettings()!.procRules as { kind: string; value: number }[])[0]!;
-        expect([added.kind, added.value]).toEqual(["myTree", 3]);
-        expect(findFrameOf(MY_TALENT_TREE_RETRIBUTION) !== undefined).toBe(true);
+    it("names the trees as the client does, or by their place where it names none", () => {
+        const onRetribution = { procRules: [{ spellId: HOLY_STRIKE.id, kind: "myTree", value: 3, result: "glow", priority: 1 }] };
+        expect(readTreeWords(createSpecced(AS_PROTECTION, onRetribution))).toBe(MY_TALENT_TREE_RETRIBUTION);
+        const unnamed = createWorld(
+            (state) => {
+                playAs(state, PALADIN);
+                learnSpell(state, HOLY_STRIKE);
+            },
+            { shouldUseProcRules: true, ...onRetribution },
+        );
+        unnamed.advance(1);
+        expect(readTreeWords(unnamed)).toBe("My talent tree: Tree 3");
     });
 });

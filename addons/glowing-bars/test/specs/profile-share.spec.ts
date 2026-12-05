@@ -175,10 +175,10 @@ describe("the summary before an import", () => {
         const world = openShare({ messageSize: 150, shouldUseDebuffs: true, addedSpells: ADDED });
         world.setOption("importString", text);
         world.setOption("importInto", undefined);
-        // The same message size and debuffs, the same spell: the slider, the looks and the proc rules differ
+        // The same message size and debuffs, the same spell: the slider, the looks, the proc rules and their rows differ
         const question = readQuestion(world);
         expect(question).toContain(`${OWN_PROFILE} profile?`);
-        expect(question).toContain("3 of its settings differ from yours; it adds 0 spells.");
+        expect(question).toContain("4 of its settings differ from yours; it adds 0 spells.");
         expect(readProfiles(world)[OWN_PROFILE]?.messageSize).toBe(150);
     });
 

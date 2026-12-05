@@ -4,7 +4,9 @@ export const PROC_RULES_TEXTS = {
     ROW_LOW_HEALTH: "low health",
     OPT_USE_PROC_RULES: "Use advanced proc rules (beta)",
     INFO_USE_PROC_RULES:
-        "Procs are then lit by the rules below, a new engine, instead of the built-in one. Switch it off to go back; your looks stay.",
+        "Procs then glow by their rules (the Rules column) instead of the built-in engine. Off: as before; your looks stay.",
+    BTN_RESTORE_OLD_RULES: "Restore my old rules",
+    Q_RESTORE_OLD_RULES: "Make the proc rules again from your old rules? What you changed in them since is lost.",
     INFO_PROC_RULES_ORDER: "A spell glows by its rules: a lower number is checked first, and the same number counts equally.",
     HDR_RULE_PRIORITY: "Prio",
     HDR_RULE_CONDITION: "Condition",

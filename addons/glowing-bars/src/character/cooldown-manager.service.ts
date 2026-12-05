@@ -191,8 +191,8 @@ export class CooldownManagerService implements OnLogin, OnLogout {
     applyChoice(key: string): void {
         // The windows kept are worked out again first, whichever handler of the change runs first
         this.clearKeptWindows();
-        // A rule asking for another buff: the manager tracks it from the next peace
-        if (key === "procRules" || key === "shouldUseProcRules") return this.waitToTrackBuffs();
+        // A rule set asking for another buff: the manager tracks it from the next peace
+        if (key === "procRows" || key === "shouldUseProcRules") return this.waitToTrackBuffs();
         if (key !== "cooldownManagerAccess" && !COOLDOWN_WINDOWS.some((window) => WINDOW_ICONS_SETTINGS[window] === key)) return;
         this.applyAccess();
         if (this.settings.get("cooldownManagerAccess") === "full") this.waitToTrackBuffs();

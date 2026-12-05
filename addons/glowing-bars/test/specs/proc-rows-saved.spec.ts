@@ -7,9 +7,13 @@ const HEATING_UP = 48107;
 const HEATING_UP_NAME = "Heating Up";
 const SHADOW_BOLT_ROW = "WARLOCK.shadowBolt";
 
-/** The rows a mage keeps after a login with these saved. */
-function loadRows(procRows: unknown): Record<string, unknown> {
-    const world = createWorld((state) => playAs(state, MAGE), { procRows });
+/**
+ * The rows a mage keeps after a login with these saved (a table of them as a build of the rows saves it: made from the old
+ * rules already), and these other settings.
+ */
+function loadRows(procRows: unknown, saved: Record<string, unknown> = {}): Record<string, unknown> {
+    const kept = type(procRows) === "table" ? { isConverted: true, ...(procRows as object) } : procRows;
+    const world = createWorld((state) => playAs(state, MAGE), { procRows: kept, ...saved });
     world.advance(1);
     return (world.getSavedSettings() as { procRows: Record<string, unknown> }).procRows;
 }
@@ -88,6 +92,23 @@ describe("the proc rows as saved", () => {
     });
 
     it("start again from nothing where the save is not a table", () => {
-        expect(loadRows("broken").own).toEqual([]);
+        expect(loadRows("broken", { shouldUseProcRules: false }).own).toEqual([]);
+    });
+});
+
+describe("the proc rows made from the old rules", () => {
+    const OLD_RULE = { spellId: FIRE_BLAST, kind: "inRange", result: "glow", priority: 1 };
+
+    it("are made once and saved, whether the proc rules are on or not", () => {
+        for (const isOn of [true, false]) {
+            const rows = loadRows(undefined, { procRules: [OLD_RULE], shouldUseProcRules: isOn });
+            expect(rows.isConverted).toBe(true);
+            expect(rows.own).toEqual([{ id: "own.1", spellId: FIRE_BLAST, ruleSets: [{ conditions: [{ type: "inRange" }] }] }]);
+        }
+    });
+
+    it("are not made again once saved: the old rules stay for older builds", () => {
+        const rows = loadRows({ own: [] }, { procRules: [OLD_RULE] });
+        expect(rows.own).toEqual([]);
     });
 });

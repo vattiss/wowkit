@@ -99,8 +99,8 @@ The conditions of today, and the new ones:
   - **On:** the rows of this plan, with the Rules column. The Proc rules tab goes.
 - **A player who had the beta on is on the rows after the update**, and an imported string with it on lands there too.
 - **Two engines, not three:** today's rules engine (the 4.1 beta) is not kept beside them; its rules become rows.
-- **The rows are made once from the old keys** (in `convertOldSettings`, while `procRows` is missing, whatever the
-  switch says) and the old keys stay as they are. The switch only picks which engine reads: off brings the old engine
+- **The rows are made once from the old keys** (by the engine, `proc-rows-saved.ts`, while `procRows` isn't converted,
+  whatever the switch says) and the old keys stay as they are. The switch only picks which engine reads: off brings the old engine
   back exactly as it was, on again the rows as the player left them. The built-in rows share the Procs rows' switches
   and looks (their row keys), so a change made with the switch off reaches them too.
 - When the rows are ready, the switch goes on by default (a release of its own), and later goes with the old engine.
@@ -250,8 +250,9 @@ starting point fills a new editor; there is no "Start from" inside it.
   and the spell is marked "Check this spell".
 - **Built-in backups stay rows of their own** (Shadow Bolt (backup), Lightning Bolt (Clearcasting backup)), with their
   switches and looks (decided 2026-12-05); with two glows a button they may glow beside the row they back up.
-- **Until the UI (step 3)** the engine converts the old keys on the fly each time they change, and reads the built-in rows
-  with the result, as the old Proc rules tab still edits `procRules`. Saving the result once comes with the new UI.
+- **Saved once** (step 3, part B): when the spellbook is first indexed after a login (the spells' names, which tell a
+  spell's ranks, are known then), or when settings without rows come in later; until then the engine makes them from the
+  old keys each time. `repairSettings` can't do it: it has no spell names.
 - **Whose a rule set is** isn't saved: in a built-in row, a buff the row doesn't ask for by default is the player's, and
   may be told by the addon's memory (as an own row's buffs are).
 - Converted as off: own rules saved while the beta switch was off. A group row switched off stays a row switched off.
@@ -270,10 +271,10 @@ starting point fills a new editor; there is no "Start from" inside it.
 
 ### Shared strings (profile import and export)
 
-- **The conversion runs in `convertOldSettings`**, which `repairSettings` calls for every set of settings: the saved
-  ones, an imported string (`replaceProfile`, `saveProfile` and the count of changes all repair first) and a stored
-  profile a character copies. So **a GB1 string made by any older build** (the old engine, or rules with groups and
-  priorities) imports as rows, the same way the saved settings convert.
+- **The conversion runs once for any settings without rows** (see Saved once above): the saved ones, an imported string
+  and a stored profile a character copies, each taken in at the next load. So **a GB1 string made by any older build**
+  (the old engine, or rules with groups and priorities) imports as rows, the same way the saved settings convert. The
+  built-in rows of every class are converted at once, as a profile may serve characters of several classes.
 - **The added spells** travel beside the settings (the string's `addedSpells`, a character's own list), and "proc" is
   an addable type (`ADDABLE_TYPES`): a proc the player added by ID on today's Procs tab. Each becomes an own row of no
   name, with one rule set that does what an added proc does today (to read in the code first; most likely "Usable"),
@@ -355,9 +356,10 @@ between: a public beta has either the old proc rules whole or the new ones whole
    and links, the buff dropdown, Suggested for <class>, the note. In this order, each reviewed before the next:
    - **A.** The Procs tab lists the rows (built-in and own) while the switch is on; the Rules header and the gear with
      its tooltip (read only).
-   - **B.** The rows saved once (`convertOldSettings`, every class's built-in rows at once, as profiles are shared) and
-     the engine reading them; the Proc rules tab goes; Restore my old rules (under the switch, with a yes/no question,
-     while old rules exist); the import tests from the old exports; the tests of NOT, 2–3 and a 4th in-combat condition.
+   - **B.** The rows saved once (every class's built-in rows at once, as profiles are shared) and the engine reading
+     them; the Proc rules tab goes (its switch moves over the Procs tab); Restore my old rules (beside the switch, with a
+     yes/no question, while old rules exist); the import tests from the old exports; the tests of NOT, 2–3 and a 4th
+     in-combat condition. Done 2026-12-05. Until part D, no rule set can be added.
    - **C.** The rules window: Name (a rename moves the row's look and switch), Enabled, Log, Note, the bin with undo,
      Defaults. Built-in rows have no Delete (Enabled and Defaults instead); own rows get IDs `own.<n>`.
    - **D.** The editor, a popup over the rules window, opened from the starting points; `MenuChoice.isDisabled`.
