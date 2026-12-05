@@ -1,7 +1,7 @@
 // The engine of the proc rules (beta, "Use advanced proc rules"): the addon's own rules of the class, but those the player
-// switched off, and the player's own. Each spell goes by its rules from priority 1 up: the first number at which a rule
-// holds decides, a glowing one winning over a keeping-dark one of the same number (see proc-rules.interface.ts). The
-// conditions only the game knows (health) are left to their own services.
+// switched off, and the player's own, as proc rows (see proc-rows-convert.ts): a spell glows while a rule set of one of its
+// rows holds (see proc-rows-evaluate.ts), with the look of the first such row. The conditions only the game knows (health,
+// stacks) are left to their own services.
 import { OnEvent } from "@wowkit/core";
 import {
     type AurasService,
@@ -23,15 +23,17 @@ import {
     type ProcConditionType,
     type ProcRule,
 } from "./proc-rules.interface";
+import { convertOldRules, type EngineCondition, type EngineRow } from "./proc-rows-convert";
+import { isRuleSetLit } from "./proc-rows-evaluate";
 import type { StanceProcsService } from "./stance-procs.service";
 import type { BuffStateService } from "../character/buff-state.service";
 
 /** What a condition says of a spell now: holds, does not, or the game does not tell (undefined). */
-type Check = (this: void, spellId: number, rule: BuiltInProcRule) => boolean | undefined;
+type Check = (this: void, spellId: number, condition: EngineCondition) => boolean | undefined;
 
 export class ProcRulesService {
-    /** The rules of each spell by its name, sorted by priority: worked out again when a setting or the spells change. */
-    private rulesByName: LuaMap<string, BuiltInProcRule[]> | undefined;
+    /** The rows of each spell by its name: worked out again when a setting or the spells change. */
+    private rowsByName: LuaMap<string, EngineRow[]> | undefined;
     private spellIds: number[] | undefined;
     /** The spells with a rule of no group, whose own row on the Procs tab shows; worked out again with the rules. */
     private plainRowIds: LuaSet<number> | undefined;
@@ -43,7 +45,7 @@ export class ProcRulesService {
     private ownHealthRules: ProcRule[] | undefined;
     /** The rules on a buff's stacks that count, the addon's and the player's, worked out with the others. */
     private stackRules: BuiltInProcRule[] | undefined;
-    private readonly checks: { [kind in ProcConditionType]?: Check };
+    private readonly checks: { [conditionType in ProcConditionType]?: Check };
 
     constructor(
         private readonly settings: AddonSettingsService,
@@ -58,8 +60,8 @@ export class ProcRulesService {
     ) {
         this.checks = {
             usable: (spellId) => this.isUsable(spellId),
-            buff: (_spellId, rule) => this.isBuffUp(rule.value ?? 0, rule.isOwn === true || rule.isBuffRemembered === true),
-            targetType: (spellId, rule) => this.isTargetOfType(spellId, rule),
+            buff: (_spellId, condition) => this.isBuffUp(condition.value ?? 0, condition.isOwn === true),
+            targetType: (spellId, condition) => this.isTargetOfType(spellId, condition),
             afterBlock: () => this.stanceProcs.isAfterAvoided("BLOCK"),
             afterDodge: () => this.stanceProcs.isAfterAvoided("DODGE"),
             afterParry: () => this.stanceProcs.isAfterAvoided("PARRY"),
@@ -68,8 +70,8 @@ export class ProcRulesService {
             instant: (spellId) => this.spellDetails.isInstantNow(spellId),
             // Only a yes counts: the game gives no answer without a target, or for a spell it cannot range
             inRange: (spellId) => this.spellDetails.isInRange(spellId, "target") === true,
-            myRole: (_spellId, rule) => this.isMyRole(rule.value ?? 0),
-            myTree: (_spellId, rule) => rule.value !== undefined && this.player.findMainTalentTree() === rule.value,
+            myRole: (_spellId, condition) => this.isMyRole(condition.value ?? 0),
+            myTree: (_spellId, condition) => condition.value !== undefined && this.player.findMainTalentTree() === condition.value,
         };
     }
 
@@ -80,7 +82,7 @@ export class ProcRulesService {
 
     @OnEvent("setting.changed", "spells.refreshed", "spells.invalidated", "spellbook.indexed")
     forgetRules(): void {
-        this.rulesByName = undefined;
+        this.rowsByName = undefined;
         this.spellIds = undefined;
         this.plainRowIds = undefined;
         this.ownHealthRules = undefined;
@@ -140,31 +142,28 @@ export class ProcRulesService {
     isProcUp(spellId: number): boolean {
         this.litGroups.delete(spellId);
         this.litSpells.delete(spellId);
-        const rules = this.findRulesOf(spellId);
-        if (rules === undefined) return this.isUsable(spellId);
-        const lit = this.findLitRule(spellId, rules);
+        const rows = this.findRowsOf(spellId);
+        if (rows === undefined) return this.isUsable(spellId);
+        const lit = this.findLitRow(spellId, rows);
         if (lit !== undefined) this.litSpells.add(spellId);
-        if (lit?.group !== undefined && lit.group !== "") this.litGroups.set(spellId, lit.group);
+        if (lit?.name !== undefined && lit.name !== "") this.litGroups.set(spellId, lit.name);
         return lit !== undefined;
     }
 
-    /** The rule that lights the spell: the first Glow that holds at the first number where any rule holds; none: it stays dark. */
-    private findLitRule(spellId: number, rules: BuiltInProcRule[]): BuiltInProcRule | undefined {
-        let level = 0;
-        let lit: BuiltInProcRule | undefined;
-        let isKeptDark = false;
-        for (const rule of rules) {
-            if (rule.priority !== level) {
-                if (lit !== undefined || isKeptDark) break;
-                level = rule.priority;
-            }
-            // A group switched off on the Procs tab: its rules hold for nothing
-            if (rule.switchKey !== undefined && this.settings.get("enabledSpells")[rule.switchKey] === false) continue;
-            if (this.checks[rule.kind]?.(spellId, rule) !== true) continue;
-            if (rule.result === "noGlow") isKeptDark = true;
-            else lit ??= rule;
+    /** The first row a rule set of which holds now; none: the spell stays dark. A row switched off on the Procs tab lights nothing. */
+    private findLitRow(spellId: number, rows: EngineRow[]): EngineRow | undefined {
+        const enabledSpells = this.settings.get("enabledSpells");
+        const check = (condition: EngineCondition) => this.checks[condition.type]?.(spellId, condition);
+        for (const row of rows) {
+            if (row.name !== undefined && enabledSpells[this.findSwitchKey(row)] === false) continue;
+            if (row.ruleSets.some((ruleSet) => isRuleSetLit(ruleSet, check))) return row;
         }
-        return lit;
+        return undefined;
+    }
+
+    /** The switch of a named row on the Procs tab, by its spell's name ("group:Revenge:dodge"). */
+    private findSwitchKey(row: EngineRow): string {
+        return buildGroupSwitchKey(this.spells.getSpellLabel(row.spellId) ?? string.format("%d", row.spellId), row.name ?? "");
     }
 
     /**
@@ -205,22 +204,33 @@ export class ProcRulesService {
         return this.litGroups.get(spellId);
     }
 
-    /** The rules of the spell (any rank, by its name), sorted by priority; undefined for a spell with none. */
-    private findRulesOf(spellId: number): BuiltInProcRule[] | undefined {
-        if (this.rulesByName === undefined) {
-            const byName = new LuaMap<string, BuiltInProcRule[]>();
-            for (const rule of this.listRules()) {
-                const name = this.spells.getSpellLabel(rule.spellId) ?? string.format("%d", rule.spellId);
-                // By the name's key, so every rank (however the client writes it) is one; the switch keeps the name
-                const list = byName.get(buildNameKey(name)) ?? [];
-                byName.set(buildNameKey(name), list);
-                const switchKey = rule.group !== undefined ? buildGroupSwitchKey(name, rule.group) : undefined;
-                list.push({ ...rule, switchKey });
-            }
-            for (const [, list] of byName) list.sort((a, b) => a.priority - b.priority);
-            this.rulesByName = byName;
+    /**
+     * The rows of the spell (any rank, by its name's key, however the client writes it); undefined for a spell with no rule,
+     * none for one with No glow rules only.
+     */
+    private findRowsOf(spellId: number): EngineRow[] | undefined {
+        if (this.rowsByName === undefined) {
+            const byName = new LuaMap<string, EngineRow[]>();
+            const rules = this.listRules();
+            for (const rule of rules) byName.set(this.findSpellKey(rule.spellId), []);
+            const context = {
+                findSpellKey: (id: number) => this.findSpellKey(id),
+                isGroupOff: (id: number, group: string) => this.isGroupOff(id, group),
+            };
+            for (const row of convertOldRules(rules, context)) byName.get(this.findSpellKey(row.spellId))!.push(row);
+            this.rowsByName = byName;
         }
-        return this.rulesByName.get(buildNameKey(this.spells.getSpellLabel(spellId) ?? string.format("%d", spellId)));
+        return this.rowsByName.get(this.findSpellKey(spellId));
+    }
+
+    private findSpellKey(spellId: number): string {
+        return buildNameKey(this.spells.getSpellLabel(spellId) ?? string.format("%d", spellId));
+    }
+
+    /** Is the row of the spell's group switched off on the Procs tab? */
+    private isGroupOff(spellId: number, group: string): boolean {
+        const name = this.spells.getSpellLabel(spellId) ?? string.format("%d", spellId);
+        return this.settings.get("enabledSpells")[buildGroupSwitchKey(name, group)] === false;
     }
 
     private isUsable(spellId: number): boolean {
@@ -253,11 +263,11 @@ export class ProcRulesService {
      * A living enemy of the rule's creature type is targeted, and the spell can be cast. Where the game hides the type, the
      * spell's range check stands in for a rule that says so (a spell that hits nothing else); else nobody can tell.
      */
-    private isTargetOfType(spellId: number, rule: BuiltInProcRule): boolean | undefined {
+    private isTargetOfType(spellId: number, condition: EngineCondition): boolean | undefined {
         if (!this.player.hasEnemyTarget()) return false;
         const typeId = this.units.getCreatureTypeId("target");
-        if (typeId !== undefined) return typeId === rule.value && this.isUsable(spellId);
-        if (rule.isRangeFallback !== true) return undefined;
+        if (typeId !== undefined) return typeId === condition.value && this.isUsable(spellId);
+        if (condition.isRangeFallback !== true) return undefined;
         return this.spellDetails.isInRange(spellId, "target") === true && this.isUsable(spellId);
     }
 }
