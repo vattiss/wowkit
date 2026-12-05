@@ -1,9 +1,10 @@
 // The rule sets of the proc rows with conditions only the game decides in a fight (beta): a buff's stacks, the player's
 // health or mana, the target's health. Each such rule set draws a glow of its own when its readable conditions hold, and
 // each of those conditions puts a gate on it (see hidden-gates.ts): the game shows the glow only where the hidden number
-// fits. Whenever a number cannot be told, or a gate cannot be made, it stays dark: never a glow by a guess. A spell a rule
-// set the addon can read lit already has nothing to add. Each glows in its row's look, where nothing that needs to know
-// when the glow starts (sound, repeat, glow time) can be set; one message at a time, faded as the glow by the percent.
+// fits. Whenever a number cannot be told, or a gate cannot be made, it stays dark: never a glow by a guess. A row a rule
+// set the addon can read lit already has nothing to add; another row of the spell glows beside it. Each glows in its row's
+// look, where nothing that needs to know when the glow starts (sound, repeat, glow time) can be set; one message at a time,
+// faded as the glow by the percent.
 import { Interval } from "@wowkit/core";
 import {
     readPlayerAuraStacks,
@@ -81,7 +82,7 @@ export class HiddenRulesService {
         if (this.isAllowed()) {
             for (const row of this.procRules.listHiddenRows()) {
                 const rowId = this.findLookRow(row);
-                if (rowId === undefined) continue;
+                if (rowId === undefined || this.procRules.isRowLitNow(row.id)) continue;
                 // An error leaves the rule set's glow unlit: it goes out below
                 row.ruleSets.forEach((_ruleSet, index) => {
                     tryCall(() => {
@@ -145,14 +146,13 @@ export class HiddenRulesService {
     }
 
     /**
-     * The spell the rule set may light: off its cooldown, lit by no rule set the addon can read; one on a percent learned and
+     * The spell the rule set may light: off its cooldown; one on a percent learned and
      * on a bar. One on stacks need not be on a bar: its icon in the Cooldown Manager glows too (a buff's own, Unsealed Wrath).
      */
     private findReadySpell(listId: number, isOnPercent: boolean): number | undefined {
         const spellId = this.spells.resolve(listId) ?? (isOnPercent ? undefined : listId);
         if (spellId === undefined || (isOnPercent && !this.actionBars.isOnBars(spellId))) return undefined;
-        if (this.glowCues.isOnCooldown(spellId) || this.procRules.isLitNow(spellId)) return undefined;
-        return spellId;
+        return this.glowCues.isOnCooldown(spellId) ? undefined : spellId;
     }
 
     /** The target's health needs a living enemy targeted; the player's, a living player; the mana, one of a class with mana. */

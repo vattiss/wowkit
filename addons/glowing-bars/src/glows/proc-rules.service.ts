@@ -39,8 +39,11 @@ export class ProcRulesService {
     private plainRowIds: LuaSet<number> | undefined;
     /** The group of the rule that lit each spell at the last look; none: the spell's own row. */
     private readonly litGroups = new LuaMap<number, string>();
-    /** The spells a rule whose answer the addon knows lit at the last look: a rule on the health then has nothing to add. */
-    private readonly litSpells = new LuaSet<number>();
+    /**
+     * The rows a rule set the addon can read lit at the last look (each, though the spell's glow takes the first one's look):
+     * a rule set of the same row only the game can light then has nothing to add.
+     */
+    private readonly litRows = new LuaSet<string>();
     /** The rows with a rule set only the game can light in a fight, worked out with the others. */
     private hiddenRows: EngineRow[] = [];
     private readonly checks: ProcConditionChecks;
@@ -117,30 +120,32 @@ export class ProcRulesService {
     /** A new look at the procs: what was lit at the last one is forgotten, a spell not looked at again is lit by nothing. */
     forgetLit(): void {
         for (const [spellId] of this.litGroups) this.litGroups.delete(spellId);
-        for (const spellId of this.litSpells) this.litSpells.delete(spellId);
+        for (const rowId of this.litRows) this.litRows.delete(rowId);
     }
 
     /** Is the proc up by its rules? A spell with no rule (a proc added before the rules) goes by the game calling it usable. */
     isProcUp(spellId: number): boolean {
         this.litGroups.delete(spellId);
-        this.litSpells.delete(spellId);
         const rows = this.findRowsOf(spellId);
         if (rows === undefined) return this.checks.isUsable(spellId);
-        const lit = this.findLitRow(spellId, rows);
-        if (lit !== undefined) this.litSpells.add(spellId);
+        const lit = this.findLitRows(spellId, rows)[0];
         if (lit?.name !== undefined && lit.name !== "") this.litGroups.set(spellId, lit.name);
         return lit !== undefined;
     }
 
-    /** The first row a rule set of which holds now; none: the spell stays dark. A row switched off on the Procs tab lights nothing. */
-    private findLitRow(spellId: number, rows: EngineRow[]): EngineRow | undefined {
+    /** The rows a rule set of which holds now, each marked lit; none: the spell stays dark. A row switched off lights nothing. */
+    private findLitRows(spellId: number, rows: EngineRow[]): EngineRow[] {
         const enabledSpells = this.settings.get("enabledSpells");
         const check = (condition: EngineCondition) => this.checks.judgeCondition(spellId, condition);
+        const lit: EngineRow[] = [];
         for (const row of rows) {
+            this.litRows.delete(row.id);
             if (row.name !== undefined && enabledSpells[this.findSwitchKey(row)] === false) continue;
-            if (row.ruleSets.some((ruleSet) => isRuleSetLit(ruleSet, check))) return row;
+            if (!row.ruleSets.some((ruleSet) => isRuleSetLit(ruleSet, check))) continue;
+            this.litRows.add(row.id);
+            lit.push(row);
         }
-        return undefined;
+        return lit;
     }
 
     /** The switch of a named row on the Procs tab, by its spell's name ("group:Revenge:dodge"). */
@@ -162,9 +167,9 @@ export class ProcRulesService {
         return buffs;
     }
 
-    /** Did a rule whose answer the addon knows light the spell at the last look? */
-    isLitNow(spellId: number): boolean {
-        return this.litSpells.has(spellId);
+    /** Did a rule set the addon can read light the row at the last look? */
+    isRowLitNow(rowId: string): boolean {
+        return this.litRows.has(rowId);
     }
 
     /** The player's rules on the health that are on: each a row of its own on the Procs tab (until the new options). */

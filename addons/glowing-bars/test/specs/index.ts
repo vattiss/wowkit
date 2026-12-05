@@ -139,3 +139,4 @@ import "./proc-rows-saved.spec";
 import "./proc-rows-added.spec";
 import "./proc-rows-engines-fuzz.spec";
 import "./proc-rules-stance.spec";
+import "./proc-rows-alone.spec";
