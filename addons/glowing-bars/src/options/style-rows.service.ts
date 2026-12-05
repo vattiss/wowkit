@@ -193,8 +193,10 @@ export class StyleRowsService {
         };
         for (const [reminderType, ids] of this.listListedIds()) for (const id of ids) addListed(reminderType, id);
         for (const reminderType of ["readyCooldown", "utilityCooldown", "proc"] as const) {
-            // A proc of the rules whose rules all have a group: the rows of its groups alone
-            const ids = this.glowCues.listBuiltInIds(reminderType).filter((id) => reminderType !== "proc" || this.procRules.hasOwnRow(id));
+            // With the rules, a proc's own row shows while it has a row of no name (switched off too, to switch back on); the
+            // rows of its groups do the rest
+            const isRuled = reminderType === "proc" && this.procRules.isOn();
+            const ids = isRuled ? this.procRules.listPlainSpellIds() : this.glowCues.listBuiltInIds(reminderType);
             for (const id of ids) addListed(reminderType, id);
         }
         // A defensive at low health: the game lights it by itself, so no sound or glow time can follow it

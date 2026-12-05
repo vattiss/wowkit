@@ -30,8 +30,10 @@ export class ProcRulesService {
     private spellIds: number[] | undefined;
     /** The spells (by their keys) with a row of no name, whose own row on the Procs tab shows; worked out with the rows. */
     private plainKeys = new LuaSet<string>();
-    /** Every row of the spells that have rows, in the engine's order: the rows of the Procs tab. */
+    /** Every row in the engine's order, those of a spell whose rule sets are all off too: the rows of the Procs tab. */
     private tableRows: EngineRow[] = [];
+    /** The rows of the Procs tab by their spells' keys. */
+    private tableRowsByName = new LuaMap<string, EngineRow[]>();
     /** The group of the rule that lit each spell at the last look; none: the spell's own row. */
     private readonly litGroups = new LuaMap<number, string>();
     /**
@@ -113,18 +115,26 @@ export class ProcRulesService {
         return this.plainKeys.has(this.findSpellKey(spellId));
     }
 
-    /** The rows of the Procs tab while the rules are on: every row of the spells that have rows. */
+    /** The rows of the Procs tab while the rules are on: every row, one whose rule sets are all off too (to switch back on). */
     listRows(): EngineRow[] {
         this.ensureRows();
         return this.tableRows;
     }
 
-    /** The spell's row of this name (none: its row of no name). */
-    findRow(spellId: number, name: string | undefined): EngineRow | undefined {
-        return this.findRowsOf(spellId)?.find((row) => row.name === name);
+    /** The spells with a row of no name: their own rows on the Procs tab, one whose rule sets are all off too. */
+    listPlainSpellIds(): number[] {
+        const ids: number[] = [];
+        for (const row of this.listRows()) if (row.name === undefined && !ids.includes(row.spellId)) ids.push(row.spellId);
+        return ids;
     }
 
-    /** The row of this ID, if the spells that have rows have it. */
+    /** The spell's row of this name (none: its row of no name). */
+    findRow(spellId: number, name: string | undefined): EngineRow | undefined {
+        this.ensureRows();
+        return this.tableRowsByName.get(this.findSpellKey(spellId))?.find((row) => row.name === name);
+    }
+
+    /** The row of this ID on the Procs tab. */
     findRowById(rowId: string): EngineRow | undefined {
         return this.listRows().find((row) => row.id === rowId);
     }
@@ -235,14 +245,17 @@ export class ProcRulesService {
             if (row.ruleSets.some((ruleSet) => ruleSet.isOff !== true)) byName.set(this.findSpellKey(row.spellId), []);
         for (const spellId of this.listAddedProcs()) byName.set(this.findSpellKey(spellId), byName.get(this.findSpellKey(spellId)) ?? []);
         this.hiddenRows = [];
-        this.tableRows = [];
+        this.tableRows = engineRows;
+        this.tableRowsByName = new LuaMap<string, EngineRow[]>();
         this.plainKeys = new LuaSet<string>();
         for (const row of engineRows) {
             const key = this.findSpellKey(row.spellId);
+            const tableRows = this.tableRowsByName.get(key) ?? [];
+            tableRows.push(row);
+            this.tableRowsByName.set(key, tableRows);
             const rows = byName.get(key);
             if (rows === undefined) continue;
             rows.push(row);
-            this.tableRows.push(row);
             if (row.name === undefined) this.plainKeys.add(key);
             if (row.ruleSets.some((ruleSet) => hasGates(ruleSet))) this.hiddenRows.push(row);
         }
@@ -258,7 +271,7 @@ export class ProcRulesService {
     }
 
     /** The rows as the player keeps them; until they are saved (see saveRowsOnce), made from the old rules. */
-    private readSavedRows(): SavedProcRows {
+    readSavedRows(): SavedProcRows {
         const saved = this.settings.get("procRows");
         return saved.isConverted ? saved : convertOldRules(this.readOldRules(), this.createContext());
     }

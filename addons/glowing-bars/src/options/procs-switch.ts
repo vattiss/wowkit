@@ -9,6 +9,17 @@ import type { ProcRulesService } from "../glows/proc-rules.service";
 const SWITCH_HEIGHT = 56;
 const RESTORE_WIDTH = 160;
 
+/** The window the frame is in: the question covers it, over its strata. */
+function findWindow(frame: Frame): Frame {
+    let window = frame;
+    let parent = frame.GetParent() as Frame | undefined;
+    while (parent !== undefined && parent !== UIParent) {
+        window = parent;
+        parent = parent.GetParent() as Frame | undefined;
+    }
+    return window;
+}
+
 export class ProcsSwitch {
     private holder: Frame | undefined;
     private box: CheckButton | undefined;
@@ -64,7 +75,7 @@ export class ProcsSwitch {
         restore.SetPoint("TOPRIGHT", holder, "TOPRIGHT", 0, 0);
         restore.SetText(this.locale.getText("BTN_RESTORE_OLD_RULES"));
         restore.SetScript("OnClick", () => {
-            this.question ??= new DefaultsQuestion(UIParent, "GlowingBarsRestoreRules", {
+            this.question ??= new DefaultsQuestion(findWindow(holder), "GlowingBarsRestoreRules", {
                 question: "",
                 reset: this.locale.getText("BTN_RESTORE_OLD_RULES"),
                 cancel: this.locale.getText("BTN_CANCEL"),

@@ -4,14 +4,7 @@
 // becomes "AND not …" in the rule sets of the spell's Glow rules of a larger number, whichever row they are in. Where the
 // old engine took an unknown No glow for "does not hold", NOT keeps it unknown and the rule set dark (on purpose).
 import { findGlowOnlyGroup, HIDDEN_TYPES, type BuiltInProcRule, type ProcRule } from "./proc-rules.interface";
-import {
-    buildOwnRowId,
-    createProcRows,
-    type ProcCondition,
-    type ProcRow,
-    type ProcRuleSet,
-    type SavedProcRows,
-} from "./proc-rows.interface";
+import { buildOwnRowId, createProcRows, isSameRuleSets, type ProcCondition, type ProcRow, type SavedProcRows } from "./proc-rows.interface";
 
 /** How the conversion names a spell (every rank one, by its name) and tells a group's row switched off on the Procs tab. */
 export interface ConvertContext {
@@ -81,19 +74,6 @@ function convertSpell(rules: ProcRule[], context: ConvertContext): ProcRow[] {
         row.ruleSets.push({ conditions, isOff: rule.isOff === true ? true : undefined });
     }
     return rows;
-}
-
-function isSameCondition(a: ProcCondition, b: ProcCondition): boolean {
-    return a.type === b.type && a.value === b.value && a.stacks === b.stacks && (a.isNot === true) === (b.isNot === true);
-}
-
-function isSameRuleSets(a: ProcRuleSet[], b: ProcRuleSet[]): boolean {
-    if (a.length !== b.length) return false;
-    return a.every((setA, index) => {
-        const setB = b[index]!;
-        if ((setA.isOff === true) !== (setB.isOff === true) || setA.conditions.length !== setB.conditions.length) return false;
-        return setA.conditions.every((condition, at) => isSameCondition(condition, setB.conditions[at]!));
-    });
 }
 
 /** What the old proc rules of a class were: the player's settings, and the addon's built-in rules they started from. */

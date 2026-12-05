@@ -5,7 +5,7 @@ import { BUILT_IN_PROC_RULES } from "./proc-rules.constants";
 import { buildProcRuleKey, type BuiltInProcRule, type ProcRule } from "./proc-rules.interface";
 import { convertOldSettings, type ConvertContext } from "./proc-rows-convert";
 import { BUILT_IN_PROC_ROWS } from "./proc-rows.constants";
-import type { SavedProcRows } from "./proc-rows.interface";
+import type { ProcRow, SavedProcRows } from "./proc-rows.interface";
 
 /** The old keys the rows are made from. */
 export interface OldRuleSettings {
@@ -32,6 +32,11 @@ export function convertOldRules(old: OldRuleSettings, context: ConvertContext): 
         listEveryClass(BUILT_IN_PROC_ROWS),
         context,
     );
+}
+
+/** The built-in row of this ID, of whichever class. */
+export function findBuiltInRow(rowId: string): ProcRow | undefined {
+    return listEveryClass(BUILT_IN_PROC_ROWS).find((row) => row.id === rowId);
 }
 
 /** Has the player old rules of their own to make the rows from again: a rule, or a built-in one switched off? */

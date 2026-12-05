@@ -361,7 +361,10 @@ between: a public beta has either the old proc rules whole or the new ones whole
      yes/no question, while old rules exist); the import tests from the old exports; the tests of NOT, 2–3 and a 4th
      in-combat condition. Done 2026-12-05. Until part D, no rule set can be added.
    - **C.** The rules window: Name (a rename moves the row's look and switch), Enabled, Log, Note, the bin with undo,
-     Defaults. Built-in rows have no Delete (Enabled and Defaults instead); own rows get IDs `own.<n>`.
+     Defaults. Built-in rows have no Delete (Enabled and Defaults instead); own rows get IDs `own.<n>`. Done 2026-12-05:
+     only own rows have the Name box (a built-in row's `changed` entry holds rule sets only); a row whose rule sets are
+     all off stays on the Procs tab, dark, to switch back on; the CDM note says where the buff stands, its Turn on
+     button waits for part D.
    - **D.** The editor, a popup over the rules window, opened from the starting points; `MenuChoice.isDisabled`.
    - **E.** The add row (Name, a typed name, a link, a drop from the spellbook; a new proc is saved in `procRows`
      only), the tooltip line and the Log.

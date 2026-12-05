@@ -1,0 +1,131 @@
+// The changes the rules window makes to the proc rows as saved: a rule set switched or logged, deleted (and put back), a
+// built-in row back to the addon's, a row of the player's renamed (its look and switch with it) or deleted. A built-in row
+// the player changed keeps its whole list of rule sets under its ID; one changed back to the addon's keeps none.
+import type { SpellsService } from "@wowkit/wow";
+import type { AddonSettingsService } from "../settings/settings.interface";
+import type { StyleService } from "../settings/style.service";
+import { buildGroupSwitchKey } from "./proc-rules.interface";
+import type { ProcRulesService } from "./proc-rules.service";
+import { findBuiltInRow } from "./proc-rows-saved";
+import { copyRuleSets, isSameRuleSets, type ProcRow, type ProcRuleSet, type SavedProcRows } from "./proc-rows.interface";
+
+/** What a rule set says of itself in the rules window's columns. */
+export type RuleSetFlag = "isOff" | "isLogged";
+
+export class ProcRowsEdits {
+    constructor(
+        private readonly settings: AddonSettingsService,
+        private readonly procRules: ProcRulesService,
+        private readonly styles: StyleService,
+        private readonly spells: SpellsService,
+    ) {}
+
+    /** The row as saved: the player's, or a built-in one with what they changed of it. */
+    findRow(rowId: string): ProcRow | undefined {
+        const saved = this.procRules.readSavedRows();
+        const own = saved.own.find((row) => row.id === rowId);
+        if (own !== undefined) return own;
+        const builtIn = findBuiltInRow(rowId);
+        return builtIn !== undefined ? { ...builtIn, ruleSets: saved.changed[rowId] ?? builtIn.ruleSets } : undefined;
+    }
+
+    /** Is it a row of the player's own (renamed and deleted as theirs; a built-in one goes back to Defaults instead)? */
+    isOwnRow(rowId: string): boolean {
+        return this.procRules.readSavedRows().own.some((row) => row.id === rowId);
+    }
+
+    /** Is it a built-in row whose rule sets differ from the addon's? */
+    isChanged(rowId: string): boolean {
+        return this.procRules.readSavedRows().changed[rowId] !== undefined;
+    }
+
+    setFlag(rowId: string, index: number, flag: RuleSetFlag, isOn: boolean): void {
+        this.changeRuleSets(rowId, (ruleSets) => {
+            if (ruleSets[index] !== undefined) ruleSets[index]![flag] = isOn ? true : undefined;
+        });
+    }
+
+    /** Deletes the rule set; returns it, to put back with insertRuleSet. */
+    deleteRuleSet(rowId: string, index: number): ProcRuleSet | undefined {
+        let deleted: ProcRuleSet | undefined;
+        this.changeRuleSets(rowId, (ruleSets) => {
+            deleted = ruleSets.splice(index, 1)[0];
+        });
+        return deleted;
+    }
+
+    insertRuleSet(rowId: string, index: number, ruleSet: ProcRuleSet): void {
+        this.changeRuleSets(rowId, (ruleSets) => {
+            ruleSets.splice(math.min(index, ruleSets.length), 0, ruleSet);
+        });
+    }
+
+    /** A built-in row follows the addon's rule sets again. */
+    restoreDefaults(rowId: string): void {
+        const saved = this.copySaved();
+        saved.changed[rowId] = undefined;
+        this.settings.change("procRows", saved);
+    }
+
+    /** A row of the player's takes this name (empty: none); false when another row of the spell has it. */
+    changeRowName(rowId: string, name: string | undefined): boolean {
+        const saved = this.copySaved();
+        const row = saved.own.find((each) => each.id === rowId);
+        if (row === undefined || row.name === name) return row !== undefined;
+        const isTaken = saved.own.some((other) => other.spellId === row.spellId && other.name === name);
+        if (isTaken || this.procRules.findRow(row.spellId, name) !== undefined) return false;
+        this.changeLookName(row.spellId, row.name, name);
+        row.name = name;
+        this.settings.change("procRows", saved);
+        return true;
+    }
+
+    deleteRow(rowId: string): void {
+        const saved = this.copySaved();
+        saved.own = saved.own.filter((row) => row.id !== rowId);
+        this.settings.change("procRows", saved);
+    }
+
+    /** Changes the row's rule sets: a built-in row's are kept only while they differ from the addon's. */
+    private changeRuleSets(rowId: string, change: (this: void, ruleSets: ProcRuleSet[]) => void): void {
+        const saved = this.copySaved();
+        const own = saved.own.find((row) => row.id === rowId);
+        if (own !== undefined) {
+            change(own.ruleSets);
+            this.settings.change("procRows", saved);
+            return;
+        }
+        const builtIn = findBuiltInRow(rowId);
+        if (builtIn === undefined) return;
+        const ruleSets = copyRuleSets(saved.changed[rowId] ?? builtIn.ruleSets);
+        change(ruleSets);
+        saved.changed[rowId] = isSameRuleSets(ruleSets, builtIn.ruleSets) ? undefined : ruleSets;
+        this.settings.change("procRows", saved);
+    }
+
+    /** The rows as saved, a copy to change (made from the old rules first if they were not yet). */
+    private copySaved(): SavedProcRows {
+        const saved = this.procRules.readSavedRows();
+        const changed: SavedProcRows["changed"] = {};
+        for (const [rowId, ruleSets] of pairs(saved.changed)) changed[rowId as string] = copyRuleSets(ruleSets ?? []);
+        const own = saved.own.map((row) => ({ ...row, ruleSets: copyRuleSets(row.ruleSets) }));
+        return { own, changed, deleted: { ...saved.deleted }, isConverted: true };
+    }
+
+    /** The look and switch of the spell's row of the old name go to the row of the new one (none: the spell's own row). */
+    private changeLookName(spellId: number, oldName: string | undefined, newName: string | undefined): void {
+        const spellKey = this.styles.getSpellKey(spellId);
+        const label = this.spells.getSpellLabel(spellId) ?? string.format("%d", spellId);
+        const buildLookKey = (name: string | undefined) => (name !== undefined ? `proc:${spellKey} (${name})` : `proc:${spellKey}`);
+        const buildSwitchKey = (name: string | undefined) =>
+            name !== undefined ? buildGroupSwitchKey(label, name) : string.format("%d", spellId);
+        const looks = { ...this.settings.get("spellStyles") };
+        looks[buildLookKey(newName)] = looks[buildLookKey(oldName)];
+        looks[buildLookKey(oldName)] = undefined;
+        const switches = { ...this.settings.get("enabledSpells") };
+        switches[buildSwitchKey(newName)] = switches[buildSwitchKey(oldName)];
+        switches[buildSwitchKey(oldName)] = undefined;
+        this.settings.change("spellStyles", looks);
+        this.settings.change("enabledSpells", switches);
+    }
+}

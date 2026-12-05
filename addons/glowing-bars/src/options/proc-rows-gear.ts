@@ -1,5 +1,5 @@
 // The gear of a proc row on the Procs tab, in the Rules column while the proc rules are on: its tooltip says what lights
-// the row ("Glowing when:", a rule set a line). Bright for a row of the player's or a built-in row they changed, dim for one
+// the row ("Glowing when:", a rule set a line), and a click opens the row's rules window. Bright for a row of the player's or a built-in row they changed, dim for one
 // as the addon made it.
 import type { SpellsService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
@@ -10,6 +10,7 @@ import { OWN_ROW_PREFIX } from "../glows/proc-rows.interface";
 import { describeRuleSet } from "./proc-rule-words";
 import { findCenteredX, GEAR_DIM_ALPHA, GEAR_SIZE, GEAR_TEXTURE, type Column } from "./style-table.constants";
 import type { StyleRow } from "./style-rows.service";
+import type { ProcRowWindow } from "./proc-row-window";
 
 /** A rule set switched off, greyed in the tooltip. */
 const DISABLED_LINE = "|cff808080%s|r";
@@ -24,6 +25,7 @@ export class ProcRowsGear {
         private readonly locale: AddonLocale,
         private readonly spells: SpellsService,
         private readonly procRules: ProcRulesService,
+        private readonly window: ProcRowWindow,
     ) {}
 
     /** Does the Procs tab have the Rules column: while the proc rules are on. */
@@ -44,6 +46,11 @@ export class ProcRowsGear {
             GameTooltip.Show();
         });
         gear.SetScript("OnLeave", () => GameTooltip.Hide());
+        gear.SetScript("OnClick", () => {
+            const row = getRow();
+            const procRow = row !== undefined ? this.findProcRow(row) : undefined;
+            if (procRow !== undefined) this.window.open(procRow.id);
+        });
         return gear;
     }
 

@@ -142,4 +142,5 @@ import "./proc-rules-stance.spec";
 import "./proc-rows-alone.spec";
 import "./proc-rows-gear.spec";
 import "./proc-rows-gates.spec";
+import "./proc-row-window.spec";
 import "./old-exports-import.spec";

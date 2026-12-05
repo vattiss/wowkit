@@ -16,6 +16,8 @@ import { TabSwitches } from "./options/tab-switches";
 import type { BetaTabs } from "./options/style-table.service";
 import { DebuffsSwitch } from "./options/debuffs-switch";
 import { ProcRowsGear } from "./options/proc-rows-gear";
+import { ProcRowWindow } from "./options/proc-row-window";
+import { ProcRowsEdits } from "./glows/proc-rows-edits";
 
 /** The engine of the proc rules (beta), and the looks of their named rows while it is on. */
 export function makeProcRules(
@@ -35,8 +37,10 @@ export function makeProcRules(
 
 /** The parts of the beta features in the table: the switch over the Procs tab, the gear of a proc row, the switch over the Debuffs tab. */
 export function makeProcRulesTab(game: Game, texts: Texts, procRules: ProcRulesService): BetaTabs {
-    const { locale, settings } = texts;
-    const rulesGear = new ProcRowsGear(locale, game.spells, procRules);
+    const { locale, settings, messages, styles } = texts;
+    const edits = new ProcRowsEdits(settings, procRules, styles, game.spells);
+    const noteGame = { locale, spells: game.spells, viewer: game.cooldownViewer, settings };
+    const rulesGear = new ProcRowsGear(locale, game.spells, procRules, new ProcRowWindow(locale, game.spells, edits, messages, noteGame));
     const switches = new TabSwitches(new ProcsSwitch(locale, settings, procRules), new DebuffsSwitch(locale, settings));
     return { switches, rulesGear };
 }

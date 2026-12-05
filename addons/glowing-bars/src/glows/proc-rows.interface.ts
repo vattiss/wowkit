@@ -57,6 +57,26 @@ export function buildOwnRowId(index: number): string {
     return string.format("%s%d", OWN_ROW_PREFIX, index);
 }
 
+function isSameCondition(a: ProcCondition, b: ProcCondition): boolean {
+    return a.type === b.type && a.value === b.value && a.stacks === b.stacks && (a.isNot === true) === (b.isNot === true);
+}
+
+/** Are the lists the same: each rule set's conditions in order, its switch and its Log? */
+export function isSameRuleSets(a: ProcRuleSet[], b: ProcRuleSet[]): boolean {
+    if (a.length !== b.length) return false;
+    return a.every((setA, index) => {
+        const setB = b[index]!;
+        if ((setA.isOff === true) !== (setB.isOff === true) || (setA.isLogged === true) !== (setB.isLogged === true)) return false;
+        if (setA.conditions.length !== setB.conditions.length) return false;
+        return setA.conditions.every((condition, at) => isSameCondition(condition, setB.conditions[at]!));
+    });
+}
+
+/** A copy of the rule sets, each condition its own table. */
+export function copyRuleSets(ruleSets: ProcRuleSet[]): ProcRuleSet[] {
+    return ruleSets.map((ruleSet) => ({ ...ruleSet, conditions: ruleSet.conditions.map((condition) => ({ ...condition })) }));
+}
+
 function repairCondition(condition: unknown): ProcCondition | undefined {
     if (type(condition) !== "table") return undefined;
     const { type: conditionType, value, stacks, isNot } = condition as ProcCondition;
