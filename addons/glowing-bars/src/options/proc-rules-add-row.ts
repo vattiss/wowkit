@@ -6,7 +6,7 @@ import type { AddonSettingsService } from "../settings/settings.interface";
 import { CDM_TEXTS, findCdmStatus } from "./proc-rule-cdm";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
-import { PERCENT_KINDS, HIDDEN_KINDS, type ProcRuleResult } from "../glows/proc-rules.interface";
+import { PERCENT_TYPES, HIDDEN_TYPES, type ProcRuleResult } from "../glows/proc-rules.interface";
 import type { ProcRulesEditsService } from "../glows/proc-rules-edits.service";
 import { CONDITION_CHOICES, describeChoice, type ConditionChoice } from "./proc-rule-words";
 
@@ -77,7 +77,7 @@ export class ProcRulesAddRow {
         this.controls = [spell, buff, stacks, priority, group, conditionButton, resultButton, addButton];
         this.showChoices = () => this.applyChoice(conditionButton, resultButton);
         resultButton.SetScript("OnEnter", () => {
-            if (!HIDDEN_KINDS.includes(this.choice.kind)) return;
+            if (!HIDDEN_TYPES.includes(this.choice.kind)) return;
             GameTooltip.SetOwner(resultButton, "ANCHOR_RIGHT");
             GameTooltip.SetText(this.locale.getText("TIP_RULE_HEALTH_RESULT"), 1, 1, 1, 1, true);
             GameTooltip.Show();
@@ -93,11 +93,11 @@ export class ProcRulesAddRow {
         const { buff, stacks, buffLabel } = this.parts!;
         const kind = this.choice.kind;
         // The game hides what such a rule asks: nothing can keep its spell dark
-        const isHidden = HIDDEN_KINDS.includes(kind);
+        const isHidden = HIDDEN_TYPES.includes(kind);
         if (isHidden) this.result = "glow";
         conditionButton.SetText(describeChoice(this.choice, this.locale));
         resultButton.SetText(this.locale.getText(RESULT_TEXTS[this.result]));
-        const isPercent = PERCENT_KINDS.includes(kind);
+        const isPercent = PERCENT_TYPES.includes(kind);
         const isStacks = kind === "buffStacks";
         const hasValue = kind === "buff" || isPercent || isStacks;
         buff.SetShown(hasValue);
@@ -189,7 +189,7 @@ export class ProcRulesAddRow {
     private readValue(typed: string): number | undefined | false {
         const kind = this.choice.kind;
         const number = tonumber(typed);
-        if (PERCENT_KINDS.includes(kind)) {
+        if (PERCENT_TYPES.includes(kind)) {
             if (number !== undefined && number >= 1 && number <= 99) return math.floor(number);
             this.messages.say(this.locale.getText("MSG_RULE_NO_PERCENT"));
             return false;

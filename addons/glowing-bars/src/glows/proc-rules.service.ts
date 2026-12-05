@@ -17,10 +17,10 @@ import { BUILT_IN_PROC_RULES, GROUP_ROLE_TOKENS } from "./proc-rules.constants";
 import {
     buildGroupSwitchKey,
     buildProcRuleKey,
-    PERCENT_KINDS,
-    HIDDEN_KINDS,
+    PERCENT_TYPES,
+    HIDDEN_TYPES,
     type BuiltInProcRule,
-    type ProcConditionKind,
+    type ProcConditionType,
     type ProcRule,
 } from "./proc-rules.interface";
 import type { StanceProcsService } from "./stance-procs.service";
@@ -43,7 +43,7 @@ export class ProcRulesService {
     private ownHealthRules: ProcRule[] | undefined;
     /** The rules on a buff's stacks that count, the addon's and the player's, worked out with the others. */
     private stackRules: BuiltInProcRule[] | undefined;
-    private readonly checks: { [kind in ProcConditionKind]?: Check };
+    private readonly checks: { [kind in ProcConditionType]?: Check };
 
     constructor(
         private readonly settings: AddonSettingsService,
@@ -102,7 +102,7 @@ export class ProcRulesService {
     listSpellIds(): number[] {
         if (this.spellIds !== undefined) return this.spellIds;
         const ids: number[] = [];
-        for (const rule of this.listRules()) if (!HIDDEN_KINDS.includes(rule.kind) && !ids.includes(rule.spellId)) ids.push(rule.spellId);
+        for (const rule of this.listRules()) if (!HIDDEN_TYPES.includes(rule.kind) && !ids.includes(rule.spellId)) ids.push(rule.spellId);
         if (this.player.getClassToken() !== undefined) this.spellIds = ids;
         return ids;
     }
@@ -114,7 +114,7 @@ export class ProcRulesService {
     hasPlainRow(spellId: number): boolean {
         if (this.plainRowIds === undefined) {
             const ids = new LuaSet<number>();
-            for (const rule of this.listRules()) if (rule.group === undefined && !HIDDEN_KINDS.includes(rule.kind)) ids.add(rule.spellId);
+            for (const rule of this.listRules()) if (rule.group === undefined && !HIDDEN_TYPES.includes(rule.kind)) ids.add(rule.spellId);
             if (this.player.getClassToken() !== undefined) this.plainRowIds = ids;
             return ids.has(spellId);
         }
@@ -188,7 +188,7 @@ export class ProcRulesService {
 
     /** The player's rules on the health that are on: lit by a service of their own, as only the game knows the health. */
     listOwnHealthRules(): ProcRule[] {
-        this.ownHealthRules ??= this.settings.get("procRules").filter((rule) => rule.isOff !== true && PERCENT_KINDS.includes(rule.kind));
+        this.ownHealthRules ??= this.settings.get("procRules").filter((rule) => rule.isOff !== true && PERCENT_TYPES.includes(rule.kind));
         return this.ownHealthRules;
     }
 

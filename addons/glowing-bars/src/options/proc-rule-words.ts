@@ -5,10 +5,10 @@ import { findTreeName } from "./talent-tree-names";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
 import { CREATURE_TYPES, GROUP_ROLES } from "../glows/proc-rules.constants";
-import { findRuleStacks, PERCENT_KINDS, type ProcConditionKind, type ProcRule } from "../glows/proc-rules.interface";
+import { findRuleStacks, PERCENT_TYPES, type ProcConditionType, type ProcRule } from "../glows/proc-rules.interface";
 
 /** The words of each kind; a creature type's are "Target: <type>", a role's "My role: <role>". */
-const KIND_TEXTS: { [kind in ProcConditionKind]: TextKey } = {
+const KIND_TEXTS: { [kind in ProcConditionType]: TextKey } = {
     usable: "COND_USABLE",
     buff: "COND_BUFF",
     targetType: "COND_TARGET",
@@ -48,7 +48,7 @@ const ROLE_TEXTS: [role: number, text: TextKey][] = [
 
 /** A condition the add row offers: its kind, and the creature type for a target's, the role for a role's, the tree for a tree's. */
 export interface ConditionChoice {
-    kind: ProcConditionKind;
+    kind: ProcConditionType;
     creatureType?: number;
     role?: number;
     tree?: number;
@@ -95,6 +95,6 @@ export function describeCondition(rule: ProcRule, locale: AddonLocale, spells: S
     const buff = rule.value !== undefined ? (spells.getSpellLabel(rule.value) ?? string.format("%d", rule.value)) : "?";
     if (rule.kind === "buff") return `${words}: ${buff}`;
     if (rule.kind === "buffStacks") return string.format("%s: %s, %d", words, buff, findRuleStacks(rule));
-    if (PERCENT_KINDS.includes(rule.kind)) return string.format("%s %d%%", words, rule.value ?? 0);
+    if (PERCENT_TYPES.includes(rule.kind)) return string.format("%s %d%%", words, rule.value ?? 0);
     return words;
 }

@@ -1,7 +1,7 @@
 // The addon's own proc rules, one class at a time: what the built-in procs did, as rules (see proc-rules.interface.ts). The
 // player can switch each off, and add rules of their own beside them.
 import { Hunter, Mage, Paladin, Rogue, Shaman, Warlock, Warrior } from "@wowkit/wow-data";
-import type { BuiltInProcRule, ProcConditionKind } from "./proc-rules.interface";
+import type { BuiltInProcRule, ProcConditionType } from "./proc-rules.interface";
 
 /** The creature types of the game, by their IDs (UnitCreatureType's second answer): the same in every client language. */
 export const CREATURE_TYPES = {
@@ -38,7 +38,7 @@ const BACKUP = "backup";
 const CLEARCASTING = "Clearcasting";
 
 /** A rule that lights its spell, asked first, with no group. */
-function describeGlow(spellId: number, kind: ProcConditionKind, value?: number): BuiltInProcRule {
+function describeGlow(spellId: number, kind: ProcConditionType, value?: number): BuiltInProcRule {
     return { spellId, kind, value, result: "glow", priority: 1 };
 }
 

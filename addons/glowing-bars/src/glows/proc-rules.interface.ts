@@ -25,7 +25,7 @@ import type { AddonSettingsService } from "../settings/settings.interface";
  * - myTree: the talent tree with the most of the player's points (`value`, 1 to 3 in the class's order: a paladin's Holy,
  *   Protection, Retribution); with no points spent, none
  */
-export type ProcConditionKind =
+export type ProcConditionType =
     | "usable"
     | "buff"
     | "targetType"
@@ -43,8 +43,8 @@ export type ProcConditionKind =
     | "myRole"
     | "myTree";
 
-/** Every kind, for the ones read back from the saved settings. */
-export const PROC_CONDITION_KINDS: ProcConditionKind[] = [
+/** Every condition type, for the ones read back from the saved settings. */
+export const PROC_CONDITION_TYPES: ProcConditionType[] = [
     "usable",
     "buff",
     "targetType",
@@ -67,7 +67,7 @@ export type ProcRuleResult = "glow" | "noGlow";
 
 export interface ProcRule {
     spellId: number;
-    kind: ProcConditionKind;
+    kind: ProcConditionType;
     /** The buff's spell ID, the creature type's ID, or the health or mana percent, for the kinds that take one. */
     value?: number;
     /** The stacks a buffStacks rule's buff needs, at least. */
@@ -103,13 +103,13 @@ export interface BuiltInProcRule extends ProcRule {
  * The kinds whose answer only the game may know (a glow it fades, or one it lets through): the engine of the ticks leaves
  * them to their own services, and their glow can only light, with no sound, repeat or glow time.
  */
-export const HIDDEN_KINDS: ProcConditionKind[] = ["targetHealth", "myHealth", "myMana", "buffStacks"];
+export const HIDDEN_TYPES: ProcConditionType[] = ["targetHealth", "myHealth", "myMana", "buffStacks"];
 
 /** The kinds on the health or the mana: their value is a percent. */
-export const PERCENT_KINDS: ProcConditionKind[] = ["targetHealth", "myHealth", "myMana"];
+export const PERCENT_TYPES: ProcConditionType[] = ["targetHealth", "myHealth", "myMana"];
 
 /** The kinds that take a value, and the ones that take none. */
-export const VALUE_KINDS: ProcConditionKind[] = [
+export const VALUE_TYPES: ProcConditionType[] = [
     "buff",
     "targetType",
     "targetHealth",
@@ -159,7 +159,7 @@ export function repairProcRules(rules: unknown): ProcRule[] {
     if (type(rules) !== "table") return [];
     const repaired: ProcRule[] = [];
     for (const rule of rules as ProcRule[]) {
-        if (type(rule) !== "table" || tonumber(rule.spellId) === undefined || !PROC_CONDITION_KINDS.includes(rule.kind)) continue;
+        if (type(rule) !== "table" || tonumber(rule.spellId) === undefined || !PROC_CONDITION_TYPES.includes(rule.kind)) continue;
         repaired.push({
             spellId: tonumber(rule.spellId)!,
             kind: rule.kind,

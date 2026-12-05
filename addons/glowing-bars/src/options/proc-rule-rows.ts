@@ -6,7 +6,7 @@ import type { CooldownViewerService, SpellsService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
 import type { AddonSettingsService } from "../settings/settings.interface";
-import { findGlowOnlyGroup, HIDDEN_KINDS, type ProcRule } from "../glows/proc-rules.interface";
+import { findGlowOnlyGroup, HIDDEN_TYPES, type ProcRule } from "../glows/proc-rules.interface";
 import type { ChangeableKey, ProcRulesEditsService } from "../glows/proc-rules-edits.service";
 import { describeCondition } from "./proc-rule-words";
 import { CDM_TEXTS, findCdmStatus } from "./proc-rule-cdm";
@@ -67,7 +67,7 @@ export class ProcRuleRows {
         row.frame.SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -top);
         const { rule } = entry;
         const isOwn = entry.ownIndex !== undefined;
-        const isHidden = HIDDEN_KINDS.includes(rule.kind);
+        const isHidden = HIDDEN_TYPES.includes(rule.kind);
         this.fillWords(row, rule, isHidden && isOwn);
         row.isOn.SetChecked(isOwn ? rule.isOff !== true : this.edits.isBuiltInOn(rule));
         row.builtIn.SetShown(!isOwn);
@@ -174,7 +174,7 @@ export class ProcRuleRows {
     }
 
     private connectTips(row: RuleWidgets): void {
-        const isHidden = () => row.entry !== undefined && HIDDEN_KINDS.includes(row.entry.rule.kind);
+        const isHidden = () => row.entry !== undefined && HIDDEN_TYPES.includes(row.entry.rule.kind);
         row.group.SetScript("OnEnter", () => this.showTip(row.group, isHidden() ? "TIP_RULE_HEALTH_GROUP" : "TIP_RULE_GROUP"));
         row.result.SetScript("OnEnter", () => {
             if (isHidden()) this.showTip(row.result, "TIP_RULE_HEALTH_RESULT");
