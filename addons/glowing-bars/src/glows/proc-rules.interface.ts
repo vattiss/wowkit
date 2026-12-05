@@ -24,6 +24,8 @@ import type { AddonSettingsService } from "../settings/settings.interface";
  *   the raid assigned it; none assigned (solo, or a group that set none) holds for no role
  * - myTree: the talent tree with the most of the player's points (`value`, 1 to 3 in the class's order: a paladin's Holy,
  *   Protection, Retribution); with no points spent, none
+ * - myStance: the player's stance or form is this one (`value`, its spell ID: a warrior's Defensive Stance 71); none
+ *   (a druid in caster form, a class with no stances) holds for none, and a stance bar the game hides tells nothing
  */
 export type ProcConditionType =
     | "usable"
@@ -41,7 +43,8 @@ export type ProcConditionType =
     | "myMana"
     | "buffStacks"
     | "myRole"
-    | "myTree";
+    | "myTree"
+    | "myStance";
 
 /** Every condition type, for the ones read back from the saved settings. */
 export const PROC_CONDITION_TYPES: ProcConditionType[] = [
@@ -61,6 +64,7 @@ export const PROC_CONDITION_TYPES: ProcConditionType[] = [
     "buffStacks",
     "myRole",
     "myTree",
+    "myStance",
 ];
 
 export type ProcRuleResult = "glow" | "noGlow";
@@ -118,6 +122,7 @@ export const VALUE_TYPES: ProcConditionType[] = [
     "buffStacks",
     "myRole",
     "myTree",
+    "myStance",
 ];
 
 /** The stacks a rule needs: at least 1. */

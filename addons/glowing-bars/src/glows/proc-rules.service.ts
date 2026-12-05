@@ -1,7 +1,7 @@
 // The engine of the proc rules (beta, "Use advanced proc rules"): the addon's built-in proc rows of the class and the
 // player's own (see proc-rows-engine.ts), for now converted from the old rules each time they change (see
 // proc-rows-convert.ts): a spell glows while a rule set of one of its rows holds (see proc-rows-evaluate.ts), with the look
-// of the first such row. The conditions only the game knows (health,
+// of the first such row (each condition asked as proc-condition-checks.ts says). The conditions only the game knows (health,
 // stacks) are left to their own services.
 import { OnEvent } from "@wowkit/core";
 import {
@@ -14,14 +14,14 @@ import {
     buildNameKey,
 } from "@wowkit/wow";
 import type { AddonSettingsService } from "../settings/settings.interface";
-import { BUILT_IN_PROC_RULES, GROUP_ROLE_TOKENS } from "./proc-rules.constants";
+import { ProcConditionChecks } from "./proc-condition-checks";
+import { BUILT_IN_PROC_RULES } from "./proc-rules.constants";
 import {
     buildGroupSwitchKey,
     buildProcRuleKey,
     PERCENT_TYPES,
     HIDDEN_TYPES,
     type BuiltInProcRule,
-    type ProcConditionType,
     type ProcRule,
 } from "./proc-rules.interface";
 import { convertOldSettings } from "./proc-rows-convert";
@@ -30,9 +30,6 @@ import { listEngineRows, type EngineCondition, type EngineRow } from "./proc-row
 import { isRuleSetLit } from "./proc-rows-evaluate";
 import type { StanceProcsService } from "./stance-procs.service";
 import type { BuffStateService } from "../character/buff-state.service";
-
-/** What a condition says of a spell now: holds, does not, or the game does not tell (undefined). */
-type Check = (this: void, spellId: number, condition: EngineCondition) => boolean | undefined;
 
 export class ProcRulesService {
     /** The rows of each spell by its name: worked out again when a setting or the spells change. */
@@ -48,7 +45,7 @@ export class ProcRulesService {
     private ownHealthRules: ProcRule[] | undefined;
     /** The rules on a buff's stacks that count, the addon's and the player's, worked out with the others. */
     private stackRules: BuiltInProcRule[] | undefined;
-    private readonly checks: { [conditionType in ProcConditionType]?: Check };
+    private readonly checks: ProcConditionChecks;
 
     constructor(
         private readonly settings: AddonSettingsService,
@@ -61,21 +58,7 @@ export class ProcRulesService {
         private readonly auras: AurasService,
         private readonly buffState: BuffStateService,
     ) {
-        this.checks = {
-            usable: (spellId) => this.isUsable(spellId),
-            buff: (_spellId, condition) => this.isBuffUp(condition.value ?? 0, condition.isOwn === true),
-            targetType: (spellId, condition) => this.isTargetOfType(spellId, condition),
-            afterBlock: () => this.stanceProcs.isAfterAvoided("BLOCK"),
-            afterDodge: () => this.stanceProcs.isAfterAvoided("DODGE"),
-            afterParry: () => this.stanceProcs.isAfterAvoided("PARRY"),
-            targetDodged: () => this.stanceProcs.hasTargetDodged(),
-            free: (spellId) => this.spellDetails.isFreeNow(spellId),
-            instant: (spellId) => this.spellDetails.isInstantNow(spellId),
-            // Only a yes counts: the game gives no answer without a target, or for a spell it cannot range
-            inRange: (spellId) => this.spellDetails.isInRange(spellId, "target") === true,
-            myRole: (_spellId, condition) => this.isMyRole(condition.value ?? 0),
-            myTree: (_spellId, condition) => condition.value !== undefined && this.player.findMainTalentTree() === condition.value,
-        };
+        this.checks = new ProcConditionChecks({ spells, player, units, spellDetails, stanceProcs, cooldownViewer, auras, buffState });
     }
 
     /** Does the new engine decide the procs (the player switched it on)? */
@@ -146,7 +129,7 @@ export class ProcRulesService {
         this.litGroups.delete(spellId);
         this.litSpells.delete(spellId);
         const rows = this.findRowsOf(spellId);
-        if (rows === undefined) return this.isUsable(spellId);
+        if (rows === undefined) return this.checks.isUsable(spellId);
         const lit = this.findLitRow(spellId, rows);
         if (lit !== undefined) this.litSpells.add(spellId);
         if (lit?.name !== undefined && lit.name !== "") this.litGroups.set(spellId, lit.name);
@@ -156,7 +139,7 @@ export class ProcRulesService {
     /** The first row a rule set of which holds now; none: the spell stays dark. A row switched off on the Procs tab lights nothing. */
     private findLitRow(spellId: number, rows: EngineRow[]): EngineRow | undefined {
         const enabledSpells = this.settings.get("enabledSpells");
-        const check = (condition: EngineCondition) => this.checks[condition.type]?.(spellId, condition);
+        const check = (condition: EngineCondition) => this.checks.judgeCondition(spellId, condition);
         for (const row of rows) {
             if (row.name !== undefined && enabledSpells[this.findSwitchKey(row)] === false) continue;
             if (row.ruleSets.some((ruleSet) => isRuleSetLit(ruleSet, check))) return row;
@@ -255,43 +238,5 @@ export class ProcRulesService {
     private isGroupOff(spellId: number, group: string): boolean {
         const name = this.spells.getSpellLabel(spellId) ?? string.format("%d", spellId);
         return this.settings.get("enabledSpells")[buildGroupSwitchKey(name, group)] === false;
-    }
-
-    private isUsable(spellId: number): boolean {
-        return this.spellDetails.readUsability(spellId).isUsable === true;
-    }
-
-    /**
-     * Is the buff on the player: by its aura, else its icon in the Cooldown Manager; for a rule of the player's, also by the
-     * addon's memory of it (cast, or seen before the fight hid it), as a missing buff is told. Out of a fight no aura is no buff.
-     */
-    private isBuffUp(buffId: number, isOwn = false): boolean | undefined {
-        // Asked every time, for the memory to keep up (it reads the aura, and remembers it for the fight); it counts last
-        const isRemembered = isOwn && this.buffState.hasAura(buffId);
-        if (this.auras.readPlayerAura(buffId)?.isFound === true) return true;
-        // The icon in the Cooldown Manager, where it has a say, over the memory: a buff can end before its time
-        const name = this.spells.getSpellName(buffId);
-        const isIconUp = name !== undefined ? this.cooldownViewer.isBuffActive(name) : undefined;
-        if (isIconUp !== undefined) return isIconUp;
-        if (isRemembered) return true;
-        return this.player.isInCombat() ? undefined : false;
-    }
-
-    /** Is the player's assigned role in the group this one? With no role assigned (solo, or none set) it is no role. */
-    private isMyRole(role: number): boolean {
-        const token = GROUP_ROLE_TOKENS[role];
-        return token !== undefined && this.player.getGroupRole() === token;
-    }
-
-    /**
-     * A living enemy of the rule's creature type is targeted, and the spell can be cast. Where the game hides the type, the
-     * spell's range check stands in for a rule that says so (a spell that hits nothing else); else nobody can tell.
-     */
-    private isTargetOfType(spellId: number, condition: EngineCondition): boolean | undefined {
-        if (!this.player.hasEnemyTarget()) return false;
-        const typeId = this.units.getCreatureTypeId("target");
-        if (typeId !== undefined) return typeId === condition.value && this.isUsable(spellId);
-        if (condition.isRangeFallback !== true) return undefined;
-        return this.spellDetails.isInRange(spellId, "target") === true && this.isUsable(spellId);
     }
 }

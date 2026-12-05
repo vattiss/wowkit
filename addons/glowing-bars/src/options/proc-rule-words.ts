@@ -25,6 +25,7 @@ const KIND_TEXTS: { [kind in ProcConditionType]: TextKey } = {
     buffStacks: "COND_BUFF_STACKS",
     myRole: "COND_MY_ROLE",
     myTree: "COND_MY_TREE",
+    myStance: "COND_MY_STANCE",
 };
 
 /** The creature types a rule can ask for, in the order of the list, with their words. */

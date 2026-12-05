@@ -41,6 +41,7 @@ export const PROC_RULES_TEXTS = {
     ROLE_HEALER: "Healer",
     ROLE_DAMAGE: "Damage",
     COND_MY_TREE: "My talent tree: %s",
+    COND_MY_STANCE: "My stance or form",
     TIP_RULE_MY_TREE: "Holds while this tree has the most of your talent points. With none spent, no tree holds.",
     TREE_1: "Tree 1",
     TREE_2: "Tree 2",

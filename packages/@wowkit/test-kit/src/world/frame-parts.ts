@@ -3,6 +3,9 @@
 import type { FakeFrame } from "./frames";
 import { readHiddenNumber } from "./secret-value";
 
+/** The most masks the game puts on one texture. */
+const MAX_MASKS = 3;
+
 /** Makes a texture (or a mask) in a frame. */
 type CreateTexture = (parent: FakeFrame, frameType?: string) => FakeFrame;
 
@@ -23,6 +26,8 @@ export function addTextureParts(texture: FakeFrame): FakeFrame {
         texture.vertexColor = color;
     };
     (texture as FakeFrame & { AddMaskTexture(mask: FakeFrame): void }).AddMaskTexture = (mask) => {
+        // As the game: a texture takes 3 masks at most
+        if ((texture.masks ?? []).length >= MAX_MASKS) error("Texture already has the maximum number of mask textures (3)");
         texture.masks = [...(texture.masks ?? []), mask];
     };
     return texture;
