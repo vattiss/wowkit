@@ -17,6 +17,8 @@ export interface EngineRuleSet extends ProcRuleSet {
 
 export interface EngineRow extends ProcRow {
     ruleSets: EngineRuleSet[];
+    /** A built-in row whose rule sets the player changed. */
+    isChanged?: boolean;
 }
 
 function markRuleSets(ruleSets: ProcRuleSet[], mark: (this: void, condition: ProcCondition) => EngineCondition): EngineRuleSet[] {
@@ -48,7 +50,7 @@ export function listEngineRows(builtInRows: ProcRow[], saved: SavedProcRows): En
             if (condition.type === "buff" && !defaultBuffs.includes(condition.value ?? 0)) return { ...condition, isOwn: true };
             return isRangeFallback && condition.type === "targetType" ? { ...condition, isRangeFallback: true } : condition;
         });
-        rows.push({ ...row, ruleSets });
+        rows.push({ ...row, ruleSets, isChanged: saved.changed[row.id] !== undefined ? true : undefined });
     }
     for (const row of saved.own)
         rows.push({ ...row, ruleSets: markRuleSets(row.ruleSets, (condition) => ({ ...condition, isOwn: true })) });

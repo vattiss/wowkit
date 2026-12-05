@@ -1,11 +1,12 @@
-// The words of the proc rules in the table: what a rule's condition says ("Buff up: Holy Shield", "Target: Undead"), and the
-// conditions the add row offers, each creature type, role and talent tree a choice of its own.
+// The words of the proc rules in the table: what a rule's condition says ("Buff up: Holy Shield", "Target: Undead"), what a
+// proc row's rule set says ("Buff up: Holy Shield AND not In range"), and the conditions the add row offers, each creature type, role and talent tree a choice of its own.
 import type { SpellsService } from "@wowkit/wow";
 import { findTreeName } from "./talent-tree-names";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
 import { CREATURE_TYPES, GROUP_ROLES } from "../glows/proc-rules.constants";
 import { findRuleStacks, PERCENT_TYPES, type ProcConditionType, type ProcRule } from "../glows/proc-rules.interface";
+import type { ProcCondition, ProcRuleSet } from "../glows/proc-rows.interface";
 
 /** The words of each kind; a creature type's are "Target: <type>", a role's "My role: <role>". */
 const KIND_TEXTS: { [kind in ProcConditionType]: TextKey } = {
@@ -89,13 +90,30 @@ export function describeChoice(choice: ConditionChoice, locale: AddonLocale): st
 
 /** What a rule's condition says: its kind, with its buff (and stacks), creature type, role, talent tree or percent. */
 export function describeCondition(rule: ProcRule, locale: AddonLocale, spells: SpellsService): string {
-    if (rule.kind === "targetType") return describeChoice({ kind: rule.kind, creatureType: rule.value }, locale);
-    if (rule.kind === "myRole") return describeChoice({ kind: rule.kind, role: rule.value }, locale);
-    if (rule.kind === "myTree") return describeChoice({ kind: rule.kind, tree: rule.value }, locale);
-    const words = locale.getText(KIND_TEXTS[rule.kind]);
-    const buff = rule.value !== undefined ? (spells.getSpellLabel(rule.value) ?? string.format("%d", rule.value)) : "?";
-    if (rule.kind === "buff") return `${words}: ${buff}`;
-    if (rule.kind === "buffStacks") return string.format("%s: %s, %d", words, buff, findRuleStacks(rule));
-    if (PERCENT_TYPES.includes(rule.kind)) return string.format("%s %d%%", words, rule.value ?? 0);
+    return describeProcCondition({ type: rule.kind, value: rule.value, stacks: findRuleStacks(rule) }, locale, spells);
+}
+
+/** What a condition of a proc row says (as describeCondition), "not" in front of a negated one. */
+export function describeProcCondition(condition: ProcCondition, locale: AddonLocale, spells: SpellsService): string {
+    const words = describeAsked(condition, locale, spells);
+    return condition.isNot === true ? string.format(locale.getText("RULE_SET_NOT"), words) : words;
+}
+
+function describeAsked(condition: ProcCondition, locale: AddonLocale, spells: SpellsService): string {
+    const { type: asked, value } = condition;
+    if (asked === "targetType") return describeChoice({ kind: asked, creatureType: value }, locale);
+    if (asked === "myRole") return describeChoice({ kind: asked, role: value }, locale);
+    if (asked === "myTree") return describeChoice({ kind: asked, tree: value }, locale);
+    const words = locale.getText(KIND_TEXTS[asked]);
+    const spell = value !== undefined ? (spells.getSpellLabel(value) ?? string.format("%d", value)) : "?";
+    if (asked === "buff" || asked === "myStance") return `${words}: ${spell}`;
+    if (asked === "buffStacks") return string.format("%s: %s, %d", words, spell, math.max(1, math.floor(condition.stacks ?? 1)));
+    if (PERCENT_TYPES.includes(asked)) return string.format("%s %d%%", words, value ?? 0);
     return words;
+}
+
+/** What a rule set says: its conditions, AND between them ("Buff up: Shadow Trance AND not In range"). */
+export function describeRuleSet(ruleSet: ProcRuleSet, locale: AddonLocale, spells: SpellsService): string {
+    const words = ruleSet.conditions.map((condition) => describeProcCondition(condition, locale, spells));
+    return words.join(locale.getText("RULE_SET_AND"));
 }

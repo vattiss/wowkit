@@ -85,6 +85,10 @@ export const BASIC_WINDOW_WIDTH = findWindowWidth(BASIC_TABLE_WIDTH);
 export function findCenteredX(column: Column, controlWidth: number): number {
     return column.x + (column.width - controlWidth) / 2;
 }
+/** The gear of a row (its message's, its rules'), the game's own art; dim until the player changed something in it. */
+export const GEAR_TEXTURE = "Interface\\Buttons\\UI-OptionsButton";
+export const GEAR_SIZE = 20;
+export const GEAR_DIM_ALPHA = 0.45;
 /** The name of an overridden spell, against the gray of one that follows its type. */
 export const OVERRIDDEN_COLOR: [number, number, number] = [1, 0.82, 0];
 /** The window border: the silver dialog art, tinted bronze. */

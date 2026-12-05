@@ -16,14 +16,7 @@ import {
 import type { AddonSettingsService } from "../settings/settings.interface";
 import { ProcConditionChecks } from "./proc-condition-checks";
 import { BUILT_IN_PROC_RULES } from "./proc-rules.constants";
-import {
-    buildGroupSwitchKey,
-    buildProcRuleKey,
-    PERCENT_TYPES,
-    HIDDEN_TYPES,
-    type BuiltInProcRule,
-    type ProcRule,
-} from "./proc-rules.interface";
+import { buildGroupSwitchKey, buildProcRuleKey, HIDDEN_TYPES, type BuiltInProcRule } from "./proc-rules.interface";
 import { convertOldSettings } from "./proc-rows-convert";
 import { BUILT_IN_PROC_ROWS } from "./proc-rows.constants";
 import { listEngineRows, type EngineCondition, type EngineRow } from "./proc-rows-engine";
@@ -35,8 +28,10 @@ export class ProcRulesService {
     /** The rows of each spell by its name: worked out again when a setting or the spells change. */
     private rowsByName: LuaMap<string, EngineRow[]> | undefined;
     private spellIds: number[] | undefined;
-    /** The spells with a rule of no group, whose own row on the Procs tab shows; worked out again with the rules. */
-    private plainRowIds: LuaSet<number> | undefined;
+    /** The spells (by their keys) with a row of no name, whose own row on the Procs tab shows; worked out with the rows. */
+    private plainKeys = new LuaSet<string>();
+    /** Every row of the spells that have rows, in the engine's order: the rows of the Procs tab. */
+    private tableRows: EngineRow[] = [];
     /** The group of the rule that lit each spell at the last look; none: the spell's own row. */
     private readonly litGroups = new LuaMap<number, string>();
     /**
@@ -71,7 +66,6 @@ export class ProcRulesService {
     forgetRules(): void {
         this.rowsByName = undefined;
         this.spellIds = undefined;
-        this.plainRowIds = undefined;
     }
 
     /** Every rule that counts: the class's own but those switched off, and the player's. */
@@ -95,17 +89,28 @@ export class ProcRulesService {
     }
 
     /**
-     * Has the spell a rule of no group (not one on the health, which has a row of its own)? Only then its own row on the Procs
-     * tab shows, with its look and switch; the rows of its groups do the rest.
+     * Has the spell a row of no name? Only then its own row on the Procs tab shows, with its look and switch; its named rows
+     * do the rest.
      */
     hasPlainRow(spellId: number): boolean {
-        if (this.plainRowIds === undefined) {
-            const ids = new LuaSet<number>();
-            for (const rule of this.listRules()) if (rule.group === undefined && !HIDDEN_TYPES.includes(rule.kind)) ids.add(rule.spellId);
-            if (this.player.getClassToken() !== undefined) this.plainRowIds = ids;
-            return ids.has(spellId);
-        }
-        return this.plainRowIds.has(spellId);
+        this.ensureRows();
+        return this.plainKeys.has(this.findSpellKey(spellId));
+    }
+
+    /** The rows of the Procs tab while the rules are on: every row of the spells that have rows. */
+    listRows(): EngineRow[] {
+        this.ensureRows();
+        return this.tableRows;
+    }
+
+    /** The spell's row of this name (none: its row of no name). */
+    findRow(spellId: number, name: string | undefined): EngineRow | undefined {
+        return this.findRowsOf(spellId)?.find((row) => row.name === name);
+    }
+
+    /** The row of this ID, if the spells that have rows have it. */
+    findRowById(rowId: string): EngineRow | undefined {
+        return this.listRows().find((row) => row.id === rowId);
     }
 
     /** Are the rows of its groups all the spell's rules have (it has rules, each of a group)? Its own row is then hidden. */
@@ -172,14 +177,9 @@ export class ProcRulesService {
         return this.litRows.has(rowId);
     }
 
-    /** The player's rules on the health that are on: each a row of its own on the Procs tab (until the new options). */
-    listOwnHealthRules(): ProcRule[] {
-        return this.settings.get("procRules").filter((rule) => rule.isOff !== true && PERCENT_TYPES.includes(rule.kind));
-    }
-
     /** The rows with a rule set only the game can light in a fight: lit by a service of their own (see HiddenRulesService). */
     listHiddenRows(): EngineRow[] {
-        this.findRowsOf(0);
+        this.ensureRows();
         return this.hiddenRows;
     }
 
@@ -198,11 +198,15 @@ export class ProcRulesService {
      * none for one with No glow rules only.
      */
     private findRowsOf(spellId: number): EngineRow[] | undefined {
-        this.rowsByName ??= this.buildRows();
-        return this.rowsByName.get(this.findSpellKey(spellId));
+        return this.ensureRows().get(this.findSpellKey(spellId));
     }
 
-    /** The rows of every spell by its key, and the hidden rows beside. */
+    private ensureRows(): LuaMap<string, EngineRow[]> {
+        this.rowsByName ??= this.buildRows();
+        return this.rowsByName;
+    }
+
+    /** The rows of every spell by its key, and beside them the rows in order, the hidden ones and the spells of plain rows. */
     private buildRows(): LuaMap<string, EngineRow[]> {
         const byName = new LuaMap<string, EngineRow[]>();
         // Only the spells with a rule that counts, or added, have rows, as before: one whose rules are all off goes by the game
@@ -217,10 +221,16 @@ export class ProcRulesService {
         const defaultRules = BUILT_IN_PROC_RULES[this.player.getClassToken() ?? ""] ?? [];
         const saved = convertOldSettings({ rules: this.listOldRules(), defaultRules, addedProcs }, builtIn, context);
         this.hiddenRows = [];
+        this.tableRows = [];
+        this.plainKeys = new LuaSet<string>();
         for (const row of listEngineRows(builtIn, saved)) {
-            const rows = byName.get(this.findSpellKey(row.spellId));
-            rows?.push(row);
-            if (rows !== undefined && row.ruleSets.some((ruleSet) => hasGates(ruleSet))) this.hiddenRows.push(row);
+            const key = this.findSpellKey(row.spellId);
+            const rows = byName.get(key);
+            if (rows === undefined) continue;
+            rows.push(row);
+            this.tableRows.push(row);
+            if (row.name === undefined) this.plainKeys.add(key);
+            if (row.ruleSets.some((ruleSet) => hasGates(ruleSet))) this.hiddenRows.push(row);
         }
         return byName;
     }

@@ -352,7 +352,19 @@ between: a public beta has either the old proc rules whole or the new ones whole
    (only saved rows can hold them).
 3. **The UI (L):** the Rules column and its gear, the rules window (Enabled, Log, Note, Defaults) and the editor (the
    Proc rules tab goes), the Log, the tooltip line, greyed choices (`MenuChoice` gets `isDisabled` and a reason), names
-   and links, the buff dropdown, Suggested for <class>, the note.
+   and links, the buff dropdown, Suggested for <class>, the note. In this order, each reviewed before the next:
+   - **A.** The Procs tab lists the rows (built-in and own) while the switch is on; the Rules header and the gear with
+     its tooltip (read only).
+   - **B.** The rows saved once (`convertOldSettings`, every class's built-in rows at once, as profiles are shared) and
+     the engine reading them; the Proc rules tab goes; Restore my old rules (under the switch, with a yes/no question,
+     while old rules exist); the import tests from the old exports; the tests of NOT, 2–3 and a 4th in-combat condition.
+   - **C.** The rules window: Name (a rename moves the row's look and switch), Enabled, Log, Note, the bin with undo,
+     Defaults. Built-in rows have no Delete (Enabled and Defaults instead); own rows get IDs `own.<n>`.
+   - **D.** The editor, a popup over the rules window, opened from the starting points; `MenuChoice.isDisabled`.
+   - **E.** The add row (Name, a typed name, a link, a drop from the spellbook; a new proc is saved in `procRows`
+     only), the tooltip line and the Log.
+   - **F.** Check this spell marks, the one-time note, the Suggested card with Evocation and Fire Blast.
+   - Then the part moved from step 2: two readable rows of a spell lit at once.
 4. **Items (M):** #110 with the mana gem suggestion; spell ready; combo points if readable. If it holds up the test of
    the rest, it goes to a later beta whole.
 5. Texts (short), Help, README, release notes; the issues answered.

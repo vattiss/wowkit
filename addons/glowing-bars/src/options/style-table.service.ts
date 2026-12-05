@@ -21,16 +21,16 @@ import {
     TYPE_HEADING_HEIGHT,
 } from "./style-table.constants";
 import { hideHeaderTip, showHeaderTip } from "./header-tip";
-import type { StyleWindowService } from "./style-window.service";
+import { findLastColumn, type StyleWindowService } from "./style-window.service";
 import type { StyleChoicesService } from "./style-choices.service";
 import type { StyleEditsService } from "./style-edits.service";
 import { TYPE_TEXTS, type StyleRow, type StyleRowsService } from "./style-rows.service";
 import { StyleRowWidgets, type RowWidgets } from "./style-row-widgets";
 import { TakenOverNotice } from "./taken-over-notice";
 import { TableHelp } from "./table-help";
-import { hasBefore } from "./before-time";
 import type { ProcRulesTab } from "./proc-rules-tab";
 import type { DebuffsSwitch } from "./debuffs-switch";
+import type { ProcRowsGear } from "./proc-rows-gear";
 
 /** The words beside the switch of the spells not learned yet. */
 const UNLEARNED_LABEL_WIDTH = 130;
@@ -41,6 +41,8 @@ const TYPING_RECHECK = 1;
 export interface BetaTabs {
     procRules: ProcRulesTab;
     debuffs: DebuffsSwitch;
+    /** The gear of a proc row in the Rules column. */
+    rulesGear: ProcRowsGear;
 }
 
 export class StyleTableService {
@@ -70,6 +72,7 @@ export class StyleTableService {
     private readonly help: TableHelp;
     private readonly procRulesTab: ProcRulesTab;
     private readonly debuffsSwitch: DebuffsSwitch;
+    private readonly rulesGear: ProcRowsGear;
 
     constructor(
         private readonly locale: AddonLocale,
@@ -83,7 +86,8 @@ export class StyleTableService {
     ) {
         this.procRulesTab = betaTabs.procRules;
         this.debuffsSwitch = betaTabs.debuffs;
-        this.rowWidgets = new StyleRowWidgets(locale, styles, choices, windows, edits);
+        this.rowWidgets = new StyleRowWidgets(locale, styles, choices, windows, edits, betaTabs.rulesGear);
+        this.rulesGear = betaTabs.rulesGear;
         this.takenOver = new TakenOverNotice(locale);
         this.help = new TableHelp(locale, choices);
     }
@@ -155,11 +159,8 @@ export class StyleTableService {
         );
         const tab = shownTabs.find((each) => each.key === this.windows.getTab()) ?? shownTabs[0]!;
         const isInTab = (row: StyleRow) => tab.types.includes(row.reminderType);
-        // The Below column says Below while a row of the tab has a limit, Before while one runs out (a buff); else nothing
-        const hasLimit = typeRows.some((row) => isInTab(row) && (row.reminderType === "lowReagent" || row.reminderType === "lowStock"));
-        this.windows.setLastColumn(
-            hasLimit ? "below" : typeRows.some((row) => isInTab(row) && hasBefore(row.reminderType)) ? "before" : undefined,
-        );
+        const tabTypeRows = typeRows.filter((row) => isInTab(row));
+        this.windows.setLastColumn(findLastColumn(tabTypeRows, tab.key === "procs" && this.rulesGear.isShown()));
         // The sounds and the help have no table: no column headers over them
         this.windows.setTableShown(tab.types.length > 0);
         // Only the low stock is of items: the other tabs name their spells alone in the headers

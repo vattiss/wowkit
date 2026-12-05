@@ -6,7 +6,8 @@ import { Warrior } from "@wowkit/wow-data";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { GlowCuesService } from "../glows/glow-cues.service";
 import { listClassDebuffs } from "../reminders/debuffs.constants";
-import { findGlowOnlyGroup, PERCENT_TYPES, HIDDEN_TYPES } from "../glows/proc-rules.interface";
+import { OWN_LOOK_ROWS } from "../glows/proc-rows.constants";
+import { hasGates } from "../glows/proc-rows-evaluate";
 import type { ProcRulesService } from "../glows/proc-rules.service";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
@@ -262,30 +263,29 @@ export class StyleRowsService {
         };
     }
 
-    /** While the proc rules are on, a row for each group of a spell's rules ("Revenge (dodge)"): the look of the glows they light. */
+    /**
+     * While the proc rules are on, a row for each named proc row ("Revenge (dodge)"): the look of the glows it lights. The
+     * built-in rows with a look of their own (Templar's Bulwark at low health) have their rows already. A row only the game
+     * can light has nothing that needs to know when the glow starts.
+     */
     private listGroupRows(): StyleRow[] {
         if (!this.procRules.isOn()) return [];
         const rows: StyleRow[] = [];
-        // The addon's rules on the health have rows of their own already; the player's glow faded, as theirs do. A rule of a
-        // hidden kind can only light: its row has nothing that needs to know when the glow starts
-        const healthRules = this.procRules.listOwnHealthRules();
-        for (const rule of [...this.procRules.listRules(), ...healthRules]) {
-            if (PERCENT_TYPES.includes(rule.kind) && !healthRules.includes(rule)) continue;
-            const isHidden = HIDDEN_TYPES.includes(rule.kind);
-            const group = isHidden ? findGlowOnlyGroup(rule) : rule.group;
-            if (group === undefined) continue;
-            const rowId = this.styles.findGroupRowId(rule.spellId, group);
+        for (const procRow of this.procRules.listRows()) {
+            const group = procRow.name;
+            if (group === undefined || OWN_LOOK_ROWS[procRow.id] !== undefined) continue;
+            const rowId = this.styles.findGroupRowId(procRow.spellId, group);
             if (rows.some((row) => row.spellId === rowId)) continue;
             rows.push({
                 reminderType: "proc",
                 spellId: rowId,
-                label: `${this.spells.getSpellLabel(rule.spellId) ?? ""} (${group})`,
-                iconId: this.spells.getSpellInfo(rule.spellId)?.iconID,
-                isLearned: this.spells.isLearned(rule.spellId),
-                sharesIdOf: rule.spellId,
+                label: `${this.spells.getSpellLabel(procRow.spellId) ?? ""} (${group})`,
+                iconId: this.spells.getSpellInfo(procRow.spellId)?.iconID,
+                isLearned: this.spells.isLearned(procRow.spellId),
+                sharesIdOf: procRow.spellId,
                 isGroupRow: true,
                 group,
-                isFadeOnly: isHidden,
+                isFadeOnly: procRow.ruleSets.length > 0 && procRow.ruleSets.every((ruleSet) => hasGates(ruleSet)),
             });
         }
         return rows;

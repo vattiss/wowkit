@@ -18,6 +18,7 @@ import { ProcRuleRows } from "./options/proc-rule-rows";
 import type { StyleWindowService } from "./options/style-window.service";
 import type { BetaTabs } from "./options/style-table.service";
 import { DebuffsSwitch } from "./options/debuffs-switch";
+import { ProcRowsGear } from "./options/proc-rows-gear";
 
 /** The engine of the proc rules (beta), the looks of their groups' rows while it is on, and the changes of the table. */
 export function makeProcRules(
@@ -36,13 +37,23 @@ export function makeProcRules(
     return { procRules, procEdits };
 }
 
-/** The tabs of the beta features: the Proc rules tab, with the row that adds a rule, and the switch over the Debuffs tab. */
-export function makeProcRulesTab(game: Game, texts: Texts, procEdits: ProcRulesEditsService, windows: StyleWindowService): BetaTabs {
+/**
+ * The tabs of the beta features: the Proc rules tab, with the row that adds a rule, the gear of a proc row on the Procs tab,
+ * and the switch over the Debuffs tab.
+ */
+export function makeProcRulesTab(
+    game: Game,
+    texts: Texts,
+    procRules: ProcRulesService,
+    procEdits: ProcRulesEditsService,
+    windows: StyleWindowService,
+): BetaTabs {
     const { locale, settings, messages } = texts;
     const addRow = new ProcRulesAddRow(locale, game.spells, procEdits, messages, game.cooldownViewer, settings);
     const rows = new ProcRuleRows(locale, game.spells, settings, procEdits, game.cooldownViewer);
-    const procRules = new ProcRulesTab(locale, game.spells, settings, procEdits, windows, addRow, rows);
-    return { procRules, debuffs: new DebuffsSwitch(locale, settings) };
+    const procRulesTab = new ProcRulesTab(locale, game.spells, settings, procEdits, windows, addRow, rows);
+    const rulesGear = new ProcRowsGear(locale, game.spells, procRules);
+    return { procRules: procRulesTab, debuffs: new DebuffsSwitch(locale, settings), rulesGear };
 }
 
 /**
