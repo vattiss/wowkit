@@ -90,7 +90,7 @@ The conditions of today, and the new ones:
   its own sound and message; the tooltip names both rows.
 - **The name** is typed in the add row, beside the spell ID (optional), and can be changed in the rules window. It is
   shown in brackets after the spell's name, as the rows of today's groups are ("Revenge (dodge)", "Templar's Bulwark
-  (low health)"). A name once a spell. Built-in rows have names of the addon's ("Shadow Bolt (Cooldown Manager)").
+  (low health)"). A name once a spell. Built-in rows keep the names of today's built-in groups ("Shadow Bolt (CDM)", "Shadow Bolt (backup)").
 
 ## The beta switch
 
@@ -99,7 +99,7 @@ The conditions of today, and the new ones:
   - **On:** the rows of this plan, with the Rules column. The Proc rules tab goes.
 - **A player who had the beta on is on the rows after the update**, and an imported string with it on lands there too.
 - **Two engines, not three:** today's rules engine (the 4.1 beta) is not kept beside them; its rules become rows.
-- **The rows are made once from the old keys** (in `convertOldSettings`, while `procRuleList` is missing, whatever the
+- **The rows are made once from the old keys** (in `convertOldSettings`, while `procRows` is missing, whatever the
   switch says) and the old keys stay as they are. The switch only picks which engine reads: off brings the old engine
   back exactly as it was, on again the rows as the player left them. The built-in rows share the Procs rows' switches
   and looks (their row keys), so a change made with the switch off reaches them too.
@@ -107,7 +107,7 @@ The conditions of today, and the new ones:
 
 ## Built-in rows
 
-- Each has a **stable ID** ("WARLOCK.shadowBoltTrance"), instead of today's `spell:kind:value` key; the old keys are
+- Each has a **stable ID** ("WARLOCK.shadowBoltCdm"), instead of today's `spell:kind:value` key; the old keys are
   moved once.
 - **Its rule sets are like the player's:** switched off, edited, deleted, added to. No locked rows, no Copy.
 - **A Defaults button** in the rules window puts the row's rule sets back to the addon's. A built-in row the player
@@ -235,7 +235,7 @@ starting point fills a new editor; there is no "Start from" inside it.
 
 ## Converting today's rules
 
-- Saved under a new key (`procRuleList`). The old `procRules` stays as it is: older builds keep reading it, and
+- Saved under a new key (`procRows`). The old `procRules` stays as it is: older builds keep reading it, and
   **Restore my old rules** (through 4.10 and 4.11) converts it again. The key goes when the old engine does.
 - **Both engines go into the rows.** The old engine's procs (`PROC_CUES`, `SPELL_PROC_CUES`, `TARGET_TYPE_CUES`,
   `LOW_HEALTH_CUES`) and the built-in proc rules become built-in rows; a built-in row keeps the key of the Procs row it
@@ -248,8 +248,12 @@ starting point fills a new editor; there is no "Start from" inside it.
   same number, so it goes into the spell's rule sets from Glow rules of a **larger** number, whichever row. Where that
   set has a game-decided condition already and the No glow one is game-decided too, the set gets both (up to 3)
   and the spell is marked "Check this spell".
-- **Built-in backups** move into the row they back up (Shadow Bolt: "Shadow Trance is up" or "Instant now", one row),
-  so they don't draw a second glow.
+- **Built-in backups stay rows of their own** (Shadow Bolt (backup), Lightning Bolt (Clearcasting backup)), with their
+  switches and looks (decided 2026-12-05); with two glows a button they may glow beside the row they back up.
+- **Until the UI (step 3)** the engine converts the old keys on the fly each time they change, and reads the built-in rows
+  with the result, as the old Proc rules tab still edits `procRules`. Saving the result once comes with the new UI.
+- **Whose a rule set is** isn't saved: in a built-in row, a buff the row doesn't ask for by default is the player's, and
+  may be told by the addon's memory (as an own row's buffs are).
 - Converted as off: own rules saved while the beta switch was off. A group row switched off stays a row switched off.
 - **Four answers change on purpose**, and the fuzz test against the old engine expects exactly these:
   1. an unknown No glow condition now keeps the spell dark;

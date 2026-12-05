@@ -87,14 +87,18 @@ describe("a rule of the player's on the health", () => {
 
 describe("a buff of the player's rule in a fight", () => {
     const RULE = { spellId: HOLY_STRIKE.id, kind: "buff", value: HOLY_SHIELD, result: "glow", priority: 1 };
+    const HAMMER: SpellDefinition = { id: 24275, name: "Hammer of Wrath", rank: 1, icon: 132326, isHarmful: true };
 
     function createPaladin(saved: Record<string, unknown> = {}): World {
         const world = createWorld(
             (state) => {
                 playAs(state, PALADIN);
                 learnSpell(state, HOLY_STRIKE);
+                learnSpell(state, HAMMER);
+                state.unusableSpells[HAMMER.id] = true;
                 state.spells[HOLY_SHIELD] = { id: HOLY_SHIELD, name: HOLY_SHIELD_NAME, rank: 1, icon: 135880 };
                 state.bars[1] = HOLY_STRIKE.id;
+                state.bars[2] = HAMMER.id;
                 state.buffCatalog.push({ spellId: HOLY_SHIELD, isHiddenByDefault: true });
             },
             { shouldUseProcRules: true, procRules: [RULE], ...saved },
@@ -113,6 +117,18 @@ describe("a buff of the player's rule in a fight", () => {
         world.fire("PLAYER_REGEN_DISABLED");
         world.advance(1);
         expect(world.glowsOn(1)).toBe(1);
+    });
+
+    it("is told by the memory in the row of a built-in rule too (no group, on Hammer of Wrath)", () => {
+        const world = createPaladin({ procRules: [{ ...RULE, spellId: HAMMER.id }] });
+        world.state.auras.push(world.makeAura(HOLY_SHIELD_NAME, HOLY_SHIELD, 10));
+        world.advance(1);
+        expect(world.glowsOn(2)).toBe(1);
+        world.state.isInCombat = true;
+        world.state.areAurasHidden = true;
+        world.fire("PLAYER_REGEN_DISABLED");
+        world.advance(1);
+        expect(world.glowsOn(2)).toBe(1);
     });
 
     it("is tracked by the Cooldown Manager, with full access", () => {

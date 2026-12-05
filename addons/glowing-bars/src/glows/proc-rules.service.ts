@@ -1,6 +1,7 @@
-// The engine of the proc rules (beta, "Use advanced proc rules"): the addon's own rules of the class, but those the player
-// switched off, and the player's own, as proc rows (see proc-rows-convert.ts): a spell glows while a rule set of one of its
-// rows holds (see proc-rows-evaluate.ts), with the look of the first such row. The conditions only the game knows (health,
+// The engine of the proc rules (beta, "Use advanced proc rules"): the addon's built-in proc rows of the class and the
+// player's own (see proc-rows-engine.ts), for now converted from the old rules each time they change (see
+// proc-rows-convert.ts): a spell glows while a rule set of one of its rows holds (see proc-rows-evaluate.ts), with the look
+// of the first such row. The conditions only the game knows (health,
 // stacks) are left to their own services.
 import { OnEvent } from "@wowkit/core";
 import {
@@ -23,7 +24,9 @@ import {
     type ProcConditionType,
     type ProcRule,
 } from "./proc-rules.interface";
-import { convertOldRules, type EngineCondition, type EngineRow } from "./proc-rows-convert";
+import { convertOldSettings } from "./proc-rows-convert";
+import { BUILT_IN_PROC_ROWS } from "./proc-rows.constants";
+import { listEngineRows, type EngineCondition, type EngineRow } from "./proc-rows-engine";
 import { isRuleSetLit } from "./proc-rows-evaluate";
 import type { StanceProcsService } from "./stance-procs.service";
 import type { BuffStateService } from "../character/buff-state.service";
@@ -211,16 +214,26 @@ export class ProcRulesService {
     private findRowsOf(spellId: number): EngineRow[] | undefined {
         if (this.rowsByName === undefined) {
             const byName = new LuaMap<string, EngineRow[]>();
-            const rules = this.listRules();
-            for (const rule of rules) byName.set(this.findSpellKey(rule.spellId), []);
+            // Only the spells with a rule that counts have rows, as before: one whose rules are all off goes by the game
+            for (const rule of this.listRules()) byName.set(this.findSpellKey(rule.spellId), []);
             const context = {
                 findSpellKey: (id: number) => this.findSpellKey(id),
                 isGroupOff: (id: number, group: string) => this.isGroupOff(id, group),
             };
-            for (const row of convertOldRules(rules, context)) byName.get(this.findSpellKey(row.spellId))!.push(row);
+            const builtIn = BUILT_IN_PROC_ROWS[this.player.getClassToken() ?? ""] ?? [];
+            const saved = convertOldSettings(this.listOldRules(), builtIn, context);
+            for (const row of listEngineRows(builtIn, saved)) byName.get(this.findSpellKey(row.spellId))?.push(row);
             this.rowsByName = byName;
         }
         return this.rowsByName.get(this.findSpellKey(spellId));
+    }
+
+    /** Every old rule: the class's built-in ones (those the player switched off, off) and the player's. */
+    private listOldRules(): BuiltInProcRule[] {
+        const disabled = this.settings.get("disabledProcRules");
+        const builtIn = BUILT_IN_PROC_RULES[this.player.getClassToken() ?? ""] ?? [];
+        const own = this.settings.get("procRules").map((rule) => ({ ...rule, isOwn: true }));
+        return [...builtIn.map((rule) => (disabled[buildProcRuleKey(rule)] === true ? { ...rule, isOff: true } : rule)), ...own];
     }
 
     private findSpellKey(spellId: number): string {
