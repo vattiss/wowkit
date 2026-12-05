@@ -365,7 +365,10 @@ between: a public beta has either the old proc rules whole or the new ones whole
      only own rows have the Name box (a built-in row's `changed` entry holds rule sets only); a row whose rule sets are
      all off stays on the Procs tab, dark, to switch back on; the CDM note says where the buff stands, its Turn on
      button waits for part D.
-   - **D.** The editor, a popup over the rules window, opened from the starting points; `MenuChoice.isDisabled`.
+   - **D.** The editor, a popup over the rules window, opened from the starting points; `MenuChoice.isDisabled`. Done
+     2026-12-05: a condition the game decides takes a compare box in place of NOT (NOT is that compare turned round:
+     "below 3 stacks (0–2)", "35% or more"), and the words everywhere say it so; the buff list holds the buffs the class's
+     and the player's rows ask for and the Cooldown Manager's buff groups; Turn on (the CDM note) sets the access to Full.
    - **E.** The add row (Name, a typed name, a link, a drop from the spellbook; a new proc is saved in `procRows`
      only), the tooltip line and the Log.
    - **F.** Check this spell marks, the one-time note, the Suggested card with Evocation and Fire Blast.

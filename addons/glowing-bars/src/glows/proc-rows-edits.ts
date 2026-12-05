@@ -7,7 +7,14 @@ import type { StyleService } from "../settings/style.service";
 import { buildGroupSwitchKey } from "./proc-rules.interface";
 import type { ProcRulesService } from "./proc-rules.service";
 import { findBuiltInRow } from "./proc-rows-saved";
-import { copyRuleSets, isSameRuleSets, type ProcRow, type ProcRuleSet, type SavedProcRows } from "./proc-rows.interface";
+import {
+    copyRuleSets,
+    isSameRuleSets,
+    type ProcCondition,
+    type ProcRow,
+    type ProcRuleSet,
+    type SavedProcRows,
+} from "./proc-rows.interface";
 
 /** What a rule set says of itself in the rules window's columns. */
 export type RuleSetFlag = "isOff" | "isLogged";
@@ -58,6 +65,21 @@ export class ProcRowsEdits {
         this.changeRuleSets(rowId, (ruleSets) => {
             ruleSets.splice(math.min(index, ruleSets.length), 0, ruleSet);
         });
+    }
+
+    /** The rule set at this place takes these conditions (its Enabled and Log stay); none: a new one, at the end. */
+    saveRuleSet(rowId: string, index: number | undefined, conditions: ProcCondition[]): void {
+        const copied = conditions.map((condition) => ({ ...condition }));
+        this.changeRuleSets(rowId, (ruleSets) => {
+            const ruleSet = index !== undefined ? ruleSets[index] : undefined;
+            if (ruleSet !== undefined) ruleSet.conditions = copied;
+            else ruleSets.push({ conditions: copied });
+        });
+    }
+
+    /** The player's own rows as saved. */
+    listOwnRows(): ProcRow[] {
+        return this.procRules.readSavedRows().own;
     }
 
     /** A built-in row follows the addon's rule sets again. */

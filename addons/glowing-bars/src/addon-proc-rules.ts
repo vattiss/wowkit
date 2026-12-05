@@ -40,7 +40,8 @@ export function makeProcRulesTab(game: Game, texts: Texts, procRules: ProcRulesS
     const { locale, settings, messages, styles } = texts;
     const edits = new ProcRowsEdits(settings, procRules, styles, game.spells);
     const noteGame = { locale, spells: game.spells, viewer: game.cooldownViewer, settings };
-    const rulesGear = new ProcRowsGear(locale, game.spells, procRules, new ProcRowWindow(locale, game.spells, edits, messages, noteGame));
+    const editorGame = { locale, spells: game.spells, player: game.player, viewer: game.cooldownViewer };
+    const rulesGear = new ProcRowsGear(locale, game.spells, procRules, new ProcRowWindow(locale, edits, messages, noteGame, editorGame));
     const switches = new TabSwitches(new ProcsSwitch(locale, settings, procRules), new DebuffsSwitch(locale, settings));
     return { switches, rulesGear };
 }

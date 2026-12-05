@@ -1,6 +1,6 @@
 // The Note of a rule set in the rules window: what to know of it, the most important first. More in-combat conditions than
-// a glow can take is an error; a buff the Cooldown Manager can't tell in a fight says where it stands there; a rule set the
-// game lights in a fight can only fade there.
+// a glow can take is an error; a buff the Cooldown Manager can't tell in a fight says where it stands there (with Turn on
+// where it needs full access); a rule set the game lights in a fight can only fade there.
 import type { CooldownViewerService, SpellsService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { AddonSettingsService } from "../settings/settings.interface";
@@ -14,6 +14,8 @@ export interface RuleSetNote {
     text: string;
     tip?: string;
     isWarning: boolean;
+    /** The Cooldown Manager would track the buff with full access: Turn on gives it. */
+    hasTurnOn?: boolean;
 }
 
 /** What the notes need of the game. */
@@ -35,7 +37,7 @@ export function findRuleSetNote(ruleSet: ProcRuleSet, game: NoteGame): RuleSetNo
         if (status === "tracked") continue;
         const texts = CDM_TEXTS[status];
         const text = string.format(locale.getText("NOTE_CDM"), `${texts.color}${locale.getText(texts.label)}|r`);
-        return { text, tip: locale.getText(texts.tip), isWarning: status !== "reload" };
+        return { text, tip: locale.getText(texts.tip), isWarning: status !== "reload", hasTurnOn: status === "byHand" ? true : undefined };
     }
     return gates > 0 ? { text: locale.getText("NOTE_FADE_ONLY"), tip: locale.getText("TIP_FADE_ONLY"), isWarning: false } : undefined;
 }

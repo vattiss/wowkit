@@ -17,7 +17,13 @@ export interface MenuChoice {
     label: string;
     isChosen: (this: void) => boolean;
     choose: (this: void) => void;
+    /** Greyed out, with why in its label; a click on it does nothing. */
+    isDisabled?: boolean;
+    reason?: string;
 }
+
+/** The grey of a choice that can't be picked. */
+const DISABLED_COLOR = "|cff808080";
 
 /** A click on the button lists the choices; picking one, a click elsewhere or Escape closes the list. */
 export function connectChoiceMenu(button: Button, listChoices: () => MenuChoice[]): void {
@@ -77,9 +83,10 @@ class ChoiceList {
         let textWidth = 0;
         choices.forEach((choice, index) => {
             const line = this.lines[index] ?? this.createLine(index);
-            line.label.SetText(choice.label);
+            line.label.SetText(describeChoice(choice));
             line.check.SetShown(choice.isChosen());
             line.button.SetScript("OnClick", () => {
+                if (choice.isDisabled === true) return;
                 this.hide();
                 choice.choose();
             });
@@ -118,6 +125,13 @@ class ChoiceList {
         this.lines.push(line);
         return line;
     }
+}
+
+/** What a choice's line says: a greyed one in grey, why in brackets after it. */
+function describeChoice(choice: MenuChoice): string {
+    if (choice.isDisabled !== true) return choice.label;
+    const reason = choice.reason !== undefined ? ` (${choice.reason})` : "";
+    return `${DISABLED_COLOR}${choice.label}${reason}|r`;
 }
 
 /** A dark brown box with a thin bronze border, over the windows. */

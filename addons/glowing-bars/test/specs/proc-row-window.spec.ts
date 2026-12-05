@@ -1,83 +1,33 @@
 // The rules window of a proc row, opened by its gear on the Procs tab: a rule set switched off and logged, deleted and put
 // back, a built-in row back to the addon's, a row of the player's renamed (its look with it) and deleted, and the notes.
-import { createWorld, describe, expect, it, learnSpell, PALADIN, playAs, type FakeFrame, type World } from "@wowkit/test-kit";
-import { findGear, showTab, toggleTable } from "./table.helpers";
+import { describe, expect, it, learnSpell } from "@wowkit/test-kit";
+import { findGear, toggleTable } from "./table.helpers";
+import {
+    answer,
+    click,
+    findButton,
+    HAMMER,
+    HAMMER_ROW,
+    HOLY_STRIKE,
+    INSTANT,
+    listLines,
+    MINE,
+    openProcs,
+    openWindow,
+    readRows,
+    typeInto,
+    USABLE,
+} from "./proc-row-window.helpers";
 
-const HOLY_STRIKE = { id: 407676, name: "Holy Strike", rank: 1, icon: 135891, isHarmful: true };
-const HAMMER = { id: 24275, name: "Hammer of Wrath", rank: 1, icon: 132326, isHarmful: true };
-const HAMMER_ROW = "PALADIN.hammerOfWrath";
-const MINE = "Holy Strike (mine)";
-const USABLE = { conditions: [{ type: "usable" }] };
-const INSTANT = { conditions: [{ type: "instant" }] };
 const DEFAULTS = "Defaults";
 const DELETE_ROW = "Delete row";
 const UNDO = "Undo";
 
-interface SavedRows {
-    own: { id: string; name?: string; ruleSets: unknown[] }[];
-    changed: Record<string, unknown>;
-}
-
-/** A paladin with Holy Strike and Hammer of Wrath, a row of the player's on Holy Strike, the Procs tab open. */
-function openProcs(
-    ownRows: unknown[] = [{ id: "own.1", spellId: HOLY_STRIKE.id, name: "mine", ruleSets: [USABLE, INSTANT] }],
-    saved = {},
-): World {
-    const world = createWorld(
-        (state) => {
-            playAs(state, PALADIN);
-            learnSpell(state, HOLY_STRIKE);
-            learnSpell(state, HAMMER);
-        },
-        { shouldUseProcRules: true, procRows: { own: ownRows, changed: {}, deleted: {}, isConverted: true }, ...saved },
+function enterName(world: ReturnType<typeof openProcs>, window: ReturnType<typeof openWindow>, name: string): void {
+    typeInto(
+        world.frames.find((frame) => frame.parent === window && frame.frameType === "EditBox")!,
+        name,
     );
-    world.advance(1);
-    toggleTable();
-    showTab(world, "Procs");
-    return world;
-}
-
-function openWindow(world: World, label: string): FakeFrame {
-    const gear = findGear(world, label);
-    gear.scripts.OnClick!(gear);
-    return world.frames.find((frame) => frame.name === "GlowingBarsProcRow")!;
-}
-
-function readRows(world: World): SavedRows {
-    return world.getSavedSettings()!.procRows as SavedRows;
-}
-
-/** The lines of the rule sets the window shows: what each says, its Enabled and Log, its note and bin. */
-function listLines(world: World, window: FakeFrame): { words: string; enabled: FakeFrame; log: FakeFrame; note: string; bin: FakeFrame }[] {
-    const lines = world.frames.filter(
-        (frame) => frame.parent === window && frame.frameType === "Frame" && frame.isShown && frame.fontStrings.length === 2,
-    );
-    return lines.map((line) => {
-        const [enabled, log] = world.frames.filter((frame) => frame.parent === line && frame.frameType === "CheckButton");
-        const bin = world.frames.find((frame) => frame.parent === line && frame.frameType === "Button")!;
-        return { words: line.fontStrings[0]!.text ?? "", enabled: enabled!, log: log!, note: line.fontStrings[1]!.text ?? "", bin };
-    });
-}
-
-function findButton(world: World, window: FakeFrame, text: string): FakeFrame | undefined {
-    return world.frames.find((frame) => frame.parent === window && frame.frameType === "Button" && frame.text === text && frame.isShown);
-}
-
-function click(button: FakeFrame, isChecked?: boolean): void {
-    if (isChecked !== undefined) button.isChecked = isChecked;
-    button.scripts.OnClick!(button);
-}
-
-/** Says yes to the window's question with this button. */
-function answer(world: World, text: string): void {
-    const box = world.frames.find((frame) => frame.name === "GlowingBarsProcRowQuestion")!;
-    click(world.frames.find((frame) => frame.parent === box && frame.text === text)!);
-}
-
-function enterName(world: World, window: FakeFrame, name: string): void {
-    const box = world.frames.find((frame) => frame.parent === window && frame.frameType === "EditBox")!;
-    box.text = name;
-    box.scripts.OnEditFocusLost!(box);
 }
 
 describe("the rules window of a built-in row", () => {
@@ -181,6 +131,24 @@ describe("the notes of the rules window", () => {
             "CDM: |cff9d9d9dno CDM|r",
             "More than 3 in-combat conditions: can't work in combat",
         ]);
+        toggleTable();
+    });
+
+    it("offer Turn on where the Cooldown Manager needs full access to track the buff", () => {
+        const shield = { id: 1297901, name: "Sacred Shield", rank: 1, icon: 1, isHelpful: true };
+        const ownRows = [
+            { id: "own.1", spellId: HOLY_STRIKE.id, name: "mine", ruleSets: [{ conditions: [{ type: "buff", value: shield.id }] }] },
+        ];
+        const world = openProcs(ownRows, { cooldownManagerAccess: "readOnly" }, (state) => {
+            learnSpell(state, shield);
+            state.buffCatalog.push({ spellId: shield.id, isHiddenByDefault: true });
+        });
+        const window = openWindow(world, MINE);
+        expect(listLines(world, window)[0]!.note).toBe("CDM: |cffff8020by hand|r");
+        click(listLines(world, window)[0]!.turnOn);
+        expect(world.getSavedSettings()!.cooldownManagerAccess).toBe("full");
+        expect(listLines(world, window)[0]!.note).toBe("CDM: |cffffd100/reload|r");
+        expect(listLines(world, window)[0]!.turnOn.isShown).toBe(false);
         toggleTable();
     });
 });
