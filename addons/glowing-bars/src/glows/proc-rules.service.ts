@@ -214,18 +214,29 @@ export class ProcRulesService {
     private findRowsOf(spellId: number): EngineRow[] | undefined {
         if (this.rowsByName === undefined) {
             const byName = new LuaMap<string, EngineRow[]>();
-            // Only the spells with a rule that counts have rows, as before: one whose rules are all off goes by the game
+            // Only the spells with a rule that counts, or added, have rows, as before: one whose rules are all off goes by the game
+            const addedProcs = this.listAddedProcs();
             for (const rule of this.listRules()) byName.set(this.findSpellKey(rule.spellId), []);
+            for (const spellId of addedProcs) byName.set(this.findSpellKey(spellId), byName.get(this.findSpellKey(spellId)) ?? []);
             const context = {
                 findSpellKey: (id: number) => this.findSpellKey(id),
                 isGroupOff: (id: number, group: string) => this.isGroupOff(id, group),
             };
             const builtIn = BUILT_IN_PROC_ROWS[this.player.getClassToken() ?? ""] ?? [];
-            const saved = convertOldSettings(this.listOldRules(), builtIn, context);
+            const defaultRules = BUILT_IN_PROC_RULES[this.player.getClassToken() ?? ""] ?? [];
+            const saved = convertOldSettings({ rules: this.listOldRules(), defaultRules, addedProcs }, builtIn, context);
             for (const row of listEngineRows(builtIn, saved)) byName.get(this.findSpellKey(row.spellId))?.push(row);
             this.rowsByName = byName;
         }
         return this.rowsByName.get(this.findSpellKey(spellId));
+    }
+
+    /** The procs the player added by their IDs on the Procs tab. */
+    private listAddedProcs(): number[] {
+        return this.settings
+            .get("addedSpells")
+            .filter((spell) => spell.reminderType === "proc")
+            .map((spell) => spell.id);
     }
 
     /** Every old rule: the class's built-in ones (those the player switched off, off) and the player's. */

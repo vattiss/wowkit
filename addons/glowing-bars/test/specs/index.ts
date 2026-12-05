@@ -136,3 +136,5 @@ import "./debuff-stacks-brute.spec";
 import "./debuff-lengths.spec";
 import "./debuff-cdm.spec";
 import "./proc-rows-saved.spec";
+import "./proc-rows-added.spec";
+import "./proc-rows-engines-fuzz.spec";

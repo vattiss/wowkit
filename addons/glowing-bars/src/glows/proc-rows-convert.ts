@@ -94,21 +94,46 @@ function isSameRuleSets(a: ProcRuleSet[], b: ProcRuleSet[]): boolean {
     });
 }
 
-/**
- * The old rules (the built-in ones, those switched off with isOff, and the player's) as the proc rows are saved. A row of a
- * built-in rule's group (or of no group) of a spell is that built-in row: kept by its ID where it differs from the addon's,
- * the player's rules of the same group in it. Every other row is the player's own. A No glow rule of a group switched off
- * on the Procs tab blocks nothing, as before.
- */
-export function convertOldSettings(rules: BuiltInProcRule[], builtInRows: ProcRow[], context: ConvertContext): SavedProcRows {
-    const saved = createProcRows();
+/** What the old proc rules of a class were: the player's settings, and the addon's built-in rules they started from. */
+export interface OldProcSettings {
+    /** Every old rule: the class's built-in ones (those the player switched off, isOff) and the player's. */
+    rules: BuiltInProcRule[];
+    /** The class's built-in rules as the addon made them. */
+    defaultRules: BuiltInProcRule[];
+    /** The procs the player added by their IDs on the Procs tab. */
+    addedProcs: number[];
+}
+
+/** The rows of the old rules, by their spell's key and name. */
+function mapRows(rules: ProcRule[], context: ConvertContext): LuaMap<string, ProcRow> {
+    const rows = new LuaMap<string, ProcRow>();
     for (const list of splitBySpell(rules, context)) {
-        for (const row of convertSpell(list, context)) {
-            const spellKey = context.findSpellKey(row.spellId);
-            const builtIn = builtInRows.find((each) => each.name === row.name && context.findSpellKey(each.spellId) === spellKey);
-            if (builtIn === undefined) saved.own.push({ ...row, id: buildOwnRowId(saved.own.length + 1) });
-            else if (!isSameRuleSets(row.ruleSets, builtIn.ruleSets)) saved.changed[builtIn.id] = row.ruleSets;
-        }
+        for (const row of convertSpell(list, context)) rows.set(`${context.findSpellKey(row.spellId)}|${row.name ?? ""}`, row);
+    }
+    return rows;
+}
+
+/**
+ * The old rules as the proc rows are saved. A row of a built-in rule's group (or of no group) of a spell is that built-in
+ * row, kept by its ID only where the player changed it (it differs from the row of the addon's old rules): the player's
+ * rules of the same group join it. Every other row is the player's own. A No glow rule of a group switched off on the Procs
+ * tab blocks nothing, as before. A proc the player added by its ID, with no row from the rules, becomes a row of theirs lit
+ * while the game calls it usable, as it glowed.
+ */
+export function convertOldSettings(old: OldProcSettings, builtInRows: ProcRow[], context: ConvertContext): SavedProcRows {
+    const saved = createProcRows();
+    const defaults = mapRows(old.defaultRules, context);
+    for (const [key, row] of mapRows(old.rules, context)) {
+        const spellKey = context.findSpellKey(row.spellId);
+        const builtIn = builtInRows.find((each) => each.name === row.name && context.findSpellKey(each.spellId) === spellKey);
+        const unchanged = defaults.get(key);
+        if (builtIn === undefined) saved.own.push({ ...row, id: buildOwnRowId(saved.own.length + 1) });
+        else if (unchanged === undefined || !isSameRuleSets(row.ruleSets, unchanged.ruleSets)) saved.changed[builtIn.id] = row.ruleSets;
+    }
+    const hasRow = (spellKey: string) => [...builtInRows, ...saved.own].some((row) => context.findSpellKey(row.spellId) === spellKey);
+    for (const spellId of old.addedProcs) {
+        if (hasRow(context.findSpellKey(spellId))) continue;
+        saved.own.push({ id: buildOwnRowId(saved.own.length + 1), spellId, ruleSets: [{ conditions: [{ type: "usable" }] }] });
     }
     saved.isConverted = true;
     return saved;
