@@ -8,6 +8,7 @@ import { buildGroupSwitchKey } from "./proc-rules.interface";
 import type { ProcRulesService } from "./proc-rules.service";
 import { findBuiltInRow } from "./proc-rows-saved";
 import {
+    buildOwnRowId,
     copyRuleSets,
     isSameRuleSets,
     type ProcCondition,
@@ -75,6 +76,19 @@ export class ProcRowsEdits {
             if (ruleSet !== undefined) ruleSet.conditions = copied;
             else ruleSets.push({ conditions: copied });
         });
+    }
+
+    /** A new row of the player's for the spell, of no rule set yet; its ID, or none when the spell has a row of that name. */
+    addOwnRow(spellId: number, name: string | undefined): string | undefined {
+        const saved = this.copySaved();
+        const isTaken = saved.own.some((row) => row.spellId === spellId && row.name === name);
+        if (isTaken || this.procRules.findRow(spellId, name) !== undefined) return undefined;
+        let next = 1;
+        while (saved.own.some((row) => row.id === buildOwnRowId(next))) next++;
+        const id = buildOwnRowId(next);
+        saved.own.push({ id, spellId, name, ruleSets: [] });
+        this.settings.change("procRows", saved);
+        return id;
     }
 
     /** The player's own rows as saved. */

@@ -14,6 +14,7 @@ import { findReagentRowEntry } from "../reagents/reagents.service";
 import type { BelowLimitsService } from "../reminders/below-limits.service";
 import type { AddableType } from "../settings/settings.interface";
 import { formatBefore, hasBefore, parseBefore } from "./before-time";
+import type { ProcAdd } from "./proc-add";
 
 /** How faded the spell rows of a type that is switched off are. */
 const TYPE_OFF_ALPHA = 0.4;
@@ -43,6 +44,8 @@ export class StyleEditsService {
     private chosenType: AddableType = ADDABLE_TYPES[0]!;
     /** The add row's type button says the type picked. */
     private showChosenType: (this: void) => void = () => undefined;
+    /** The add row's way for a proc while the proc rules are on (beta): a row of the player's, with a name. */
+    private procAdd: ProcAdd | undefined;
     /** The header over the add row, drawn this time: it says which ID the type picked takes. */
     private addHeader: FontString | undefined;
 
@@ -187,6 +190,10 @@ export class StyleEditsService {
     }
 
     /** The add row offers these types (the ones of the tab shown, in the order of ADDABLE_TYPES); the first is picked anew. */
+    useProcAdd(procAdd: ProcAdd): void {
+        this.procAdd = procAdd;
+    }
+
     useAddTypes(types: AddableType[]): void {
         this.addTypes = ADDABLE_TYPES.filter((reminderType) => types.includes(reminderType));
         if (!this.addTypes.includes(this.chosenType)) this.chosenType = this.addTypes[0] ?? ADDABLE_TYPES[0]!;
@@ -227,6 +234,7 @@ export class StyleEditsService {
             typeButton.SetText(this.locale.getText(TYPE_TEXTS[this.chosenType]));
             tip.SetText(`${this.locale.getText(ADD_TIPS[this.chosenType])} ${this.locale.getText("TIP_ADD_IDS")}`);
             this.addHeader?.SetText(this.locale.getText(isItem ? "HDR_TABLE_ADD_ITEM" : "HDR_TABLE_ADD_SPELL"));
+            this.procAdd?.show(this.chosenType);
         };
         connectChoiceMenu(typeButton, () =>
             this.addTypes.map((reminderType) => ({
@@ -243,12 +251,23 @@ export class StyleEditsService {
         addButton.SetSize(80, 24);
         addButton.SetPoint("LEFT", frame, "LEFT", COLUMN.name.x + 262, 0);
         addButton.SetText(this.locale.getText("BTN_ADD"));
+        this.procAdd?.attach(frame, box, COLUMN.name.x + 352);
+        this.procAdd?.show(this.chosenType);
         addButton.SetScript("OnClick", () => {
+            if (this.procAdd?.isUsed(this.chosenType) === true) return this.addProcRow(box, this.procAdd);
             const spellId = tonumber(box.GetText());
             if (spellId !== undefined && this.addSpell(spellId, this.chosenType)) box.SetText("");
             box.ClearFocus();
         });
         return frame;
+    }
+
+    /** Adds a row of the player's for a proc (beta), or says why not. */
+    private addProcRow(box: EditBox, procAdd: ProcAdd): void {
+        const problem = procAdd.add(box.GetText() ?? "");
+        if (problem === undefined) box.SetText("");
+        else this.showProblem(problem, ERROR_COLOR);
+        box.ClearFocus();
     }
 
     /** Adds a spell or item as the type picked, or says why not (unknown ID, listed already, surely wrong type). */

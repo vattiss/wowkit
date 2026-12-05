@@ -29,6 +29,9 @@ const WINDOW_LEVEL = 500;
 const LINES_TOP = 100;
 const BOTTOM_HEIGHT = 56;
 const BUTTON_WIDTH = 100;
+/** The starting points an empty row lists, two a line, under its words. */
+const START_WIDTH = 220;
+const START_COLUMNS = 2;
 
 interface WindowParts {
     window: Frame;
@@ -36,6 +39,7 @@ interface WindowParts {
     nameLabel: FontString;
     nameBox: EditBox;
     none: FontString;
+    starts: Button[];
     undo: Button;
     defaults: Button;
     deleteRow: Button;
@@ -99,11 +103,14 @@ export class ProcRowWindow {
             fillSetLine(line, words, ruleSet, findRuleSetNote(ruleSet, this.noteGame), this.actions);
         });
         for (let i = row.ruleSets.length; i < this.lines.length; i++) this.lines[i]!.frame.Hide();
-        parts.none.SetShown(row.ruleSets.length === 0);
+        const isEmpty = row.ruleSets.length === 0;
+        parts.none.SetShown(isEmpty);
+        for (const start of parts.starts) start.SetShown(isEmpty);
         parts.undo.SetShown(this.deleted?.rowId === row.id);
         parts.defaults.SetShown(!isOwn && this.edits.isChanged(row.id));
         parts.deleteRow.SetShown(isOwn);
-        parts.window.SetHeight(LINES_TOP + math.max(1, row.ruleSets.length) * LINE_HEIGHT + BOTTOM_HEIGHT);
+        const lines = isEmpty ? 1 + math.ceil(STARTING_POINTS.length / START_COLUMNS) : row.ruleSets.length;
+        parts.window.SetHeight(LINES_TOP + lines * LINE_HEIGHT + BOTTOM_HEIGHT);
     }
 
     /** The row's spell, and its name in brackets. */
@@ -155,7 +162,8 @@ export class ProcRowWindow {
         ] as [number, TextKey][])
             this.addText(window, "GameFontNormalSmall", this.locale.getText(text), x, -80);
         const none = this.addText(window, "GameFontHighlightSmall", this.locale.getText("RULES_NONE"), AT.words, -(LINES_TOP + 6));
-        this.parts = { window, title, nameLabel, nameBox, none, ...this.createButtons(window) };
+        const starts = STARTING_POINTS.map((point, index) => this.createStart(window, point, index));
+        this.parts = { window, title, nameLabel, nameBox, none, starts, ...this.createButtons(window) };
         return this.parts;
     }
 
@@ -185,6 +193,18 @@ export class ProcRowWindow {
         const close = this.createButton(window, "BTN_CLOSE", WIDTH - 116, () => window.Hide());
         close.Show();
         return { undo, defaults, deleteRow };
+    }
+
+    /** A starting point of an empty row: it opens the editor on a new rule set of its conditions. */
+    private createStart(window: Frame, point: (typeof STARTING_POINTS)[number], index: number): Button {
+        const start = CreateFrame("Button", undefined, window, "UIPanelButtonTemplate");
+        start.SetSize(START_WIDTH, 22);
+        const column = index % START_COLUMNS;
+        const line = 1 + math.floor(index / START_COLUMNS);
+        start.SetPoint("TOPLEFT", window, "TOPLEFT", AT.words + column * (START_WIDTH + 10), -(LINES_TOP + line * LINE_HEIGHT));
+        start.SetText(this.locale.getText(point.text));
+        start.SetScript("OnClick", () => this.openEditor(undefined, point.conditions));
+        return start;
     }
 
     /** Asks first, then does it to the row shown. */

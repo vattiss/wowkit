@@ -78,6 +78,7 @@ export class HiddenRulesService {
     @Interval(200)
     updateGlows(): void {
         for (const key of this.litKeys) this.litKeys.delete(key);
+        this.procRules.forgetHiddenLit();
         let hasText = false;
         if (this.isAllowed()) {
             for (const row of this.procRules.listHiddenRows()) {
@@ -134,6 +135,7 @@ export class HiddenRulesService {
         ruleGlow.glow.setAlpha(style.glowPercent / 100);
         if (!applyGates(this.frameGates, ruleGlow.glow, specs)) return false;
         this.litKeys.add(key);
+        this.procRules.markHiddenLit(row.id, index);
         return percent !== undefined && !hasText && this.showText(spellId, rowId, style, percent);
     }
 

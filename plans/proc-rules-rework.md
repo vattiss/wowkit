@@ -370,7 +370,9 @@ between: a public beta has either the old proc rules whole or the new ones whole
      "below 3 stacks (0–2)", "35% or more"), and the words everywhere say it so; the buff list holds the buffs the class's
      and the player's rows ask for and the Cooldown Manager's buff groups; Turn on (the CDM note) sets the access to Full.
    - **E.** The add row (Name, a typed name, a link, a drop from the spellbook; a new proc is saved in `procRows`
-     only), the tooltip line and the Log.
+     only), the tooltip line and the Log. Done 2026-12-05: an empty row's window lists the starting points as buttons;
+     the name, link and drop work only while the switch is on (off, the add row is as it was); items wait for step 4.
+     The shift-click hook and the drop can't be run in the test kit: to check in the game.
    - **F.** Check this spell marks, the one-time note, the Suggested card with Evocation and Fire Blast.
    - Then the part moved from step 2: two readable rows of a spell lit at once.
 4. **Items (M):** #110 with the mana gem suggestion; spell ready; combo points if readable. If it holds up the test of

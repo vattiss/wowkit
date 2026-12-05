@@ -116,8 +116,13 @@ declare const ChatFrameUtil:
           OpenChat?: (this: void, text: string, chatFrame?: ChatFrame) => void;
           ChooseBoxForSend?: (this: void) => EditBox | undefined;
           ActivateChat?: (this: void, editBox: EditBox) => void;
+          /** A shift-click on a spell or item puts its link in the chat box that has the focus. */
+          InsertLink?: (this: void, link: string) => boolean;
       }
     | undefined;
+
+/** Runs the hook after the table's function each time it is called, the original untouched (FrameXML). */
+declare function hooksecurefunc(table: object, functionName: string, hook: (this: void, ...args: never[]) => void): void;
 
 declare function CreateColorFromHexString(hexColor: string): ColorMixin | undefined;
 
@@ -180,11 +185,15 @@ declare namespace Settings {
     ): SettingsInitializer;
     function CreateControlTextContainer(): SettingsControlTextContainer;
     function CreateSliderOptions(minValue: number, maxValue: number, step: number): SettingsSliderOptions;
-    function CreateSlider(category: SettingsCategory, setting: SettingsSetting, options: SettingsSliderOptions, tooltip?: string): SettingsInitializer;
+    function CreateSlider(
+        category: SettingsCategory,
+        setting: SettingsSetting,
+        options: SettingsSliderOptions,
+        tooltip?: string,
+    ): SettingsInitializer;
     /** Missing on some clients: check before use. */
     const CreateColorSwatch:
-        | ((this: void, category: SettingsCategory, setting: SettingsSetting, tooltip?: string) => SettingsInitializer)
-        | undefined;
+        ((this: void, category: SettingsCategory, setting: SettingsSetting, tooltip?: string) => SettingsInitializer) | undefined;
     function OpenToCategory(categoryId: number): void;
 }
 

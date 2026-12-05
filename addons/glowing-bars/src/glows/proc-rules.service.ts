@@ -37,10 +37,12 @@ export class ProcRulesService {
     /** The group of the rule that lit each spell at the last look; none: the spell's own row. */
     private readonly litGroups = new LuaMap<number, string>();
     /**
-     * The rows a rule set the addon can read lit at the last look (each, though the spell's glow takes the first one's look):
-     * a rule set of the same row only the game can light then has nothing to add.
+     * The rows a rule set the addon can read lit at the last look, with the place of that rule set (each row, though the
+     * spell's glow takes the first one's look): a rule set of the same row only the game can light then has nothing to add.
      */
-    private readonly litRows = new LuaSet<string>();
+    private readonly litRows = new LuaMap<string, number>();
+    /** The rows a rule set only the game can light in a fight may glow by now (the place of that rule set), see HiddenRulesService. */
+    private readonly hiddenLit = new LuaMap<string, number>();
     /** The rows with a rule set only the game can light in a fight, worked out with the others. */
     private hiddenRows: EngineRow[] = [];
     private readonly checks: ProcConditionChecks;
@@ -151,7 +153,7 @@ export class ProcRulesService {
     /** A new look at the procs: what was lit at the last one is forgotten, a spell not looked at again is lit by nothing. */
     forgetLit(): void {
         for (const [spellId] of this.litGroups) this.litGroups.delete(spellId);
-        for (const rowId of this.litRows) this.litRows.delete(rowId);
+        for (const [rowId] of this.litRows) this.litRows.delete(rowId);
     }
 
     /** Is the proc up by its rules? A spell with no rule (a proc added before the rules) goes by the game calling it usable. */
@@ -172,8 +174,9 @@ export class ProcRulesService {
         for (const row of rows) {
             this.litRows.delete(row.id);
             if (row.name !== undefined && enabledSpells[this.findSwitchKey(row)] === false) continue;
-            if (!row.ruleSets.some((ruleSet) => isRuleSetLit(ruleSet, check))) continue;
-            this.litRows.add(row.id);
+            const index = row.ruleSets.findIndex((ruleSet) => isRuleSetLit(ruleSet, check));
+            if (index < 0) continue;
+            this.litRows.set(row.id, index);
             lit.push(row);
         }
         return lit;
@@ -205,6 +208,30 @@ export class ProcRulesService {
     /** Did a rule set the addon can read light the row at the last look? */
     isRowLitNow(rowId: string): boolean {
         return this.litRows.has(rowId);
+    }
+
+    /** The rule set that lights the row now: one the addon read, else one the game may light in a fight (its glow up). */
+    findLitRuleSet(rowId: string): { index: number; isHidden: boolean } | undefined {
+        const read = this.litRows.get(rowId);
+        if (read !== undefined) return { index: read, isHidden: false };
+        const hidden = this.hiddenLit.get(rowId);
+        return hidden !== undefined ? { index: hidden, isHidden: true } : undefined;
+    }
+
+    /** The glows of the rule sets only the game can light are looked at again: none is up until marked. */
+    forgetHiddenLit(): void {
+        for (const [rowId] of this.hiddenLit) this.hiddenLit.delete(rowId);
+    }
+
+    /** The glow of this rule set, one only the game can light in a fight, is up (the first of the row's counts). */
+    markHiddenLit(rowId: string, index: number): void {
+        if (!this.hiddenLit.has(rowId)) this.hiddenLit.set(rowId, index);
+    }
+
+    /** The spell's rows on the Procs tab (any rank). */
+    listRowsOf(spellId: number): EngineRow[] {
+        this.ensureRows();
+        return this.tableRowsByName.get(this.findSpellKey(spellId)) ?? [];
     }
 
     /** The rows with a rule set only the game can light in a fight: lit by a service of their own (see HiddenRulesService). */
