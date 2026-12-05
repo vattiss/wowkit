@@ -343,8 +343,13 @@ between: a public beta has either the old proc rules whole or the new ones whole
 0. **The game checks** (done 2026-12-05 with a probe addon; see the results under In the game first).
 1. **The engine (L):** the data (rows, names, rule sets, NOT), the evaluator, stable IDs, the conversion of both
    engines with the fuzz test, the shared strings with the fixtures, Restore, the beta switch picking the engine.
+   Done 2026-12-05 but for what needs the UI (moved to step 3): saving the conversion once, Restore, the import tests
+   from the old exports.
 2. **In combat (L):** one service for the game-decided rules, percents as gates, NOT on them, Bulwark and Execute as
-   built-in rows, the stance condition.
+   built-in rows, the stance condition. Done 2026-12-05; a hidden rule set glows beside another lit row. Moved to after
+   step 3 (decided by the lead): two readable rows of one spell lit at once drawing two glows (the tick's glow, sound and
+   message go by spell today), and the tests of NOT on an in-combat condition, 2–3 of them in a rule set and a 4th refused
+   (only saved rows can hold them).
 3. **The UI (L):** the Rules column and its gear, the rules window (Enabled, Log, Note, Defaults) and the editor (the
    Proc rules tab goes), the Log, the tooltip line, greyed choices (`MenuChoice` gets `isDisabled` and a reason), names
    and links, the buff dropdown, Suggested for <class>, the note.
