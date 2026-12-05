@@ -5,6 +5,7 @@ import { createClock } from "./clock";
 import { createClientState, type ClientState, type FakeAura } from "./client-state";
 import { clearGlobal, readGlobal, defineValues } from "./define";
 import { createFrameRegistry, type FakeFrame } from "./frames";
+import { isShownThroughMasks } from "./frame-parts";
 import { installClock } from "./install-clock";
 import { installCurves } from "./install-curves";
 import { installActionBars, installAuras, installLateAddonButtons } from "./install-bars-and-auras";
@@ -56,7 +57,10 @@ export interface World {
      * made in the button, or anchored to it (the glow of a gamepad button is beside it).
      */
     glowsOnFrame(name: string): number;
-    /** The opacity of the glows showing on action button 1..12 (a glow faded by a hidden value is 0 or 1). */
+    /**
+     * The opacity of the glows showing on action button 1..12 (a glow faded by a hidden value is 0 or 1; one its masks keep
+     * dark, a gate shut, is 0).
+     */
     glowAlphasOn(button: number): number[];
     /** The text of the notice at the top of the screen; empty when it is not showing. */
     notice(): string;
@@ -67,6 +71,12 @@ export interface World {
     /** What the addon keeps in the account's saved data (## SavedVariables). */
     getAccountSaved(): Record<string, unknown> | undefined;
     findFrame(matches: (frame: FakeFrame) => boolean): FakeFrame | undefined;
+}
+
+/** Do the masks on the glow's art keep it dark (a gate shut, see glow-gate.utils)? */
+function isMaskedDark(glow: FakeFrame): boolean {
+    const art = [glow.ProcStartFlipbook, glow.ProcLoopFlipbook].filter((each) => each !== undefined);
+    return art.length > 0 && !art.every((each) => isShownThroughMasks(each!));
 }
 
 function loadAddon(): void {
@@ -204,7 +214,7 @@ export function createWorld(
             const buttonFrame = readGlobal(`ActionButton${button}`);
             return frames.all
                 .filter((frame) => frame.parent === buttonFrame && frame.template === "ActionButtonSpellAlertTemplate" && frame.isShown)
-                .map((frame) => frame.alpha);
+                .map((frame) => (isMaskedDark(frame) ? 0 : frame.alpha));
         },
         tooltipLines: (kind, id) => tooltips.show(kind, id),
         notice() {

@@ -3,7 +3,7 @@
 // the first number at which any rule holds decides, a Glow winning over a No glow of the same number; so a No glow rule
 // becomes "AND not …" in the rule sets of the spell's Glow rules of a larger number, whichever row they are in. Where the
 // old engine took an unknown No glow for "does not hold", NOT keeps it unknown and the rule set dark (on purpose).
-import { HIDDEN_TYPES, type BuiltInProcRule, type ProcRule } from "./proc-rules.interface";
+import { findGlowOnlyGroup, HIDDEN_TYPES, type BuiltInProcRule, type ProcRule } from "./proc-rules.interface";
 import {
     buildOwnRowId,
     createProcRows,
@@ -66,11 +66,13 @@ function convertSpell(rules: ProcRule[], context: ConvertContext): ProcRow[] {
     const byGroup = new LuaMap<string, ProcRow>();
     for (const rule of rules) {
         if (rule.result !== "glow") continue;
-        const groupKey = rule.group ?? "";
+        // A rule only the game decides in a fight had a row of its own, named by its condition where it had no group
+        const group = HIDDEN_TYPES.includes(rule.kind) ? findGlowOnlyGroup(rule) : rule.group;
+        const groupKey = group ?? "";
         let row = byGroup.get(groupKey);
         if (row === undefined) {
             // The ID is the saved row's to give (see convertOldSettings)
-            row = { id: groupKey, spellId: rule.spellId, name: rule.group, ruleSets: [] };
+            row = { id: groupKey, spellId: rule.spellId, name: group, ruleSets: [] };
             byGroup.set(groupKey, row);
             rows.push(row);
         }

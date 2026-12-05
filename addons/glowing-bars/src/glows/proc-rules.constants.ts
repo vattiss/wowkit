@@ -40,6 +40,8 @@ export const BUILT_IN_GROUPS = {
     clearcastingBackup: "Clearcasting backup",
     lowHealth: "low health",
     defensiveStance: "Defensive Stance",
+    /** Unsealed Wrath's rule has no group: its row is named by its condition (see findGlowOnlyGroup). */
+    unsealedWrathStacks: "3 stacks",
 };
 
 /** A rule that lights its spell, asked first, with no group. */
@@ -78,19 +80,19 @@ const LIGHTNING_BOLT: BuiltInProcRule[] = [
     { spellId: Shaman.LightningBolt, kind: "free", result: "glow", priority: 2, group: BUILT_IN_GROUPS.clearcastingBackup },
 ];
 
-/** The two rules on the health the addon lights by services of their own (and rows of their own on the Procs tab). */
-export const EXECUTE_HEALTH_RULE: BuiltInProcRule = {
+/** The two built-in rules on the health: each with a row of its own on the Procs tab. */
+const EXECUTE_HEALTH_RULE: BuiltInProcRule = {
     ...describeGlow(Warrior.Execute, "targetHealth", 20),
     group: BUILT_IN_GROUPS.defensiveStance,
 };
-export const BULWARK_HEALTH_RULE: BuiltInProcRule = {
+const BULWARK_HEALTH_RULE: BuiltInProcRule = {
     ...describeGlow(Paladin.TemplarsBulwark, "myHealth", 10),
     group: BUILT_IN_GROUPS.lowHealth,
 };
 
 /**
  * Unsealed Wrath at its most stacks, 3: its own icon in the Cooldown Manager glows (a Seal swap spends them). In a fight the
- * game hides the number, and only lets the glow through at 3 (see StackRulesService).
+ * game hides the number, and only lets the glow through at 3 (see HiddenRulesService).
  */
 const UNSEALED_WRATH: BuiltInProcRule = { ...describeGlow(Paladin.UnsealedWrath, "buffStacks", Paladin.UnsealedWrath), stacks: 3 };
 

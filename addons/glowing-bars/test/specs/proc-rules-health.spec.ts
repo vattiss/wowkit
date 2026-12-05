@@ -240,7 +240,8 @@ describe("the fixes of the proc rules' review", () => {
         expect(findRow(world, "Holy Light (my health below 35%)").sound.alpha < 1).toBe(true);
     });
 
-    it("lights one glow for two rules on the health of a spell in one group", () => {
+    // One row for both ranks; each rule set draws a glow of its own, as only the game knows which of them holds
+    it("lights a glow for each of two rules on the health of a spell's ranks in one group", () => {
         const RANK_2 = { ...HOLY_LIGHT, id: 639, rank: 2 };
         const world = createWorld(
             (state) => {
@@ -259,7 +260,7 @@ describe("the fixes of the proc rules' review", () => {
             },
         );
         world.advance(1);
-        expect(world.glowsOn(1)).toBe(1);
+        expect(world.glowsOn(1)).toBe(2);
     });
 
     it("lights no rule on the health of a spell switched off on its own row", () => {

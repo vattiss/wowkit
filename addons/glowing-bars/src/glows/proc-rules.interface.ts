@@ -1,7 +1,6 @@
 // The rules of the procs (beta, behind "Use advanced proc rules"): each rule is a spell and one condition; a spell with
 // several rules glows by the first priority at which one of them holds (the same number counts equally, the lowest is
 // asked first), and that rule's result and group decide whether it glows and with which row's look.
-import type { AddonSettingsService } from "../settings/settings.interface";
 
 /**
  * What a rule asks:
@@ -19,7 +18,7 @@ import type { AddonSettingsService } from "../settings/settings.interface";
  * - myMana: the player's mana is at or below `value` percent (only the game knows, as the health); never for a class with no
  *   mana (a warrior, a rogue)
  * - buffStacks: a buff (`value`) is on the player with at least `stacks` stacks; in a fight its icon in the Cooldown Manager
- *   tells, and the game alone compares the number (see StackRulesService)
+ *   tells, and the game alone compares the number (see HiddenRulesService)
  * - myRole: the player's role in the group (`value`, see GROUP_ROLES: 1 Tank, 2 Healer, 3 Damage), as the group finder or
  *   the raid assigned it; none assigned (solo, or a group that set none) holds for no role
  * - myTree: the talent tree with the most of the player's points (`value`, 1 to 3 in the class's order: a paladin's Holy,
@@ -139,11 +138,6 @@ export function findGlowOnlyGroup(rule: ProcRule): string {
     if (rule.kind === "buffStacks") return string.format("%d stacks", findRuleStacks(rule));
     const subject = rule.kind === "myMana" ? "my mana" : rule.kind === "myHealth" ? "my health" : "target health";
     return string.format("%s below %d%%", subject, rule.value ?? 0);
-}
-
-/** Has the player switched this built-in rule off, with the rules on? (The rules on the health are lit by services of their own.) */
-export function isBuiltInRuleOff(settings: AddonSettingsService, rule: ProcRule): boolean {
-    return settings.get("shouldUseProcRules") && settings.get("disabledProcRules")[buildProcRuleKey(rule)] === true;
 }
 
 /**

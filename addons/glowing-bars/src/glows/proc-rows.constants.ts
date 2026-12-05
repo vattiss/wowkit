@@ -2,12 +2,25 @@
 // in the same order. Each has a stable ID, which the player's changes are kept by. A row of no name keeps the look and
 // switch of the spell's row on the Procs tab; a named one those of the old rules' group of that name (BUILT_IN_GROUPS).
 import { Hunter, Mage, Paladin, Rogue, Shaman, Warlock, Warrior } from "@wowkit/wow-data";
+import { DEFENSIVE_EXECUTE_ROW, findLowHealthRow } from "../settings/style-defaults.constants";
 import { BUILT_IN_GROUPS, CREATURE_TYPES } from "./proc-rules.constants";
 import type { ProcConditionType } from "./proc-rules.interface";
 import type { ProcCondition, ProcRow, ProcRuleSet } from "./proc-rows.interface";
 
 /** The spells that hit only some creature types: where the game hides the target's type, their range check tells. */
 export const RANGE_FALLBACK_SPELLS: number[] = [Paladin.Exorcism];
+
+const BULWARK_ROW = "PALADIN.templarsBulwark";
+const EXECUTE_DEFENSIVE_ROW = "WARRIOR.executeDefensive";
+
+/**
+ * The built-in rows with a row of their own in the table, not their spell's or a group's: their look and switch stay where
+ * the services before the rows kept them.
+ */
+export const OWN_LOOK_ROWS: { [rowId: string]: number | undefined } = {
+    [BULWARK_ROW]: findLowHealthRow(Paladin.TemplarsBulwark),
+    [EXECUTE_DEFENSIVE_ROW]: DEFENSIVE_EXECUTE_ROW,
+};
 
 function checkFor(conditionType: ProcConditionType, value?: number): ProcCondition {
     return { type: conditionType, value };
@@ -64,7 +77,13 @@ const WARRIOR_ROWS: ProcRow[] = [
         matchAll(checkFor("afterParry")),
     ]),
     describeUsable("WARRIOR.execute", Warrior.Execute),
-    describeRow("WARRIOR.executeDefensive", Warrior.Execute, [matchAll(checkFor("targetHealth", 20))], BUILT_IN_GROUPS.defensiveStance),
+    // The game calls Execute unusable in Defensive Stance whatever the target's health: in a fight only it compares that
+    describeRow(
+        EXECUTE_DEFENSIVE_ROW,
+        Warrior.Execute,
+        [matchAll(checkFor("targetHealth", 20), checkFor("myStance", Warrior.DefensiveStance))],
+        BUILT_IN_GROUPS.defensiveStance,
+    ),
     describeUsable("WARRIOR.victoryRush", Warrior.VictoryRush),
 ];
 
@@ -75,11 +94,14 @@ const PALADIN_ROWS: ProcRow[] = [
         matchAll(checkFor("targetType", CREATURE_TYPES.Undead)),
         matchAll(checkFor("targetType", CREATURE_TYPES.Demon)),
     ]),
-    describeRow("PALADIN.templarsBulwark", Paladin.TemplarsBulwark, [matchAll(checkFor("myHealth", 10))], BUILT_IN_GROUPS.lowHealth),
+    describeRow(BULWARK_ROW, Paladin.TemplarsBulwark, [matchAll(checkFor("myHealth", 10))], BUILT_IN_GROUPS.lowHealth),
     // At its most stacks, 3: a Seal swap spends them; in a fight only the game compares the number
-    describeRow("PALADIN.unsealedWrath", Paladin.UnsealedWrath, [
-        matchAll({ type: "buffStacks", value: Paladin.UnsealedWrath, stacks: 3 }),
-    ]),
+    describeRow(
+        "PALADIN.unsealedWrath",
+        Paladin.UnsealedWrath,
+        [matchAll({ type: "buffStacks", value: Paladin.UnsealedWrath, stacks: 3 })],
+        BUILT_IN_GROUPS.unsealedWrathStacks,
+    ),
 ];
 
 export const BUILT_IN_PROC_ROWS: { [classToken: string]: ProcRow[] | undefined } = {
