@@ -73,17 +73,15 @@ The conditions of today, and the new ones:
   stacks)", "below 35%", "3 or more". The same words in the window, the editor and the tooltip.
   - **NOT works on them too:** it flips the compare (not "below 3" = "3 or more"), the other side of the same gate.
   - Each rule set draws its own glow, gated by its game-decided condition.
-  - **More than one in a rule set is allowed, with a warning.** Each puts a mask of its own on the glow; one mask is
-    proven, two or more are not (Blizzard's own code puts up to 3 on a texture: `GetNumMaskTextures() < 3` in
-    `EncounterTimelineTrackView.lua`). The Note column warns: "2 in-combat conditions: may not work in combat". The game
-    check sets how many a glow takes; past that the warning becomes an error ("can't work in combat") and the rule set
-    lights nothing in a fight.
+  - **Up to 3 in a rule set.** Each puts a mask of its own on the glow, and a texture takes 3 at most (checked in the
+    game: 1, 2 and 3 masks fed the hidden health percent show in their ranges in combat, NOT too; a 4th fails). A 4th
+    is an error in the Note column and the editor ("more than 3 in-combat conditions: can't work in combat"), and that
+    rule set lights nothing in a fight.
   - Percents become gates too (a StatusBar fed the game's hidden percent), so the glow's alpha stays free. A mask works
     on textures only: the faded message of a percent rule keeps its curve (`ValueCurvesService`); only the glow is gated.
   - Such a glow can only fade in and out: no sound, repeat or glow time (nobody knows when it starts). The row's
     settings grey those out with the reason while it has such a condition.
-  - A range ("2–3 stacks") is two such conditions in one set ("Heating Up at least 2 AND Heating Up below 4"), with the
-    same warning.
+  - A range ("2–3 stacks") is two such conditions in one set ("Heating Up at least 2 AND Heating Up below 4").
 
 ### The look
 
@@ -156,8 +154,8 @@ Add:  Type [Proc v]  Spell or item ID [     ]  Name [Heating Up  ]  [Add]
 - **The gear** works like the message's: dim until the row's rule sets were changed. Its tooltip lists them ("Glowing
   when: Hot Streak is up"); a click opens the row's rules window.
 - **The add row** gets a **Name** box beside the spell ID. The ID box also takes a typed name, a shift-click link
-  (`ChatFrameUtil.InsertLink` hooked) or a drop from the bags (from the bars only if the game check shows the bar keeps
-  its spell; item names only for items the game has seen). Adding opens the new row's rules window on the starting
+  (`ChatFrameUtil.InsertLink` hooked) or a drop from the spellbook or the bags (not from the bars: the bar loses its
+  spell; item names only for items the game has seen). Adding opens the new row's rules window on the starting
   points. An item with a rule (Mana Ruby) gets its row here, not on Consumables.
 - A row's Enabled switches that row alone.
 - While the beta switch is off, the Procs tab is today's, without the Rules column, and the old engine lights it.
@@ -180,8 +178,8 @@ One row at a time, itself a small table:
 - **Enabled** switches a rule set (the word is Enabled everywhere, as in the table).
 - **Log** (see below) writes to the chat what the game hid in a fight for this rule set.
 - **Note** says what to know, with the table's own warning icon: "not in the Cooldown Manager" (with a button that
-  turns it on; tracking a buff needs a reload, and the button says so), "in combat: fade only", "2 in-combat
-  conditions: may not work in combat".
+  turns it on; tracking a buff needs a reload, and the button says so), "in combat: fade only", "more than 3
+  in-combat conditions: can't work in combat".
 - A click on a rule set opens the editor; each has a bin, far from Enabled, and a deletion can be undone.
 - **Defaults** on a built-in row that was changed (see Built-in rows).
 - There is no live "now" view: the options close in a fight, where it would matter. The Log does that job.
@@ -206,8 +204,8 @@ starting point fills a new editor; there is no "Start from" inside it.
 - The first box of a condition is empty or **not**. Picking "not" writes the meaning out under it, with the numbers.
 - **Buffs:** a dropdown: the class's known procs, the Cooldown Manager's tracked buffs, "Other (ID)…".
 - **Greyed choices** say why in the label.
-- **A second in-combat condition** shows the warning under it in the editor too: "2 in-combat conditions: may not work
-  in combat".
+- **A fourth in-combat condition** shows the error under it in the editor too: "more than 3 in-combat conditions: can't
+  work in combat".
 
 ## Explaining the glow
 
@@ -248,8 +246,8 @@ starting point fills a new editor; there is no "Start from" inside it.
   condition.
 - **A No glow rule becomes "AND not …"** in the rule sets it blocked: today a Glow rule wins over a No glow rule of the
   same number, so it goes into the spell's rule sets from Glow rules of a **larger** number, whichever row. Where that
-  set has a game-decided condition already and the No glow one is game-decided too, the set gets both (with the
-  warning) and the spell is marked "Check this spell".
+  set has a game-decided condition already and the No glow one is game-decided too, the set gets both (up to 3)
+  and the spell is marked "Check this spell".
 - **Built-in backups** move into the row they back up (Shadow Bolt: "Shadow Trance is up" or "Instant now", one row),
   so they don't draw a second glow.
 - Converted as off: own rules saved while the beta switch was off. A group row switched off stays a row switched off.
@@ -308,6 +306,24 @@ starting point fills a new editor; there is no "Start from" inside it.
    of a gate (NOT); the button tooltip's spell in combat.
 5. Drag a spell off a bar onto an addon box: does the bar keep it? Shift-click a spell into an addon edit box.
 
+**Results (2026-12-05, a warrior, with a probe addon):**
+
+- Stance: readable in combat (`GetShapeshiftForm` gave 1). The stance condition can be readable.
+- Combo points: readable in combat (0, `ShouldUnitPowerBeSecret` false); 3 points not seen (a warrior has one).
+- Cooldown: `C_Spell.GetSpellCooldown` start and duration are secret in combat. "Spell is ready" goes by the cooldown
+  tracker only.
+- The health percent is secret even out of combat (`UnitHealthPercent`, with or without a curve). A StatusBar takes it.
+- **Masks: a texture takes 3 at most**; the 4th fails: "Texture already has the maximum number of mask textures (3)".
+  The glow's art (`ActionButtonSpellAlertTemplate`) has no masks of its own, so a glow has all 3. A rule set with more
+  than 3 in-combat conditions is an error.
+- Shift-click into an addon box works by hooking `ChatFrameUtil.InsertLink`; the link has the rank ("Thunder Clap
+  (Rank 2)").
+- A drop from the spellbook works: `GetCursorInfo` gives "spell", its book slot, "spell", its ID.
+- **Gates of 1, 2 and 3 masks on one texture, fed the hidden health percent, show in their ranges in combat too**, and
+  so does the other side of a gate (NOT). Several in-combat conditions in a rule set work: up to 3, no warning needed.
+- A spell's tooltip in combat gives its ID readably (`TooltipDataProcessor`, type Spell); a macro's is type 25.
+- A drag from an action bar takes the spell off the bar: the add box takes drops from the spellbook and the bags only.
+
 ## Steps
 
 **The whole rework is built first, the lead tests it in the game, and only then does a beta go out.** No release in
@@ -320,8 +336,7 @@ between: a public beta has either the old proc rules whole or the new ones whole
 - When the lead's test of the whole passes: the branch goes into `development`, 4.9.0 is released, then
   4.10.0-beta.1.
 
-0. **The game checks first** (a small dev build and the `/run` lines, see In the game first): how many gates a glow
-   takes decides the in-combat part.
+0. **The game checks** (done 2026-12-05 with a probe addon; see the results under In the game first).
 1. **The engine (L):** the data (rows, names, rule sets, NOT), the evaluator, stable IDs, the conversion of both
    engines with the fuzz test, the shared strings with the fixtures, Restore, the beta switch picking the engine.
 2. **In combat (L):** one service for the game-decided rules, percents as gates, NOT on them, Bulwark and Execute as
@@ -359,7 +374,8 @@ and a cap on masks a texture.
 3. **Built-ins:** editable like the player's own, with a Defaults button.
 4. **The rules window** is a small table: Enabled, Log, Note. No live view; a Log to the chat instead, switched for
    each rule set (not once a row).
-5. **Several in-combat conditions in a rule set** are allowed, with a warning in the Note column and the editor.
+5. **Several in-combat conditions in a rule set** are allowed: up to 3, the game's limit (checked in the game); a 4th
+   is an error in the Note column and the editor.
 
 6. **Defaults:** a new player gets everything on; a player with a config keeps it, migrated, and the new rows are
    offered on the Suggested card.
