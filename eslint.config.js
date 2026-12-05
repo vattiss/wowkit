@@ -5,6 +5,7 @@
 // name starts with a verb, and that only the game-facing folders touch the Blizzard API.
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
+import sonarjs from "eslint-plugin-sonarjs";
 import tseslint from "typescript-eslint";
 
 /** A boolean reads as a question: isFound, hasArrived, shouldRecheckDrop, showBuff. */
@@ -32,8 +33,11 @@ export default defineConfig(
                 tsconfigRootDir: import.meta.dirname,
             },
         },
+        plugins: { sonarjs },
         rules: {
             eqeqeq: "error",
+            // A string written out 3 times or more in a file (10 characters or longer) is a named const
+            "sonarjs/no-duplicate-string": "error",
             // One import per module: the type and the value names of a module go in the same statement
             "no-duplicate-imports": "error",
             "@typescript-eslint/consistent-type-imports": "error",

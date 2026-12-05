@@ -44,6 +44,7 @@
     "@types/pngjs": "^6.0.5",
     "@typescript-to-lua/language-extensions": "^1.19.0",
     "eslint": "^10.13.0",
+    "eslint-plugin-sonarjs": "4.2.3",
     "lua-types": "^2.14.1",
     "luaparse": "^0.3.1",
     "mermaid": "^12.2.0",
