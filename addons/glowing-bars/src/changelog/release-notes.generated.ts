@@ -1,7 +1,7 @@
 // Written by scripts/generate-release-notes.ts from release-notes/*.md, at each build: not to be edited by hand.
 
 /** The version of the addon this build is. */
-export const ADDON_VERSION = "4.9.0-beta.1";
+export const ADDON_VERSION = "4.9.0-beta.2";
 
 export interface ReleaseNote {
     version: string;
@@ -15,7 +15,7 @@ export interface ReleaseNote {
 
 /** Every release, the newest first. */
 export const RELEASE_NOTES: ReleaseNote[] = [
-    { version: "4.9.0", date: "2026-12-04", hasNew: true, text: "|cffffd100New|r\n\n• Mana gems: a mage's Conjure Mana Agate, Jade, Citrine and Ruby glow while that gem is not in your bags. Each has a row on the Consumables tab.\n• Divine Intervention: a paladin's Symbol of Divinity runs low below 5, with its own row on the Consumables tab.\n• Round glow on (General tab): pick which buttons get the round glow: round buttons, those and ConsolePort's, or all buttons. All buttons is for a UI whose round buttons don't say so (Azerite). It replaces the ConsolePort switch.\n• An elemental shaman's Lightning Bolt glows on Clearcasting (Elemental Focus).\n• Proc rules (beta): a new condition, My mana below." },
+    { version: "4.9.0", date: "2026-12-05", hasNew: true, text: "|cffffd100New|r\n\n• Mana gems: a mage's Conjure Mana Agate, Jade, Citrine and Ruby glow while that gem is not in your bags. Each has a row on the Consumables tab.\n• Divine Intervention: a paladin's Symbol of Divinity runs low below 5, with its own row on the Consumables tab.\n• Round glow on (General tab): pick which buttons get the round glow: round buttons, those and ConsolePort's, or all buttons. All buttons is for a UI whose round buttons don't say so (Azerite). It replaces the ConsolePort switch.\n• An elemental shaman's Lightning Bolt glows on Clearcasting (Elemental Focus).\n• Proc rules (beta): a new condition, My mana below.\n\n|cffffd100Changed|r\n\n• Code cleanup." },
     { version: "4.8.2", date: "2026-12-04", hasNew: false, text: "|cffffd100Fixed|r\n\n• EllesmereUI's round buttons get the round glow, also with its standalone Action Bars." },
     { version: "4.8.1", date: "2026-12-03", hasNew: true, text: "|cffffd100New|r\n\n• For UI packs: Glowing Bars profiles can be part of a WagoUI pack, once WagoUI adds Glowing Bars.\n\n|cffffd100Fixed|r\n\n• A shared profile keeps what another character changed on it. Until now, the next login of a character on the same profile could undo those changes." },
     { version: "4.8.0", date: "2026-12-03", hasNew: true, text: "|cffffd100New|r\n\n• Profiles your characters can share: switch a character to any profile (Active profile), and every character on it shares its settings. Start a new profile, empty or as a copy, rename one, see who uses it, and pick the profile new characters start on.\n• Export your profile as a string, with your added spells, to share with friends or keep as a backup, and import one: into your profile, or as a new one you can switch to at once. You see what it changes before anything does.\n\n|cffffd100Changed|r\n\n• Righteous Fury moved from the proc rules to the Buffs tab, on by default for Protection.\n\n|cffffd100Fixed|r\n\n• Your character can walk again while the settings window is open. Since 4.7.1 its Cooldown Manager button kept the keys from reaching the game." },
