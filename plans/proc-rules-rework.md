@@ -1,0 +1,374 @@
+# Plan: the proc rules, reworked (Glowing Bars)
+
+Status: a plan for 4.10.0, nothing built. Issues: #103 (AND, NOT, compare), #104 (Is glowing), #110 (items). From a
+design meeting of four reviews (game UX, game design, engineering, an average player), 2026-12-04, then reworked with
+the lead.
+
+## Why
+
+Today a rule is one spell, one condition, Glow or No glow, a priority number and a group. AND is faked with priorities
+and No glow rules; a backup is a second rule in a group named "backup"; the looks sit on another tab as rows that appear
+and vanish with the groups; there are switches in three places. Stacks, health and mana (which the game hides in a
+fight) live in four services of their own and can't be combined with anything. Two engines say the same thing twice.
+
+The player's view: "I'd open this tab only when something annoys me, and I'd give up after ten minutes." Whatever we
+build must be usable in that time, and must never glow wrong: a wrong glow in a fight is worse than none.
+
+## The model
+
+- **One row = one spell (or item) + an optional name**, on the Procs tab: "Fire Blast", "Fire Blast (Heating Up)". The
+  same spell may be added more than once, under other names. (Today's groups, made visible and named by the player.)
+- **Every row stands alone:** its own rule sets, its own settings (look, sound, message, when, every column), its own
+  Enabled.
+- **No order between rows, no logic between them.** Two rows of one spell that both hold both glow, each its own way,
+  over each other: the player set it up so. Nothing ranks them.
+- **A row's logic is one list, "Glowing when", of rule sets:**
+
+  ```
+  Glowing when:                                       (any of these: OR)
+    In range AND not Heating Up 3 or more             (all of these: AND)
+    Instant now
+  ```
+
+  - Inside a rule set: **AND**. Between rule sets: **OR**. The row glows when any of its rule sets holds.
+  - **Every condition can be negated: NOT** in front of it ("not In range", "not Heating Up 3 or more"). An exception
+    goes into the rule set it belongs to, so there is no second list and no "Not glowing" logic.
+  - No rule set: the row doesn't glow.
+- No priorities, no backups as a concept. A backup is simply a second rule set: "Shadow Trance is up" or "Instant now",
+  whichever holds, one glow.
+
+### Conditions
+
+The conditions of today, and the new ones:
+
+| Condition                               | Kind         | Today | Note                                           |
+| --------------------------------------- | ------------ | ----- | ---------------------------------------------- |
+| Usable                                  | readable     | yes   |                                                |
+| Buff is up (mine, or any)               | readable     | yes   | in a fight through the Cooldown Manager        |
+| Target is (creature type)               | readable     | yes   |                                                |
+| After I blocked / dodged / parried      | readable     | yes   |                                                |
+| After the target dodged (Overpower)     | readable     | yes   |                                                |
+| Free, Instant now, In range             | readable     | yes   |                                                |
+| My role                                 | readable     | yes   |                                                |
+| ~~My talent tree~~                      | -            | yes   | goes: the row's Talent column does it          |
+| Buff stacks (at least / below N)        | game-decided | yes   | "below" new                                    |
+| My health, My mana, Target's health (%) | game-decided | yes   | "at least" new                                 |
+| Stance or form                          | readable     | new   | to check in the game                           |
+| Spell is ready / on cooldown            | readable     | new   | from the cooldown tracker                      |
+| Combo points (at least N)               | readable?    | new   | if readable in a fight (game check), else 4.11 |
+| Target is casting (interruptible)       | ?            | 4.11+ | if readable                                    |
+
+- **What the row's columns do needs no condition:** the Talent column (the main tree, `isTalentTreeOn`, the same test
+  as "My talent tree") and the When column (in or out of combat, an enemy, ally or any target). A row is a filter of
+  its own, so "Fire Blast (Fire)" with Talent Fire is the way to tie logic to a tree. Both columns are in the Advanced
+  view only (`style-row-layout.ts`): Help says so. "My talent tree" leaves the condition list; a converted rule of it
+  moves to its row's Talent column where it is the row's only Glow rule (or a No glow rule over all of them), else stays
+  as a condition read as before, shown and kept but not offered, and its spell is marked "Check this spell".
+- **Readable:** yes, no, or **unknown** (a buff the game hides with no Cooldown Manager icon to read it from).
+- **An unknown is never "yes" and never "no"**; NOT in front of it stays unknown. A rule set with an unknown doesn't
+  hold. So an unknown never lights a glow: a missing glow is better than a wrong one. (Today an unknown No glow rule is
+  skipped, so the spell may glow: that changes; see the conversion.)
+- **Game-decided in a fight** (stacks, health, mana, the target's health): the addon hands the game a gate (a mask on
+  the glow) and the game shows the glow only where the value fits. Always shown with the numbers: "below 3 (0–2
+  stacks)", "below 35%", "3 or more". The same words in the window, the editor and the tooltip.
+  - **NOT works on them too:** it flips the compare (not "below 3" = "3 or more"), the other side of the same gate.
+  - Each rule set draws its own glow, gated by its game-decided condition.
+  - **More than one in a rule set is allowed, with a warning.** Each puts a mask of its own on the glow; one mask is
+    proven, two or more are not (Blizzard's own code puts up to 3 on a texture: `GetNumMaskTextures() < 3` in
+    `EncounterTimelineTrackView.lua`). The Note column warns: "2 in-combat conditions: may not work in combat". The game
+    check sets how many a glow takes; past that the warning becomes an error ("can't work in combat") and the rule set
+    lights nothing in a fight.
+  - Percents become gates too (a StatusBar fed the game's hidden percent), so the glow's alpha stays free. A mask works
+    on textures only: the faded message of a percent rule keeps its curve (`ValueCurvesService`); only the glow is gated.
+  - Such a glow can only fade in and out: no sound, repeat or glow time (nobody knows when it starts). The row's
+    settings grey those out with the reason while it has such a condition.
+  - A range ("2–3 stacks") is two such conditions in one set ("Heating Up at least 2 AND Heating Up below 4"), with the
+    same warning.
+
+### The look
+
+- **A rule set takes the look of its row.** A different look for some logic = another row of the spell, under a name.
+- Two rows that hold at once draw two glows on the button (GlowService keeps one overlay a button and key), each with
+  its own sound and message; the tooltip names both rows.
+- **The name** is typed in the add row, beside the spell ID (optional), and can be changed in the rules window. It is
+  shown in brackets after the spell's name, as the rows of today's groups are ("Revenge (dodge)", "Templar's Bulwark
+  (low health)"). A name once a spell. Built-in rows have names of the addon's ("Shadow Bolt (Cooldown Manager)").
+
+## The beta switch
+
+- **"Use advanced proc rules (beta)"** (`shouldUseProcRules`) stays on the Procs tab, and keeps its value:
+  - **Off** (the default): today's Procs tab and the old engine (the cues), untouched. Nothing of the rework shows.
+  - **On:** the rows of this plan, with the Rules column. The Proc rules tab goes.
+- **A player who had the beta on is on the rows after the update**, and an imported string with it on lands there too.
+- **Two engines, not three:** today's rules engine (the 4.1 beta) is not kept beside them; its rules become rows.
+- **The rows are made once from the old keys** (in `convertOldSettings`, while `procRuleList` is missing, whatever the
+  switch says) and the old keys stay as they are. The switch only picks which engine reads: off brings the old engine
+  back exactly as it was, on again the rows as the player left them. The built-in rows share the Procs rows' switches
+  and looks (their row keys), so a change made with the switch off reaches them too.
+- When the rows are ready, the switch goes on by default (a release of its own), and later goes with the old engine.
+
+## Built-in rows
+
+- Each has a **stable ID** ("WARLOCK.shadowBoltTrance"), instead of today's `spell:kind:value` key; the old keys are
+  moved once.
+- **Its rule sets are like the player's:** switched off, edited, deleted, added to. No locked rows, no Copy.
+- **A Defaults button** in the rules window puts the row's rule sets back to the addon's. A built-in row the player
+  changed keeps its own list (saved under its key); Defaults drops that list, so the row follows the addon's again.
+  Shown only while the row differs from its defaults.
+- **The new built-in rows** of 4.10: Mage: Evocation at low mana (about 30%), the mana gem at low mana (once items
+  work), Fire Blast "Glowing when In range AND not Heating Up 3 or more" (#103; Fire Blast has no glow today).
+  Everyone: Healthstone at low health (its item IDs must be added to wow-data and checked on Wowhead Forever first).
+- **On for a new player, offered to one who has a config** (once on the rows; a new player starts with the beta switch
+  off while it is a beta):
+  - **No saved settings yet** (a new install, or a character on a fresh profile): everything is on by default, the new
+    rows too.
+  - **Saved settings** (from any older build, saved or imported): the player's config decides. Everything of the old
+    systems is migrated (see Converting); the new rows start off, so nothing glows that didn't, and a **Suggested for
+    <class>** card on the Procs tab offers them, one click each, closable for good.
+
+## Items (#110)
+
+A row may light an item, on its buttons as Low stock finds them (`getItemButtonKey`, `GlowService.show`). Its
+conditions: my health, my mana, buff up, role, stance (none that needs a spell); the tree is its row's Talent column.
+The proc and hidden-glow paths take spells only today, so items need their own path (M).
+
+## The Procs tab
+
+The Procs tab stays as it is: table rows with the same columns, Basic and Advanced views. **The Proc rules tab goes.**
+The logic opens from a gear in the row:
+
+```
+Spell                          Type   Look      Message  Sound   Rules   Enabled
+---------------------------------------------------------------------------------
+[ic] Fire Blast                Proc   (normal)  [x]      -       [gear]    [x]
+[ic] Fire Blast (Heating Up)   Proc   (orange)  [x]      Ding    [gear]    [x]
+[ic] Pyroblast                 Proc   (normal)  [x]      -       [gear]    [x]
+[ic] Pyroblast (Hot Streak)    Proc   (purple)  [x]      Ding    [gear]    [x]
+[ic] Mana Ruby                 Proc   (blue)    [x]      -       [gear]    [x]
+---------------------------------------------------------------------------------
+Add:  Type [Proc v]  Spell or item ID [     ]  Name [Heating Up  ]  [Add]
+                                     Suggested for Mage: [Evocation +] [Dismiss]
+```
+
+- **The Rules column** is the Below column, which keeps its place on every tab and is empty on the Procs tab today
+  (`style-table.service.ts`: it says Below with a limit, Before where a buff runs out, else nothing). On the Procs tab
+  its header says **Rules**. It is in the Basic view too (`BASIC_COLUMN.belowLimits`), so everybody sees the gear.
+- **The gear** works like the message's: dim until the row's rule sets were changed. Its tooltip lists them ("Glowing
+  when: Hot Streak is up"); a click opens the row's rules window.
+- **The add row** gets a **Name** box beside the spell ID. The ID box also takes a typed name, a shift-click link
+  (`ChatFrameUtil.InsertLink` hooked) or a drop from the bags (from the bars only if the game check shows the bar keeps
+  its spell; item names only for items the game has seen). Adding opens the new row's rules window on the starting
+  points. An item with a rule (Mana Ruby) gets its row here, not on Consumables.
+- A row's Enabled switches that row alone.
+- While the beta switch is off, the Procs tab is today's, without the Rules column, and the old engine lights it.
+
+## The rules window
+
+One row at a time, itself a small table:
+
+```
++- Fire Blast (Heating Up) ----------------------------------------------------------+
+| Name [Heating Up     ]                                                             |
+| Glowing when:                          Enabled  Log   Note                         |
+|   In range AND not Heating Up 3 or more  [x]    [ ]   (combat) in combat: fade only |
+|   Hot Streak is up                       [x]    [x]   (!) not in the Cooldown       |
+|                                                        Manager [Turn on]           |
+| [+ Add a rule set v]                                   [Defaults]      [Close]     |
++------------------------------------------------------------------------------------+
+```
+
+- **Enabled** switches a rule set (the word is Enabled everywhere, as in the table).
+- **Log** (see below) writes to the chat what the game hid in a fight for this rule set.
+- **Note** says what to know, with the table's own warning icon: "not in the Cooldown Manager" (with a button that
+  turns it on; tracking a buff needs a reload, and the button says so), "in combat: fade only", "2 in-combat
+  conditions: may not work in combat".
+- A click on a rule set opens the editor; each has a bin, far from Enabled, and a deletion can be undone.
+- **Defaults** on a built-in row that was changed (see Built-in rows).
+- There is no live "now" view: the options close in a fight, where it would matter. The Log does that job.
+
+## The editor
+
+"Add a rule set" (and a new row's empty window) lists starting points: When a buff is on me / When a buff has N stacks
+/ When my health or mana is low / When the target's health is low / When it's usable, instant or free / Custom. A
+starting point fills a new editor; there is no "Start from" inside it.
+
+```
++- Fire Blast (Heating Up): a rule set -----------------------------+
+| All of these:                                                     |
+|  [    v] [In range         v]                                [x]  |
+|  [not v] [Buff stacks v] [Heating Up v] [at least v] [3]     [x]  |
+|          not 3 or more: 0-2 stacks. In combat: fade only.         |
+|  [+ And]                                                          |
+|                                [Delete]   [Cancel]   [Save]       |
++-------------------------------------------------------------------+
+```
+
+- The first box of a condition is empty or **not**. Picking "not" writes the meaning out under it, with the numbers.
+- **Buffs:** a dropdown: the class's known procs, the Cooldown Manager's tracked buffs, "Other (ID)…".
+- **Greyed choices** say why in the label.
+- **A second in-combat condition** shows the warning under it in the editor too: "2 in-combat conditions: may not work
+  in combat".
+
+## Explaining the glow
+
+- **The button's tooltip** names the row and quotes the rule set, as the rules window words it: "Glowing because: Fire
+  Blast (Heating Up): In range AND not Heating Up 3 or more" (built-in: "… (built-in)"); for a game-decided rule set
+  "May glow in combat: Mana Ruby: My mana below 35%". `TooltipService.addSpellLines` / `addItemLines` exist; whether
+  the tooltip can read its spell in a fight is to be checked.
+- **The Log:** for a rule set with Log on, in a fight, when its answer hangs on something the addon can't read, one
+  line in the chat, once a fight and again only when it changes: "Glowing Bars: Fire Blast (Heating Up): Heating Up is
+  decided by the game in combat" or "…: Hot Streak unknown in combat (not in the Cooldown Manager)". Off by default.
+
+## The engine
+
+- **One pure evaluator:** a row → for each rule set its readable answer (yes / no / unknown) and its gates (a side of
+  each, for NOT). It feeds the glows, the tooltip and the Log, and it is the fuzz test's subject.
+- **One service for the game-decided rules** draws one glow a rule set, with a mask for each of its gates. It replaces `HealthRulesService`,
+  `StackRulesService`, `LowHealthDefenseService` and `DefensiveExecuteService`; Templar's Bulwark and Execute in
+  Defensive Stance become built-in rows (Execute needs the stance condition).
+- Reused: the checks map, `readStacks`/`isBuffUp`, `glow-gate.utils` (it has "below"), `ValueCurvesService`,
+  `findGlowTargets`, the Cooldown Manager status, the style window, `ButtonGlow`. GlowService already keeps one overlay a
+  button and key, so several glows a button work.
+- Lint: wire it in `addon-proc-rules.ts` (`addon.ts` is full); split the evaluator out of `proc-rules.service.ts`; keep
+  the per-kind checks in a table (complexity 12); the style files and `settings.interface.ts` are near 300 lines.
+- **A string used in more than one place is one named `const`** (settings keys, key prefixes, built-in row IDs, frame
+  names, texts, chat lines), and the tests read the same const. New code only; a union literal the compiler checks may
+  stay as it is.
+
+## Converting today's rules
+
+- Saved under a new key (`procRuleList`). The old `procRules` stays as it is: older builds keep reading it, and
+  **Restore my old rules** (through 4.10 and 4.11) converts it again. The key goes when the old engine does.
+- **Both engines go into the rows.** The old engine's procs (`PROC_CUES`, `SPELL_PROC_CUES`, `TARGET_TYPE_CUES`,
+  `LOW_HEALTH_CUES`) and the built-in proc rules become built-in rows; a built-in row keeps the key of the Procs row it
+  replaces, so its switch (`enabledSpells`) and its look (`styles`) stay. The old engine's tests run on the rows: the
+  glows a player of the old engine sees must not change.
+- **A group becomes a row of the same name**, with the same look and switch (its row key stays, so nothing a player sees
+  changes colour); the rules of no group go to the spell's row of no name. Each Glow rule becomes a rule set of one
+  condition.
+- **A No glow rule becomes "AND not …"** in the rule sets it blocked: today a Glow rule wins over a No glow rule of the
+  same number, so it goes into the spell's rule sets from Glow rules of a **larger** number, whichever row. Where that
+  set has a game-decided condition already and the No glow one is game-decided too, the set gets both (with the
+  warning) and the spell is marked "Check this spell".
+- **Built-in backups** move into the row they back up (Shadow Bolt: "Shadow Trance is up" or "Instant now", one row),
+  so they don't draw a second glow.
+- Converted as off: own rules saved while the beta switch was off. A group row switched off stays a row switched off.
+- **Four answers change on purpose**, and the fuzz test against the old engine expects exactly these:
+  1. an unknown No glow condition now keeps the spell dark;
+  2. the health and stack rules now obey a readable No glow (today they ignore it: a bug);
+  3. a saved No glow rule on stacks, health or mana (the tab never offered it, but a saved one passes the repair and
+     lights the spell today) is converted as off;
+  4. two of the player's own groups of one spell that hold at once now both glow (today the lower number lit alone).
+  The conversion lists the spells where these can happen (a No glow rule on a buff or creature type the game can hide,
+  or on a game-decided kind; own rules in more than one group of a spell) and marks them "Check this spell".
+- **A one-time note**, only for players on the rows who had own rules or switched built-ins off: "Your rules were converted: the
+  same glows, except the spells marked Check this spell. Priorities are gone from the rules; your rows and colours stay."
+  Never "gone". A link lists the marked spells.
+- Release notes: edits made in 4.10 don't reach older builds.
+
+### Shared strings (profile import and export)
+
+- **The conversion runs in `convertOldSettings`**, which `repairSettings` calls for every set of settings: the saved
+  ones, an imported string (`replaceProfile`, `saveProfile` and the count of changes all repair first) and a stored
+  profile a character copies. So **a GB1 string made by any older build** (the old engine, or rules with groups and
+  priorities) imports as rows, the same way the saved settings convert.
+- **The added spells** travel beside the settings (the string's `addedSpells`, a character's own list), and "proc" is
+  an addable type (`ADDABLE_TYPES`): a proc the player added by ID on today's Procs tab. Each becomes an own row of no
+  name, with one rule set that does what an added proc does today (to read in the code first; most likely "Usable"),
+  its look and switch kept. The same conversion runs where an import adds spells (`ProfileShare.addSpells`, and the
+  spells an imported profile leaves for the character that copies it, `importedAddedSpells`).
+- **An imported old string counts as a config**: the new built-in rows come in off and are offered on the Suggested
+  card, as for a player who updates.
+- An export carries the new key, and the old `procRules` and added spells as they are. The format number stays 1: an
+  older build skips the key it doesn't know and keeps reading `procRules`, as the older-builds courtesy has it.
+- Tests, each from what an older build exported (4.8.2 and 4.9.0-beta.1, made by their own code in the test kit, with the
+  switches and looks set in the table): `test/specs/old-export-{warrior,warlock,mage,mage-mana}.saved.ts`, made into a
+  string with `makeString`. The test kit's encoding keeps the table, so the GB1 encoding itself stays tested as today:
+  - the old engine with proc rows switched off and restyled; rules with groups, priorities and No glow rules; added
+    procs: each imports to the expected rows, switches, looks and glows;
+  - imported as this character's profile, and as a profile of its own then copied by another character;
+  - export then import in the new build gives the same rows;
+  - the new rows stay off after an import of an old string.
+
+## Words
+
+- "Rule set" for a set of conditions, "Glowing when", "not" in front of a condition, "AND" between conditions. "Name"
+  for a row's name. "Enabled" for every switch. "Defaults". "Log". "In combat: fade only".
+- Never in the UI: priority, group, backup, Keep dark, No glow, else, unknown, gate, mask, curve, secret, "the game
+  checks it".
+
+## In the game first (by hand, before the in-combat part)
+
+1. Stance: `/run local f=GetShapeshiftForm() print(issecretvalue(f), f)` in combat (warrior or druid).
+2. Combo points at 3:
+   `/run local p=UnitPower("player",Enum.PowerType.ComboPoints) print(issecretvalue(p), C_Secrets.ShouldUnitPowerBeSecret("player",Enum.PowerType.ComboPoints))`
+3. Cooldown: `/run print(issecretvalue(C_Spell.GetSpellCooldown(ID).startTime))` in combat.
+4. A dev build: two and three gates on one glow (stacks 2–3; stacks and a percent), which sets how many a rule set
+   may have before the warning becomes an error; a percent gate fed from `UnitHealthPercent("player")`; the other side
+   of a gate (NOT); the button tooltip's spell in combat.
+5. Drag a spell off a bar onto an addon box: does the bar keep it? Shift-click a spell into an addon edit box.
+
+## Steps
+
+**The whole rework is built first, the lead tests it in the game, and only then does a beta go out.** No release in
+between: a public beta has either the old proc rules whole or the new ones whole.
+
+- On a branch of its own, `feat/proc-rules-rework`, made from `development`. Fixes to the 4.9.0 beta go on
+  `development` and are merged into the branch.
+- The parts below are the order of the work and of the reviews (each reviewed before the next), not releases. The lead
+  tests on the branch (built and copied into the game) whenever a part can be seen.
+- When the lead's test of the whole passes: the branch goes into `development`, 4.9.0 is released, then
+  4.10.0-beta.1.
+
+0. **The game checks first** (a small dev build and the `/run` lines, see In the game first): how many gates a glow
+   takes decides the in-combat part.
+1. **The engine (L):** the data (rows, names, rule sets, NOT), the evaluator, stable IDs, the conversion of both
+   engines with the fuzz test, the shared strings with the fixtures, Restore, the beta switch picking the engine.
+2. **In combat (L):** one service for the game-decided rules, percents as gates, NOT on them, Bulwark and Execute as
+   built-in rows, the stance condition.
+3. **The UI (L):** the Rules column and its gear, the rules window (Enabled, Log, Note, Defaults) and the editor (the
+   Proc rules tab goes), the Log, the tooltip line, greyed choices (`MenuChoice` gets `isDisabled` and a reason), names
+   and links, the buff dropdown, Suggested for <class>, the note.
+4. **Items (M):** #110 with the mana gem suggestion; spell ready; combo points if readable. If it holds up the test of
+   the rest, it goes to a later beta whole.
+5. Texts (short), Help, README, release notes; the issues answered.
+
+**Later (4.11+):** "Pick the best of 2–4" (only readable glows hold others back; members opt in; never items,
+defensives or missing buffs; a short hold before switching), target casting (if readable), sharing one row as a
+string, the beta switch on by default, and then removing it with the old engine (each its own release; the old
+engine's tests run on the rows first).
+
+**Dropped:** "Is glowing" as a condition (two spells asking about each other flicker), a "Not glowing when" list (an
+exception is a "not" in its rule set), a live "now" view (the options close in a fight; the Log instead), Copy of
+built-ins (Defaults instead), "exactly N stacks", counting enemies, buff time left.
+
+## Tests
+
+The test-kit already has secret numbers, StatusBar masks, curves, Cooldown Manager windows with secret state,
+`C_Secrets`, stances and seeded random. It needs: `GetCursorInfo`/`ClearCursor` and a drop, `ChatFrameUtil.InsertLink`
+with `hooksecurefunc`, `GetShapeshiftForm`, secret combo points, `UnitHealthPercent` without a curve returning a secret,
+and a cap on masks a texture.
+
+## Decided by the lead (2026-12-04)
+
+1. **Rows:** one row = a spell + an optional name; the same spell may be added again under a name, with other logic and
+   its own settings. The rows stand alone: no order, no logic between them; two may glow at once. (One look a spell and
+   a look per rule were turned down.) The name in brackets, as today's group rows; a dash ("Fire Blast - Heating Up") is
+   the other way, if brackets clash with something.
+2. **Logic:** one list, Glowing when: rule sets OR'd, conditions AND'ed, NOT in front of any condition.
+3. **Built-ins:** editable like the player's own, with a Defaults button.
+4. **The rules window** is a small table: Enabled, Log, Note. No live view; a Log to the chat instead, switched for
+   each rule set (not once a row).
+5. **Several in-combat conditions in a rule set** are allowed, with a warning in the Note column and the editor.
+
+6. **Defaults:** a new player gets everything on; a player with a config keeps it, migrated, and the new rows are
+   offered on the Suggested card.
+
+## Decided by the lead (2026-12-05)
+
+1. **One tab with a switch:** the beta switch stays on the Procs tab and picks the old engine or the rows; whoever had
+   the beta on stays on it, now on the rows. Today's rules engine is not kept as a third.
+2. **A branch of its own** for the rework, made now. 4.9.0 stays a beta until 4.10.0-beta.1 is ready to go out, and
+   is released just before it.
+3. **Built whole, tested by the lead first:** no beta of a half; 4.10.0-beta.1 is the whole rework, after the lead's
+   test in the game.
