@@ -1,5 +1,6 @@
 import type { CustomSoundFolder, ProfiledSettingsService, SoundKey } from "@wowkit/ui";
 import type { ProcRule } from "../glows/proc-rules.interface";
+import type { SavedProcRows } from "../glows/proc-rows.interface";
 import type { GlowAnimation, Rgb } from "@wowkit/wow";
 import type { SavedBuffMemory } from "../character/buff-memory.snapshot";
 
@@ -226,6 +227,8 @@ export interface AddonSettings {
     procRules: ProcRule[];
     /** The built-in proc rules the player switched off, by their key ("20271:targetType:6"). */
     disabledProcRules: { [ruleKey: string]: boolean | undefined };
+    /** The proc rows of the reworked rules (see proc-rows.interface.ts): the player's, and what they changed of the addon's. */
+    procRows: SavedProcRows;
     /** A paladin in a fight with no seal up. */
     isMissingSealEnabled: boolean;
     /** A miner or a herbalist with no tracking on. */

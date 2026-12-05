@@ -1,5 +1,5 @@
 import { isSoundKey } from "@wowkit/ui";
-import { repairProcRules } from "../glows/proc-rules.interface";
+import { createProcRuleSettings, repairProcRuleSettings } from "./proc-rule-settings";
 import { tryCall, type GlowAnimation } from "@wowkit/wow";
 import { convertOldSettings } from "./settings-migration";
 import type {
@@ -93,11 +93,6 @@ function createLearnedSettings(): Pick<
         movedUtilityCooldowns: {},
         buffMemory: undefined,
     };
-}
-
-/** The proc rules: none of the player's, none of the built-in ones switched off (new tables each time). */
-function createProcRuleSettings(): Pick<AddonSettings, "procRules" | "disabledProcRules"> {
-    return { procRules: [], disabledProcRules: {} };
 }
 
 export function createDefaultSettings(): AddonSettings {
@@ -346,8 +341,8 @@ export function repairSettings(values: AddonSettings): void {
     values.inCombatUpdateMs = findUpdateMs(values.inCombatUpdateMs, UPDATE_RATES.inCombatUpdateMs);
     values.outOfCombatUpdateMs = findUpdateMs(values.outOfCombatUpdateMs, UPDATE_RATES.outOfCombatUpdateMs);
     values.customSoundFolders = repairSoundFolders(values.customSoundFolders, defaults.customSoundFolders);
-    values.procRules = repairProcRules(values.procRules);
-    for (const key of ["disabledProcRules", "debuffDurations", "cooldownLengths"] as const) {
+    repairProcRuleSettings(values);
+    for (const key of ["debuffDurations", "cooldownLengths"] as const) {
         if (type(values[key]) !== "table") values[key] = {};
     }
     // The old switch of a Greater Blessing for one member of a class in a party is a party group version from one

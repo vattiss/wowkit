@@ -1,0 +1,93 @@
+// The proc rows as saved (the reworked proc rules): what a character keeps of them, and what is left of a damaged or
+// hand-edited save. A row needs a spell; its ID stays its own; a rule set needs a condition the addon knows.
+import { createWorld, describe, expect, it, playAs, MAGE } from "@wowkit/test-kit";
+
+const FIRE_BLAST = 2136;
+const HEATING_UP = 48107;
+const HEATING_UP_NAME = "Heating Up";
+const SHADOW_BOLT_ROW = "WARLOCK.shadowBolt";
+
+/** The rows a mage keeps after a login with these saved. */
+function loadRows(procRows: unknown): Record<string, unknown> {
+    const world = createWorld((state) => playAs(state, MAGE), { procRows });
+    world.advance(1);
+    return (world.getSavedSettings() as { procRows: Record<string, unknown> }).procRows;
+}
+
+describe("the proc rows as saved", () => {
+    it("start empty for a new character", () => {
+        const world = createWorld((state) => playAs(state, MAGE));
+        world.advance(1);
+        const rows = (world.getSavedSettings() as { procRows: Record<string, unknown> }).procRows;
+        expect(rows.own).toEqual([]);
+        expect(rows.changed).toEqual({});
+        expect(rows.deleted).toEqual({});
+    });
+
+    it("keep a row of the player's as it was: its ID, spell, name and rule sets with NOT", () => {
+        const row = {
+            id: "own.1",
+            spellId: FIRE_BLAST,
+            name: HEATING_UP_NAME,
+            ruleSets: [
+                { conditions: [{ type: "inRange" }, { type: "buffStacks", value: HEATING_UP, stacks: 3, isNot: true }] },
+                { conditions: [{ type: "instant" }], isOff: true, isLogged: true },
+            ],
+        };
+        expect(loadRows({ own: [row] }).own).toEqual([row]);
+    });
+
+    it("drop a row with no spell, and give a missing or repeated ID the next free one", () => {
+        const rule = { conditions: [{ type: "usable" }] };
+        const own = loadRows({
+            own: [
+                { id: "own.1", spellId: FIRE_BLAST, ruleSets: [rule] },
+                { id: "own.1", spellId: FIRE_BLAST, ruleSets: [rule] },
+                { spellId: FIRE_BLAST, ruleSets: [rule] },
+                { id: "own.9", ruleSets: [rule] },
+                "not a row",
+            ],
+        }).own as { id: string }[];
+        expect(own.map((row) => row.id)).toEqual(["own.1", "own.2", "own.3"]);
+    });
+
+    it("trim a name, and keep none for an empty one", () => {
+        const own = loadRows({
+            own: [
+                { id: "own.1", spellId: FIRE_BLAST, name: "  Heating Up ", ruleSets: [] },
+                { id: "own.2", spellId: FIRE_BLAST, name: "   ", ruleSets: [] },
+            ],
+        }).own as { name?: string }[];
+        expect(own.map((row) => row.name ?? "-")).toEqual([HEATING_UP_NAME, "-"]);
+    });
+
+    it("drop a condition it does not know and a rule set left with none; stacks only on a buff's stacks", () => {
+        const own = loadRows({
+            own: [
+                {
+                    id: "own.1",
+                    spellId: FIRE_BLAST,
+                    ruleSets: [
+                        { conditions: [{ type: "isGlowing" }] },
+                        { conditions: [{ type: "usable", stacks: 3, isNot: "yes" }, { type: "never" }] },
+                        { conditions: "none" },
+                    ],
+                },
+            ],
+        }).own as { ruleSets: unknown[] }[];
+        expect(own[0]!.ruleSets).toEqual([{ conditions: [{ type: "usable" }] }]);
+    });
+
+    it("keep the built-in rows changed and deleted, by their ID", () => {
+        const rows = loadRows({
+            changed: { [SHADOW_BOLT_ROW]: [{ conditions: [{ type: "instant" }] }, { conditions: [] }] },
+            deleted: { "MAGE.arcaneMissiles": true, "WARRIOR.revenge": false },
+        });
+        expect(rows.changed).toEqual({ [SHADOW_BOLT_ROW]: [{ conditions: [{ type: "instant" }] }] });
+        expect(rows.deleted).toEqual({ "MAGE.arcaneMissiles": true });
+    });
+
+    it("start again from nothing where the save is not a table", () => {
+        expect(loadRows("broken").own).toEqual([]);
+    });
+});
