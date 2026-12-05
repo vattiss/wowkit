@@ -17,6 +17,9 @@ import {
 } from "@wowkit/test-kit";
 import { showTab, toggleTable } from "./table.helpers";
 
+const MISSILE_BARRAGE = "Missile Barrage";
+const MY_TALENT_TREE_RETRIBUTION = "My talent tree: Retribution";
+
 const HOLY_STRIKE: SpellDefinition = { id: 407676, name: "Holy Strike", rank: 1, icon: 135891, isHarmful: true };
 const HOLY_SHIELD = { id: 20925, name: "Holy Shield" };
 const EXORCISM: SpellDefinition = { id: 879, name: "Exorcism", rank: 1, icon: 135903, maxRange: 30, isHarmful: true, cooldownSeconds: 15 };
@@ -160,7 +163,7 @@ describe("Arcane Missiles by the proc rules", () => {
                 learnSpell(state, MISSILES);
                 state.bars[1] = MISSILES.id;
                 state.spellCosts[MISSILES.id] = 0;
-                state.spells[BARRAGE] = { id: BARRAGE, name: "Missile Barrage", rank: 1, icon: 1 };
+                state.spells[BARRAGE] = { id: BARRAGE, name: MISSILE_BARRAGE, rank: 1, icon: 1 };
                 state.spells[CLEARCASTING] = { id: CLEARCASTING, name: "Clearcasting", rank: 1, icon: 1 };
             },
             { shouldUseProcRules: true, ...saved },
@@ -171,7 +174,7 @@ describe("Arcane Missiles by the proc rules", () => {
     }
 
     it("lights it by Missile Barrage, not by Clearcasting or its being free", () => {
-        expect(createMage({}, [[BARRAGE, "Missile Barrage"]]).glowsOn(1)).toBe(1);
+        expect(createMage({}, [[BARRAGE, MISSILE_BARRAGE]]).glowsOn(1)).toBe(1);
         expect(createMage({}, [[CLEARCASTING, "Clearcasting"]]).glowsOn(1)).toBe(0);
         expect(createMage({}, []).glowsOn(1)).toBe(0);
     });
@@ -185,7 +188,7 @@ describe("Arcane Missiles by the proc rules", () => {
         // Missile Barrage first: its rule is of a lower number, the spell's own look
         expect(
             createMage(saved, [
-                [BARRAGE, "Missile Barrage"],
+                [BARRAGE, MISSILE_BARRAGE],
                 [CLEARCASTING, "Clearcasting"],
             ]).glowAlphasOn(1),
         ).toEqual([1]);
@@ -245,12 +248,12 @@ describe("the proc rules on the talent tree", () => {
         const [spell] = world.frames.filter((frame) => frame.parent === addRow && frame.frameType === "EditBox");
         const [conditionButton, , addButton] = world.frames.filter((frame) => frame.parent === addRow && frame.frameType === "Button");
         const labels = world.openMenu(conditionButton!).map((choice) => choice.label);
-        expect(labels.slice(-3)).toEqual(["My talent tree: Holy", "My talent tree: Protection", "My talent tree: Retribution"]);
-        world.pickFromMenu(conditionButton!, "My talent tree: Retribution");
+        expect(labels.slice(-3)).toEqual(["My talent tree: Holy", "My talent tree: Protection", MY_TALENT_TREE_RETRIBUTION]);
+        world.pickFromMenu(conditionButton!, MY_TALENT_TREE_RETRIBUTION);
         spell!.text = String(HOLY_STRIKE.id);
         addButton!.scripts.OnClick!(addButton!);
         const added = (world.getSavedSettings()!.procRules as { kind: string; value: number }[])[0]!;
         expect([added.kind, added.value]).toEqual(["myTree", 3]);
-        expect(findFrameOf("My talent tree: Retribution") !== undefined).toBe(true);
+        expect(findFrameOf(MY_TALENT_TREE_RETRIBUTION) !== undefined).toBe(true);
     });
 });

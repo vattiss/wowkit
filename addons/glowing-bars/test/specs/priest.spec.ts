@@ -106,14 +106,14 @@ describe("a priest", () => {
 
     describe("the switch of a buff in the table", () => {
         it("is saved when the player switches the buff off", () => {
-            switchInTable(world, "Inner Fire", false);
+            switchInTable(world, INNER_FIRE.name, false);
             const enabledBuffs = world.getSavedSettings()?.enabledBuffs as Record<string, boolean | undefined>;
             expect(enabledBuffs.InnerFire).toBe(false);
         });
 
         it("is not stored when it is back at its default", () => {
-            switchInTable(world, "Inner Fire", false);
-            switchInTable(world, "Inner Fire", true);
+            switchInTable(world, INNER_FIRE.name, false);
+            switchInTable(world, INNER_FIRE.name, true);
             const enabledBuffs = world.getSavedSettings()?.enabledBuffs as Record<string, boolean | undefined>;
             expect(enabledBuffs.InnerFire).toBeUndefined();
         });

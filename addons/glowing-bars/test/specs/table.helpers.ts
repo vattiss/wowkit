@@ -1,6 +1,10 @@
 // What the specs of the table of looks share: a warrior with Recklessness, and the way to the table and its rows.
 import { learnSpell, playAs, WARRIOR, type ClientState, type FakeFrame, type SpellDefinition, type World } from "@wowkit/test-kit";
 
+/** The labels of two reminder types, as the add row's type list shows them. */
+export const MISSING_TRACKING = "Missing tracking";
+export const LOW_REAGENT = "Low reagent";
+
 export const RECKLESSNESS: SpellDefinition = {
     id: 1719,
     name: "Recklessness",

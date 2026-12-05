@@ -1,6 +1,10 @@
 // Hand-maintained knowledge the documentation does not contain: type names, widget classes and
 // signatures it gets wrong.
 
+/** The two orders of a string-or-number type, as the documentation writes them. */
+const STRING_NUMBER = "string | number";
+const NUMBER_STRING = "number | string";
+
 /** Documentation type names that map to TypeScript types directly. */
 export const PRIMITIVES: Record<string, string> = {
     bool: "boolean",
@@ -30,11 +34,11 @@ export const PRIMITIVES: Record<string, string> = {
     fileID: "number",
     textureAtlas: "string",
     textureKit: "string",
-    FileAsset: "string | number",
-    TextureAsset: "string | number",
-    TextureAssetDisk: "string | number",
-    ModelAsset: "string | number",
-    FontAsset: "string | number",
+    FileAsset: STRING_NUMBER,
+    TextureAsset: STRING_NUMBER,
+    TextureAssetDisk: STRING_NUMBER,
+    ModelAsset: STRING_NUMBER,
+    FontAsset: STRING_NUMBER,
     time_t: "number",
     Seconds: "number",
     Milliseconds: "number",
@@ -50,9 +54,9 @@ export const PRIMITIVES: Record<string, string> = {
     ClubMemberOpaqueId: "string",
     ClubStreamId: "string",
     CalendarEventID: "string",
-    SpellIdentifier: "number | string",
-    IDOrLink: "number | string",
-    uiAddon: "number | string",
+    SpellIdentifier: NUMBER_STRING,
+    IDOrLink: NUMBER_STRING,
+    uiAddon: NUMBER_STRING,
     ScriptTypeName: "string",
     SendChatMessageType: "string",
     mouseButton: "MouseButton",

@@ -4,7 +4,9 @@
 import { createWorld, describe, expect, it, playAs, PRIEST, reloadWorld, type World } from "@wowkit/test-kit";
 import { isOfferingReload, openProfilesWindow } from "./profiles.helpers";
 
-const ANNA = { guid: "Player-1-A", name: "Anna", profile: "Anna - Forever (Human Priest)" };
+const ANNA_FOREVER_HUMAN_PRIEST = "Anna - Forever (Human Priest)";
+
+const ANNA = { guid: "Player-1-A", name: "Anna", profile: ANNA_FOREVER_HUMAN_PRIEST };
 const BOB = { guid: "Player-1-B", name: "Bob", profile: "Bob - Forever (Human Priest)" };
 
 type Characters = Record<string, { profileName?: string } | undefined>;
@@ -51,7 +53,7 @@ describe("which character is on which profile", () => {
         expect(readUsedBy(bob)).toEqual({
             isShown: true,
             text: "2 characters",
-            listed: ["Anna - Forever (Human Priest)", "*Bob - Forever (Human Priest)"],
+            listed: [ANNA_FOREVER_HUMAN_PRIEST, "*Bob - Forever (Human Priest)"],
         });
     });
 
@@ -75,7 +77,7 @@ describe("which character is on which profile", () => {
         );
         bob.advance(1);
         openProfilesWindow(bob);
-        expect(readUsedBy(bob).listed).toEqual(["Anna - Forever (Human Priest)", "*Bob Stormlight - Forever (Human Priest)"]);
+        expect(readUsedBy(bob).listed).toEqual([ANNA_FOREVER_HUMAN_PRIEST, "*Bob Stormlight - Forever (Human Priest)"]);
         const carl = login({ guid: "Player-1-C", name: "Carl" }, {}, bob.getAccountSaved());
         openProfilesWindow(carl);
         carl.setOption("deleteProfile", ANNA.profile);

@@ -18,6 +18,8 @@ import {
 import { findAddRowOf, showTab, switchInTable, toggleTable } from "./table.helpers";
 import { cast, changeTarget, createHunter, hideDebuffs, HUNTERS_MARK, SERPENT_STING } from "./missing-debuff.helpers";
 
+const MISSING_DEBUFF = "Missing debuff";
+
 describe("a debuff the player added, in a fight where the game hides the target's debuffs", () => {
     it("glows while the enemy targeted has not had it cast on", () => {
         const world = createHunter();
@@ -106,7 +108,7 @@ describe("a debuff the player added, in a fight where the game hides the target'
         const world = createHunter();
         toggleTable();
         showTab(world, "Debuffs");
-        switchInTable(world, "Missing debuff", false);
+        switchInTable(world, MISSING_DEBUFF, false);
         world.advance(1);
         expect(world.glowsOn(1)).toBe(0);
     });
@@ -114,7 +116,7 @@ describe("a debuff the player added, in a fight where the game hides the target'
     it("says so in the message when its look has one", () => {
         const world = createHunter({ styles: { missingDebuff: { isMessageOn: true } } });
         world.advance(1);
-        expect(world.notice()).toContain("Missing debuff");
+        expect(world.notice()).toContain(MISSING_DEBUFF);
     });
 });
 
@@ -185,8 +187,8 @@ describe("the table's add row", () => {
         world.advance(1);
         toggleTable();
         const { box, reminderType, add } = findAddRowOf(world, "Debuffs");
-        expect(world.openMenu(reminderType).map((choice) => choice.label)).toEqual(["Missing debuff"]);
-        world.pickFromMenu(reminderType, "Missing debuff");
+        expect(world.openMenu(reminderType).map((choice) => choice.label)).toEqual([MISSING_DEBUFF]);
+        world.pickFromMenu(reminderType, MISSING_DEBUFF);
         box.text = string.format("%d", scorpidSting.id);
         add.scripts.OnClick!(add);
         expect(world.getSavedSettings()?.addedSpells).toEqual([{ id: scorpidSting.id, reminderType: "missingDebuff" }]);

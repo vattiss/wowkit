@@ -17,6 +17,10 @@ import {
 } from "@wowkit/test-kit";
 import { findLabel, switchInTable, showUnlearned } from "./table.helpers";
 
+const RUNNING_LOW_HOLY_CANDLE_0 = "Running low: Holy Candle (0)";
+const RUNNING_LOW = "Running low";
+const HOLY_CANDLE_PRAYER_OF_FORTITUDE = "Holy Candle (Prayer of Fortitude)";
+
 /** A priest who knows Prayer of Fortitude, which costs a Holy Candle, and has none in the bags. */
 function setUpPriest(state: ClientState, isResting: boolean): void {
     playAs(state, PRIEST);
@@ -35,11 +39,11 @@ describe("a priest who arrives in a town", () => {
     });
 
     it("is told on the screen which reagents run low", () => {
-        expect(world.notice()).toContain("Running low: Holy Candle (0)");
+        expect(world.notice()).toContain(RUNNING_LOW_HOLY_CANDLE_0);
     });
 
     it("is told nothing in the chat", () => {
-        expect(world.chat.join("\n")).not.toContain("Running low");
+        expect(world.chat.join("\n")).not.toContain(RUNNING_LOW);
     });
 
     it("is told nothing when the player muted the addon", () => {
@@ -47,7 +51,7 @@ describe("a priest who arrives in a town", () => {
         world.setOption("isDisabled", true);
         world.state.isResting = true;
         world.fire("PLAYER_UPDATE_RESTING");
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("keeps its settings in the character's saved variables", () => {
@@ -59,7 +63,7 @@ describe("the reagent message out of a town", () => {
     it("does not come by default", () => {
         const world = createWorld((state) => setUpPriest(state, false), { styles: { lowReagent: { isMessageOn: true } } });
         world.advance(2);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("follows the other choices of When too: out of combat, but not in a fight", () => {
@@ -67,7 +71,7 @@ describe("the reagent message out of a town", () => {
             styles: { lowReagent: { isMessageOn: true, when: "outOfCombat" } },
         });
         world.advance(2);
-        expect(world.notice()).toContain("Running low: Holy Candle (0)");
+        expect(world.notice()).toContain(RUNNING_LOW_HOLY_CANDLE_0);
         const inFight = createWorld(
             (state) => {
                 setUpPriest(state, false);
@@ -76,28 +80,28 @@ describe("the reagent message out of a town", () => {
             { styles: { lowReagent: { isMessageOn: true, when: "outOfCombat" } } },
         );
         inFight.advance(2);
-        expect(inFight.notice()).not.toContain("Running low");
+        expect(inFight.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("comes when the player chose the reagents to show always", () => {
         const world = createWorld((state) => setUpPriest(state, false), { styles: { lowReagent: { isMessageOn: true, when: "always" } } });
         world.advance(2);
-        expect(world.notice()).toContain("Running low: Holy Candle (0)");
+        expect(world.notice()).toContain(RUNNING_LOW_HOLY_CANDLE_0);
     });
 });
 
 describe("the reagent message on the screen", () => {
     it("is on unless the player switched it off", () => {
-        expect(createWorld((state) => setUpPriest(state, true)).notice()).toContain("Running low");
+        expect(createWorld((state) => setUpPriest(state, true)).notice()).toContain(RUNNING_LOW);
         const world = createWorld((state) => setUpPriest(state, true), { styles: { lowReagent: { isMessageOn: false } } });
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 });
 
 describe("a priest who is not in a town", () => {
     it("is told nothing", () => {
         const world = createWorld((state) => setUpPriest(state, false));
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("is told nothing when the candles are in the bags", () => {
@@ -105,7 +109,7 @@ describe("a priest who is not in a town", () => {
             setUpPriest(state, true);
             state.bags[HOLY_CANDLE] = 20;
         });
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 });
 
@@ -184,25 +188,25 @@ describe("the reagents of a priest in the table", () => {
         const world = createWorld((state) => setUpPriest(state, false));
         SlashCmdList["GLOWINGBARS"]!("", undefined as never);
         showUnlearned(world, "Consumables");
-        expect(findLabel(world, "Holy Candle (Prayer of Fortitude)")).toBeDefined();
+        expect(findLabel(world, HOLY_CANDLE_PRAYER_OF_FORTITUDE)).toBeDefined();
         expect(findLabel(world, "Sacred Candle (Prayer of Fortitude)")).toBeDefined();
         expect(findLabel(world, "Gift of the Wild")).toBeUndefined();
     });
 
     it("silence the message of a reagent that is switched off", () => {
         const world = createWorld((state) => setUpPriest(state, false), { styles: { lowReagent: { isMessageOn: true } } });
-        switchInTable(world, "Holy Candle (Prayer of Fortitude)", false);
+        switchInTable(world, HOLY_CANDLE_PRAYER_OF_FORTITUDE, false);
         arriveInTown(world);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("are stored only where they differ from the default", () => {
         const world = createWorld((state) => setUpPriest(state, false));
-        switchInTable(world, "Holy Candle (Prayer of Fortitude)", false);
+        switchInTable(world, HOLY_CANDLE_PRAYER_OF_FORTITUDE, false);
         // Kept for the spell's row, by its ID in the list
         const enabledSpells = world.getSavedSettings()?.enabledSpells as Record<string, boolean | undefined>;
         expect(enabledSpells[`${PRAYER_OF_FORTITUDE.id}`]).toBe(false);
-        switchInTable(world, "Holy Candle (Prayer of Fortitude)", true);
+        switchInTable(world, HOLY_CANDLE_PRAYER_OF_FORTITUDE, true);
         const afterwards = world.getSavedSettings()?.enabledSpells as Record<string, boolean | undefined>;
         expect(afterwards[`${PRAYER_OF_FORTITUDE.id}`]).toBeUndefined();
     });
@@ -230,7 +234,7 @@ describe("a priest with an old rank on the bar who arrives in a town", () => {
         world.state.isResting = true;
         world.fire("PLAYER_UPDATE_RESTING");
         world.advance(1);
-        expect(world.notice()).toContain("Running low");
+        expect(world.notice()).toContain(RUNNING_LOW);
         expect(world.notice()).not.toContain("Old spell rank");
     });
 });

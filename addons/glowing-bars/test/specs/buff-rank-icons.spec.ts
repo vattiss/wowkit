@@ -2,10 +2,12 @@
 // know: an icon takes an aura only by its entry's exact IDs, and only the player's own (issue #67).
 import { createWorld, describe, DRUID, expect, it, learnSpell, playAs, type SpellDefinition, type World } from "@wowkit/test-kit";
 
+const MARK_OF_THE_WILD = "Mark of the Wild";
+
 const RANKS: SpellDefinition[] = [
-    { id: 1126, name: "Mark of the Wild", rank: 1, icon: 136078, isHelpful: true },
-    { id: 5232, name: "Mark of the Wild", rank: 2, icon: 136078, isHelpful: true },
-    { id: 6756, name: "Mark of the Wild", rank: 3, icon: 136078, isHelpful: true },
+    { id: 1126, name: MARK_OF_THE_WILD, rank: 1, icon: 136078, isHelpful: true },
+    { id: 5232, name: MARK_OF_THE_WILD, rank: 2, icon: 136078, isHelpful: true },
+    { id: 6756, name: MARK_OF_THE_WILD, rank: 3, icon: 136078, isHelpful: true },
 ];
 const CASTERS = ["player", "other", "unnamed"] as const;
 type Caster = (typeof CASTERS)[number];

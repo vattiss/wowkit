@@ -15,17 +15,12 @@ import {
     SMITE_RANK_1,
     SMITE_RANK_2,
 } from "@wowkit/test-kit";
-import { RECKLESSNESS, findAddRowOf, findLabel, toggleTable, showUnlearned } from "./table.helpers";
+import { LOW_REAGENT, MISSING_TRACKING, RECKLESSNESS, findAddRowOf, findLabel, toggleTable, showUnlearned } from "./table.helpers";
+
+const INNER_FIRE_NAME = "Inner Fire";
 
 describe("the spells of the table, fixed and added by the player", () => {
-    const RECKLESSNESS_ELSEWHERE: SpellDefinition = {
-        id: 777001,
-        name: "Recklessness",
-        rank: 1,
-        icon: 132109,
-        cooldownSeconds: 300,
-        isHelpful: true,
-    };
+    const RECKLESSNESS_ELSEWHERE: SpellDefinition = { ...RECKLESSNESS, id: 777001, rank: 1 };
     const SHIELD_BASH: SpellDefinition = { id: 72, name: "Shield Bash", rank: 1, icon: 132357, cooldownSeconds: 12, isHarmful: true };
     let world!: World;
 
@@ -72,10 +67,10 @@ describe("the spells of the table, fixed and added by the player", () => {
         expect(listTypes("Procs")).toBe("Proc");
         expect(listTypes("Buffs")).toBe("Missing buff, Weapon buff, Missing seal, Missing tracking");
         const { reminderType: kind } = findAddRow("Buffs");
-        world.pickFromMenu(kind, "Missing tracking");
-        expect(kind.text).toBe("Missing tracking");
+        world.pickFromMenu(kind, MISSING_TRACKING);
+        expect(kind.text).toBe(MISSING_TRACKING);
         const chosen = world.openMenu(kind).filter((choice) => choice.isChosen());
-        expect(chosen.map((choice) => choice.label)).toEqual(["Missing tracking"]);
+        expect(chosen.map((choice) => choice.label)).toEqual([MISSING_TRACKING]);
     });
 
     it("says what to enter under the add row, not on its box: the ID the type picked takes", () => {
@@ -90,7 +85,7 @@ describe("the spells of the table, fixed and added by the player", () => {
         expect(readTip("Buffs", "Weapon buff")).toContain("sharpening stone");
         world.pickFromMenu(findAddRow("Consumables").reminderType, "Low stock");
         expect(findLabel(world, "Add Item by ID")).toBeDefined();
-        world.pickFromMenu(findAddRow("Consumables").reminderType, "Low reagent");
+        world.pickFromMenu(findAddRow("Consumables").reminderType, LOW_REAGENT);
         expect(findLabel(world, "Add Spell by ID")).toBeDefined();
         expect(findLabel(world, "Add Item by ID")).toBeUndefined();
     });
@@ -117,7 +112,7 @@ describe("the spells of the table, fixed and added by the player", () => {
         box.text = "72";
         add.scripts.OnClick!(add);
         expect(readSettings().addedSpells).toEqual([{ id: 72, reminderType: "readyCooldown" }]);
-        expect(findLabel(world, "Shield Bash")).toBeDefined();
+        expect(findLabel(world, SHIELD_BASH.name)).toBeDefined();
         world.state.isInCombat = true;
         world.state.cooldowns[SHIELD_BASH.id] = { start: 0, duration: 99999 };
         world.advance(0.5);
@@ -176,7 +171,7 @@ describe("the spells of the table, fixed and added by the player", () => {
 
     it("does not add a spell with a cooldown and no reagent as a low reagent, and says so", () => {
         const { box, reminderType, add } = findAddRow("Consumables");
-        world.pickFromMenu(reminderType, "Low reagent");
+        world.pickFromMenu(reminderType, LOW_REAGENT);
         box.text = "72";
         add.scripts.OnClick!(add);
         expect(readSettings().addedSpells).toEqual([]);
@@ -187,7 +182,7 @@ describe("the spells of the table, fixed and added by the player", () => {
         const { box, add } = findAddRow();
         box.text = "72";
         add.scripts.OnClick!(add);
-        const row = findLabel(world, "Shield Bash")!.parent;
+        const row = findLabel(world, SHIELD_BASH.name)!.parent;
         const remove = world.frames.filter((frame) => frame.parent === row && frame.template === "UIPanelButtonTemplate")[2]!;
         remove.scripts.OnClick!(remove);
         expect(readSettings().addedSpells).toEqual([]);
@@ -202,7 +197,7 @@ describe("the spells of other types a player adds", () => {
 
     /** Adds a spell in the table as this type, on the tab of the type. */
     function addAs(spellId: number, type: string): void {
-        const { box, reminderType, add } = findAddRowOf(world, type === "Low reagent" ? "Consumables" : "Buffs");
+        const { box, reminderType, add } = findAddRowOf(world, type === LOW_REAGENT ? "Consumables" : "Buffs");
         world.pickFromMenu(reminderType, type);
         box.text = string.format("%d", spellId);
         add.scripts.OnClick!(add);
@@ -241,7 +236,7 @@ describe("the spells of other types a player adds", () => {
 
     it("lights an added spell whose reagent, named in its tooltip, runs low, in a town", () => {
         world.state.isResting = true;
-        addAs(RITUAL.id, "Low reagent");
+        addAs(RITUAL.id, LOW_REAGENT);
         expect(world.glowsOn(3)).toBe(1);
         // Named as the rows of the lists: the reagent its tooltip names, then the spell
         expect(findLabel(world, "Soul Shard (Ritual of Souls)")).toBeDefined();
@@ -274,7 +269,7 @@ describe("the old rank of a spell, switched off in the table", () => {
 
 describe("a buff of the list whose ID the player fixed", () => {
     it("is looked for by the new ID: its button glows", () => {
-        const INNER_FIRE_HERE: SpellDefinition = { id: 999588, name: "Inner Fire", rank: 1, icon: 135926, isHelpful: true };
+        const INNER_FIRE_HERE: SpellDefinition = { id: 999588, name: INNER_FIRE_NAME, rank: 1, icon: 135926, isHelpful: true };
         const world = createWorld(
             (state) => {
                 playAs(state, PRIEST);
@@ -317,11 +312,11 @@ describe("the IDs that cannot be changed in the table", () => {
     it("are those of a spell listed on another row: it would take that row's place", () => {
         const world = createWorld((state) => {
             playAs(state, PRIEST);
-            learnSpell(state, { id: 588, name: "Inner Fire", rank: 1, icon: 135926, isHelpful: true });
+            learnSpell(state, { id: 588, name: INNER_FIRE_NAME, rank: 1, icon: 135926, isHelpful: true });
             learnSpell(state, { id: 1243, name: "Power Word: Fortitude", rank: 1, icon: 135987, isHelpful: true });
         });
         SlashCmdList["GLOWINGBARS"]!("", undefined as never);
-        const row = findLabel(world, "Inner Fire")!.parent;
+        const row = findLabel(world, INNER_FIRE_NAME)!.parent;
         const box = world.frames.filter((frame) => frame.parent === row && frame.frameType === "EditBox")[1]!;
         box.text = "1243";
         box.scripts.OnEditFocusLost!(box);

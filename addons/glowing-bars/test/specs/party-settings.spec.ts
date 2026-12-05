@@ -18,6 +18,9 @@ import {
     SYMBOL_OF_KINGS,
 } from "@wowkit/test-kit";
 
+const MISSING_ON = "missing on";
+const PRAYER_OF_FORTITUDE_MISSING_ON_BOB_ALICE = "Prayer of Fortitude missing on: Bob, Alice";
+
 /** A priest with Fortitude on button 1 and Prayer of Fortitude on button 2, candles in the bags, and two others. */
 function setUp(state: ClientState, isPlayerBuffed: boolean, isInRaid = false): void {
     playAs(state, PRIEST);
@@ -47,7 +50,7 @@ function start(isPlayerBuffed: boolean, settings: Record<string, unknown> = {}, 
 describe("a priest who switched the party buffs off", () => {
     it("is told about no one in a party, but still sees its own missing buff", () => {
         const world = start(false, { showPartyBuffs: false });
-        expect(world.notice()).not.toContain("missing on");
+        expect(world.notice()).not.toContain(MISSING_ON);
         expect(world.glowsOn(1)).toBe(1);
         expect(world.glowsOn(2)).toBe(0);
     });
@@ -66,28 +69,28 @@ describe("a priest who switched the party buffs off", () => {
     });
 
     it("is still told about the raid", () => {
-        expect(start(true, { showPartyBuffs: false }, true).notice()).toContain("Prayer of Fortitude missing on: Bob, Alice");
+        expect(start(true, { showPartyBuffs: false }, true).notice()).toContain(PRAYER_OF_FORTITUDE_MISSING_ON_BOB_ALICE);
     });
 });
 
 describe("a priest who switched the raid buffs off", () => {
     it("is told about no one in a raid", () => {
-        expect(start(true, { showRaidBuffs: false }, true).notice()).not.toContain("missing on");
+        expect(start(true, { showRaidBuffs: false }, true).notice()).not.toContain(MISSING_ON);
     });
 
     it("is still told about the party", () => {
-        expect(start(true, { showRaidBuffs: false }).notice()).toContain("Prayer of Fortitude missing on: Bob, Alice");
+        expect(start(true, { showRaidBuffs: false }).notice()).toContain(PRAYER_OF_FORTITUDE_MISSING_ON_BOB_ALICE);
     });
 });
 
 describe("the number of members missing a buff its group version waits for", () => {
     it("is two in a party by default, the player not counted while buffed", () => {
-        expect(start(true).notice()).toContain("Prayer of Fortitude missing on: Bob, Alice");
+        expect(start(true).notice()).toContain(PRAYER_OF_FORTITUDE_MISSING_ON_BOB_ALICE);
     });
 
     it("counts the player: three missing with the player make the group version, in place of the player's own Fortitude", () => {
         const world = start(false, { partyGroupFrom: 3 });
-        expect(world.notice()).toContain("Prayer of Fortitude missing on: Bob, Alice");
+        expect(world.notice()).toContain(PRAYER_OF_FORTITUDE_MISSING_ON_BOB_ALICE);
         expect(world.glowsOn(2)).toBe(1);
         expect(world.glowsOn(1)).toBe(0);
     });
@@ -115,7 +118,7 @@ describe("the number of members missing a buff its group version waits for", () 
             world.advance(1);
             expect(world.glowsOn(1)).toBe(1);
             expect(world.glowsOn(2)).toBe(0);
-            expect(world.notice()).not.toContain("missing on");
+            expect(world.notice()).not.toContain(MISSING_ON);
         });
     }
 
@@ -206,6 +209,6 @@ describe("a paladin in a raid", () => {
         world.state.isInRaid = true;
         world.fire("GROUP_ROSTER_UPDATE");
         world.advance(2);
-        expect(world.notice()).not.toContain("missing on");
+        expect(world.notice()).not.toContain(MISSING_ON);
     });
 });

@@ -13,6 +13,10 @@ import {
     type World,
 } from "@wowkit/test-kit";
 
+const CAST_INNER_FIRE = "/cast Inner Fire";
+const TARGET_KENT = "/target Kent";
+const CAST_MOD_INNER_FIRE_FADE = "/cast [mod] Inner Fire; Fade";
+
 interface TestMacro {
     body: string;
     name?: string;
@@ -39,7 +43,7 @@ function isLit(body: string): boolean {
 
 describe("the lines of a macro that cast", () => {
     for (const body of [
-        "/cast Inner Fire",
+        CAST_INNER_FIRE,
         "/use Inner Fire",
         "/CAST Inner Fire",
         "  /cast Inner Fire",
@@ -136,7 +140,7 @@ describe("the switch of the glow on macros", () => {
             playAs(state, PRIEST);
             learnSpell(state, INNER_FIRE);
             state.bars[1] = INNER_FIRE.id;
-            state.barMacros = { 2: { body: "/cast Inner Fire" } };
+            state.barMacros = { 2: { body: CAST_INNER_FIRE } };
         });
         world.advance(3);
         expect(world.glowsOn(2)).toBe(1);
@@ -161,9 +165,9 @@ describe("the icon of a macro", () => {
 
 describe("a macro that is edited", () => {
     it("is read again: a cast line turned into /target no longer glows", () => {
-        const world = createWithMacros({ 2: { body: "/cast Inner Fire" } });
+        const world = createWithMacros({ 2: { body: CAST_INNER_FIRE } });
         expect(world.glowsOn(2)).toBe(1);
-        world.state.barMacros[2]!.body = "/target Kent";
+        world.state.barMacros[2]!.body = TARGET_KENT;
         world.fire("UPDATE_MACROS");
         world.advance(3);
         expect(world.glowsOn(2)).toBe(0);
@@ -173,8 +177,8 @@ describe("a macro that is edited", () => {
 describe("which macro a button holds", () => {
     it("goes by the game's number when macros share a blank name", () => {
         const world = createWithMacros({
-            2: { body: "/target Kent", name: " " },
-            5: { body: "/cast Inner Fire", name: " " },
+            2: { body: TARGET_KENT, name: " " },
+            5: { body: CAST_INNER_FIRE, name: " " },
         });
         expect(world.glowsOn(2)).toBe(0);
         expect(world.glowsOn(5)).toBe(1);
@@ -182,8 +186,8 @@ describe("which macro a button holds", () => {
 
     it("goes by the game's number when macros share a name", () => {
         const world = createWithMacros({
-            2: { body: "/target Kent", name: "same" },
-            5: { body: "/cast Inner Fire", name: "same" },
+            2: { body: TARGET_KENT, name: "same" },
+            5: { body: CAST_INNER_FIRE, name: "same" },
         });
         expect(world.glowsOn(2)).toBe(0);
         expect(world.glowsOn(5)).toBe(1);
@@ -191,20 +195,20 @@ describe("which macro a button holds", () => {
 
     it("reads a macro that shows an item by its name, the game's number being another's", () => {
         const world = createWithMacros({
-            4: { body: "/target Kent", name: "first" },
-            5: { body: "/cast Inner Fire", name: "shows item", isShowingItem: true },
+            4: { body: TARGET_KENT, name: "first" },
+            5: { body: CAST_INNER_FIRE, name: "shows item", isShowingItem: true },
         });
         expect(world.glowsOn(5)).toBe(1);
     });
 
     it("reads a macro that shows an item by its blank name when it is the only macro with that name", () => {
-        const world = createWithMacros({ 5: { body: "/cast Inner Fire", name: " ", isShowingItem: true } });
+        const world = createWithMacros({ 5: { body: CAST_INNER_FIRE, name: " ", isShowingItem: true } });
         expect(world.glowsOn(5)).toBe(1);
     });
 
     it("reads nothing for a macro that shows an item when its name cannot tell: a blank one", () => {
         const world = createWithMacros({
-            4: { body: "/cast Inner Fire", name: " " },
+            4: { body: CAST_INNER_FIRE, name: " " },
             5: { body: "/use Hearthstone", name: " ", isShowingItem: true },
         });
         expect(world.glowsOn(4)).toBe(1);
@@ -213,26 +217,26 @@ describe("which macro a button holds", () => {
 
     it("reads nothing for a macro that shows an item when another macro has its name", () => {
         const world = createWithMacros({
-            4: { body: "/cast Inner Fire", name: "same" },
+            4: { body: CAST_INNER_FIRE, name: "same" },
             5: { body: "/use Hearthstone", name: "same", isShowingItem: true },
         });
         expect(world.glowsOn(5)).toBe(0);
     });
 
     it("reads the other lines of a macro showing a spell now, by its name", () => {
-        const world = createWithMacros({ 2: { body: "/cast [mod] Inner Fire; Fade", name: "two", spellId: OTHER_SPELL.id } });
+        const world = createWithMacros({ 2: { body: CAST_MOD_INNER_FIRE_FADE, name: "two", spellId: OTHER_SPELL.id } });
         expect(world.glowsOn(2)).toBe(1);
     });
 
     it("reads the other lines of a macro showing a spell by its blank name when it is the only one with it", () => {
-        const world = createWithMacros({ 2: { body: "/cast [mod] Inner Fire; Fade", name: " ", spellId: OTHER_SPELL.id } });
+        const world = createWithMacros({ 2: { body: CAST_MOD_INNER_FIRE_FADE, name: " ", spellId: OTHER_SPELL.id } });
         expect(world.glowsOn(2)).toBe(1);
     });
 
     it("reads the other lines of a macro showing a spell among others of its blank name: the one showing that spell", () => {
         const world = createWithMacros({
-            2: { body: "/cast [mod] Inner Fire; Fade", name: " ", spellId: OTHER_SPELL.id },
-            4: { body: "/target Kent", name: " " },
+            2: { body: CAST_MOD_INNER_FIRE_FADE, name: " ", spellId: OTHER_SPELL.id },
+            4: { body: TARGET_KENT, name: " " },
             5: { body: "/say hello", name: " " },
         });
         expect(world.glowsOn(2)).toBe(1);
@@ -240,7 +244,7 @@ describe("which macro a button holds", () => {
 
     it("cannot tell which macro it is when two of the same blank name show the same spell", () => {
         const world = createWithMacros({
-            2: { body: "/cast [mod] Inner Fire; Fade", name: " ", spellId: OTHER_SPELL.id },
+            2: { body: CAST_MOD_INNER_FIRE_FADE, name: " ", spellId: OTHER_SPELL.id },
             4: { body: "/cast Fade", name: " ", spellId: OTHER_SPELL.id },
         });
         expect(world.glowsOn(2)).toBe(0);

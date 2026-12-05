@@ -18,8 +18,17 @@ import {
 import { findLabel, readSaved, setUpWarrior, toggleTable } from "./table.helpers";
 import { createArcher } from "./low-stock.helpers";
 
+const OUT_OF_COMBAT = "Out of combat";
+const ENEMY_TARGETED = "Enemy targeted";
+const ALLY_TARGETED = "Ally targeted";
+const ANY_TARGETED = "Any targeted";
+const ALERT_IN_TOWN = "Alert in town";
+const ALWAYS_START = "Always + start";
+const RUNNING_LOW_ROUGH_ARROW_12 = "Running low: Rough Arrow (12)";
+const RUNNING_LOW = "Running low";
+
 const RIGHTEOUSNESS: SpellDefinition = { id: 20154, name: "Seal of Righteousness", rank: 1, icon: 132325, isHelpful: true };
-const WHEN_LABELS = ["Always", "In combat", "Out of combat", "Enemy targeted", "Ally targeted", "Any targeted", "Alert in town"];
+const WHEN_LABELS = ["Always", "In combat", OUT_OF_COMBAT, ENEMY_TARGETED, ALLY_TARGETED, ANY_TARGETED, ALERT_IN_TOWN];
 
 /** A priest missing Fortitude, which sits on button 1. */
 function setUpPriest(state: ClientState): void {
@@ -96,13 +105,13 @@ describe("the When button of the table", () => {
         expect(world.openMenu(button).map((choice) => choice.label)).toEqual([
             "Always",
             "In combat",
-            "Out of combat",
-            "Enemy targeted",
-            "Ally targeted",
-            "Any targeted",
+            OUT_OF_COMBAT,
+            ENEMY_TARGETED,
+            ALLY_TARGETED,
+            ANY_TARGETED,
         ]);
-        world.pickFromMenu(button, "Enemy targeted");
-        expect(button.text).toBe("Enemy targeted");
+        world.pickFromMenu(button, ENEMY_TARGETED);
+        expect(button.text).toBe(ENEMY_TARGETED);
     });
 
     it("has the + start choices for a ready cooldown alone: their full names in the list, short ones on the button", () => {
@@ -116,38 +125,38 @@ describe("the When button of the table", () => {
         expect(button.text).toBe("In combat");
         expect(world.openMenu(button).map((choice) => choice.label)).toEqual([
             "Always",
-            "Always + start",
+            ALWAYS_START,
             "In combat",
             "In combat + start",
-            "Out of combat",
+            OUT_OF_COMBAT,
             "Out of combat + start",
-            "Enemy targeted",
-            "Ally targeted",
-            "Any targeted",
+            ENEMY_TARGETED,
+            ALLY_TARGETED,
+            ANY_TARGETED,
         ]);
         world.pickFromMenu(button, "In combat + start");
         expect(button.text).toBe("Combat + start");
         world.pickFromMenu(button, "Out of combat + start");
         expect(button.text).toBe("OOC + start");
-        world.pickFromMenu(button, "Always + start");
-        expect(button.text).toBe("Always + start");
+        world.pickFromMenu(button, ALWAYS_START);
+        expect(button.text).toBe(ALWAYS_START);
     });
 
     it("has every choice for the low reagents, as for the low stock, Alert in town by default", () => {
         const world = startPriest();
         toggleTable();
         const button = findWhenButton(world, "Low reagent");
-        expect(button.text).toBe("Alert in town");
+        expect(button.text).toBe(ALERT_IN_TOWN);
         expect(world.openMenu(button).map((choice) => choice.label)).toEqual([
             "Always",
             "In combat",
-            "Out of combat",
-            "Enemy targeted",
-            "Ally targeted",
-            "Any targeted",
-            "Alert in town",
+            OUT_OF_COMBAT,
+            ENEMY_TARGETED,
+            ALLY_TARGETED,
+            ANY_TARGETED,
+            ALERT_IN_TOWN,
         ]);
-        expect(button.text).toBe("Alert in town");
+        expect(button.text).toBe(ALERT_IN_TOWN);
     });
 });
 
@@ -192,16 +201,16 @@ describe("a low stock", () => {
     it("glows and tells anywhere by default, on a bar or not", () => {
         const world = createArcher(12, {}, true, false);
         expect(world.glowsOn(1)).toBe(1);
-        expect(world.notice()).toContain("Running low: Rough Arrow (12)");
-        expect(createArcher(12, {}, false, false).notice()).toContain("Running low: Rough Arrow (12)");
+        expect(world.notice()).toContain(RUNNING_LOW_ROUGH_ARROW_12);
+        expect(createArcher(12, {}, false, false).notice()).toContain(RUNNING_LOW_ROUGH_ARROW_12);
     });
 
     it("that alerts in town glows anywhere, and tells only in a town", () => {
         const world = createArcher(12, { styles: { lowStock: { when: "townAlert" } } }, true, false);
         expect(world.glowsOn(1)).toBe(1);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
         arriveInTown(world);
-        expect(world.notice()).toContain("Running low: Rough Arrow (12)");
+        expect(world.notice()).toContain(RUNNING_LOW_ROUGH_ARROW_12);
     });
 
     it("has every choice of the When column, Always by default", () => {
@@ -212,11 +221,11 @@ describe("a low stock", () => {
         expect(world.openMenu(button).map((choice) => choice.label)).toEqual([
             "Always",
             "In combat",
-            "Out of combat",
-            "Enemy targeted",
-            "Ally targeted",
-            "Any targeted",
-            "Alert in town",
+            OUT_OF_COMBAT,
+            ENEMY_TARGETED,
+            ALLY_TARGETED,
+            ANY_TARGETED,
+            ALERT_IN_TOWN,
         ]);
     });
 });
@@ -231,13 +240,13 @@ describe("arriving in a town with an Alert in town and no repeat", () => {
     it("plays the low stock's sound and shows its message on arriving, and no more while there", () => {
         const world = createArcher(12, { styles: { lowStock: { sound: "raidwarning", when: "townAlert" } } }, true, false);
         expect(world.sounds.length).toBe(0);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
         arriveInTown(world);
         expect(world.sounds.length).toBe(1);
-        expect(world.notice()).toContain("Running low: Rough Arrow (12)");
+        expect(world.notice()).toContain(RUNNING_LOW_ROUGH_ARROW_12);
         world.advance(60);
         expect(world.sounds.length).toBe(1);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("plays the low reagent's sound and shows its message on arriving, and again on the next visit", () => {

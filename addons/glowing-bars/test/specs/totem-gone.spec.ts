@@ -3,6 +3,8 @@
 import { createWorld, describe, expect, it, learnSpell, playAs, SHAMAN, WARRIOR, type SpellDefinition, type World } from "@wowkit/test-kit";
 import { toggleTable } from "./table.helpers";
 
+const TOTEM_GONE = "Totem gone";
+
 const totem = (id: number, name: string): SpellDefinition => ({ id, name, rank: 1, icon: 100000 + id, isHelpful: true });
 const SEARING = totem(3599, "Searing Totem");
 const MAGMA = totem(8190, "Magma Totem");
@@ -162,9 +164,9 @@ describe("the totems gone in the table", () => {
         const world = createShaman();
         toggleTable();
         // The rows in the order they were drawn: the frames are made as the table goes down
-        const labels = ["Totem gone", "Fire", "Earth", "Water", "Air"];
+        const labels = [TOTEM_GONE, "Fire", "Earth", "Water", "Air"];
         const shown = world.frames
-            .filter((frame) => frame.isShown && frame.fontStrings.some((line) => line.text === "Fire" || line.text === "Totem gone"))
+            .filter((frame) => frame.isShown && frame.fontStrings.some((line) => line.text === "Fire" || line.text === TOTEM_GONE))
             .flatMap((frame) =>
                 frame.fontStrings.filter((line) => line.isShown && labels.includes(line.text ?? "")).map((line) => line.text),
             );
@@ -172,6 +174,6 @@ describe("the totems gone in the table", () => {
         const warrior = createWorld((state) => playAs(state, WARRIOR));
         warrior.advance(1);
         toggleTable();
-        expect(warrior.frames.some((frame) => frame.fontStrings.some((line) => line.text === "Totem gone" && line.isShown))).toBe(false);
+        expect(warrior.frames.some((frame) => frame.fontStrings.some((line) => line.text === TOTEM_GONE && line.isShown))).toBe(false);
     });
 });

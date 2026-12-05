@@ -1,5 +1,7 @@
 import { createWorld, describe, expect, it, learnSpell, playAs, FORTITUDE, PRIEST, type World } from "@wowkit/test-kit";
 
+const MISSING_BUFF = "Missing buff";
+
 /** The game's ID of the Alarm clock 1 sound. */
 const ALARM_1 = 18871;
 
@@ -57,18 +59,18 @@ describe("the sound of a missing buff", () => {
 describe("the message of a missing buff", () => {
     it("comes again with the sound that repeats", () => {
         const world = createPriestWorld({ missingBuff: { sound: "alarm1", repeat: 10, isMessageOn: true } });
-        expect(world.notice()).toContain("Missing buff");
+        expect(world.notice()).toContain(MISSING_BUFF);
         // The message is gone after its 10 seconds; the repeat at 10 seconds shows it again
         world.advance(11);
-        expect(world.notice()).toContain("Missing buff");
+        expect(world.notice()).toContain(MISSING_BUFF);
     });
 
     it("does not come again when the sound does not repeat", () => {
         const world = createPriestWorld({ missingBuff: { sound: "alarm1", isMessageOn: true } });
-        expect(world.notice()).toContain("Missing buff");
+        expect(world.notice()).toContain(MISSING_BUFF);
         world.advance(11);
-        expect(world.notice()).not.toContain("Missing buff");
+        expect(world.notice()).not.toContain(MISSING_BUFF);
         world.advance(60);
-        expect(world.notice()).not.toContain("Missing buff");
+        expect(world.notice()).not.toContain(MISSING_BUFF);
     });
 });

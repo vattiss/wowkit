@@ -9,10 +9,12 @@ import { OnEvent, OnGameEvent, type EventBus } from "@wowkit/core";
 import { isBlockedHit, isReadable, type ClockService, type PlayerService, type PlayerSpellCast, type SpellsService } from "@wowkit/wow";
 import { Warrior } from "@wowkit/wow-data";
 
+const PROCS_CHANGED = "procs.changed";
+
 declare module "@wowkit/core/event-bus" {
     interface AppEvents {
         /** An opening of Overpower or Revenge began or ended. */
-        "procs.changed": [];
+        [PROCS_CHANGED]: [];
     }
 }
 
@@ -46,13 +48,13 @@ export class StanceProcsService {
         // Only the warrior's opening asks for a tick at once, as before the rules; the others wait for the next one
         if (!this.isWarrior()) return;
         this.revengeUntil = until;
-        this.bus.emit("procs.changed");
+        this.bus.emit(PROCS_CHANGED);
     }
 
     /** The combo point of Overpower came or went. */
     @OnGameEvent("UNIT_POWER_UPDATE")
     noteComboPoints(unit: UnitToken, powerType: string): void {
-        if (unit === "player" && powerType === "COMBO_POINTS" && this.isWarrior()) this.bus.emit("procs.changed");
+        if (unit === "player" && powerType === "COMBO_POINTS" && this.isWarrior()) this.bus.emit(PROCS_CHANGED);
     }
 
     @OnEvent("player.spell-cast")

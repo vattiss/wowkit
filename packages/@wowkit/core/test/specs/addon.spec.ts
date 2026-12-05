@@ -11,9 +11,11 @@ import {
 } from "@wowkit/core";
 import { beforeEach, createBasicGame, describe, expect, it, type BasicGame } from "@wowkit/test-kit";
 
+const TEST_PINGED = "test.pinged";
+
 declare module "@wowkit/core/event-bus" {
     interface AppEvents {
-        "test.pinged": [value: number];
+        [TEST_PINGED]: [value: number];
     }
 }
 
@@ -52,7 +54,7 @@ class Probe implements OnAddonLoaded, OnFirstLogin, OnLogin, OnReady, OnLogout {
         this.log.push(`${this.name}:aura ${unit}`);
     }
 
-    @OnEvent("test.pinged")
+    @OnEvent(TEST_PINGED)
     notePing(value: number): void {
         this.log.push(`${this.name}:ping ${value}`);
     }
@@ -120,7 +122,7 @@ describe("an addon", () => {
         });
 
         it("include the addon's own events", () => {
-            addon.events.emit("test.pinged", 3);
+            addon.events.emit(TEST_PINGED, 3);
             expect(log).toEqual(["A:ping 3", "B:ping 3"]);
         });
     });

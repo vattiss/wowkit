@@ -1,6 +1,8 @@
 import { NoticeService } from "@wowkit/wow";
 import { beforeEach, createBasicGame, describe, expect, it, type BasicGame } from "@wowkit/test-kit";
 
+const A_BUFF_IS_MISSING = "a buff is missing";
+
 describe("the notice on the screen", () => {
     let game!: BasicGame;
     let buffs!: NoticeService;
@@ -13,14 +15,14 @@ describe("the notice on the screen", () => {
     });
 
     it("shows a message", () => {
-        buffs.showNotice("a buff is missing");
-        expect(game.readNotice()).toBe("a buff is missing");
+        buffs.showNotice(A_BUFF_IS_MISSING);
+        expect(game.readNotice()).toBe(A_BUFF_IS_MISSING);
     });
 
     it("hides the message after ten seconds", () => {
-        buffs.showNotice("a buff is missing");
+        buffs.showNotice(A_BUFF_IS_MISSING);
         game.clock.advance(9);
-        expect(game.readNotice()).toBe("a buff is missing");
+        expect(game.readNotice()).toBe(A_BUFF_IS_MISSING);
         game.clock.advance(2);
         expect(game.readNotice()).toBe("");
     });
@@ -34,7 +36,7 @@ describe("the notice on the screen", () => {
 
     describe("when two addons show a message", () => {
         beforeEach(() => {
-            buffs.showNotice("a buff is missing");
+            buffs.showNotice(A_BUFF_IS_MISSING);
             game.clock.advance(1);
             ranks.showNotice("Smite is at an old rank");
         });

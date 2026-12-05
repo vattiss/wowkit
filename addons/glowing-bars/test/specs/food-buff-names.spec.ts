@@ -1,6 +1,8 @@
 import { createWorld, describe, expect, it, playAs, PRIEST, type FakeFrame, type World } from "@wowkit/test-kit";
 import { toggleTable, findAddRowOf } from "./table.helpers";
 
+const NUTRITIOUS_FOOD = "Nutritious Food";
+
 describe("a second food of one name, added in the table", () => {
     const FIRST = 1248377;
     const SECOND = 1248401;
@@ -9,8 +11,8 @@ describe("a second food of one name, added in the table", () => {
         const world = createWorld(
             (state) => {
                 playAs(state, PRIEST);
-                state.spells[FIRST] = { id: FIRST, name: "Nutritious Food", rank: 1, icon: 1 };
-                state.spells[SECOND] = { id: SECOND, name: "Nutritious Food", rank: 1, icon: 1 };
+                state.spells[FIRST] = { id: FIRST, name: NUTRITIOUS_FOOD, rank: 1, icon: 1 };
+                state.spells[SECOND] = { id: SECOND, name: NUTRITIOUS_FOOD, rank: 1, icon: 1 };
             },
             { addedSpells: [{ id: FIRST, reminderType: "missingBuff" }], isTableAdvanced: true },
         );
@@ -74,8 +76,8 @@ describe("the look of two foods of one name", () => {
         const world = createWorld(
             (state) => {
                 playAs(state, PRIEST);
-                state.spells[FIRST] = { id: FIRST, name: "Nutritious Food", rank: 1, icon: 1 };
-                state.spells[SECOND] = { id: SECOND, name: "Nutritious Food", rank: 1, icon: 1 };
+                state.spells[FIRST] = { id: FIRST, name: NUTRITIOUS_FOOD, rank: 1, icon: 1 };
+                state.spells[SECOND] = { id: SECOND, name: NUTRITIOUS_FOOD, rank: 1, icon: 1 };
             },
             {
                 isTableAdvanced: true,
@@ -118,8 +120,8 @@ describe("the glow of two foods of one name, each with a color of its own", () =
         const world = createWorld(
             (state) => {
                 playAs(state, PRIEST);
-                state.spells[FIRST] = { id: FIRST, name: "Nutritious Food", rank: 1, icon: 1 };
-                state.spells[SECOND] = { id: SECOND, name: "Nutritious Food", rank: 1, icon: 1 };
+                state.spells[FIRST] = { id: FIRST, name: NUTRITIOUS_FOOD, rank: 1, icon: 1 };
+                state.spells[SECOND] = { id: SECOND, name: NUTRITIOUS_FOOD, rank: 1, icon: 1 };
                 state.itemUseSpells[FIRST_ITEM] = FIRST;
                 state.itemUseSpells[SECOND_ITEM] = SECOND;
                 state.barItems[1] = FIRST_ITEM;

@@ -16,6 +16,8 @@ import {
 } from "@wowkit/test-kit";
 import { findRow, showTab, toggleTable } from "./table.helpers";
 
+const HOLY_SHIELD_NAME = "Holy Shield";
+
 const EXECUTE: SpellDefinition = { id: 5308, name: "Execute", rank: 1, icon: 135358, maxRange: 5, isHarmful: true };
 const DEFENSIVE_STANCE: SpellDefinition = { id: 71, name: "Defensive Stance", rank: 0, icon: 132341, isHelpful: true };
 const HOLY_LIGHT: SpellDefinition = { id: 635, name: "Holy Light", rank: 1, icon: 135920, isHelpful: true };
@@ -91,7 +93,7 @@ describe("a buff of the player's rule in a fight", () => {
             (state) => {
                 playAs(state, PALADIN);
                 learnSpell(state, HOLY_STRIKE);
-                state.spells[HOLY_SHIELD] = { id: HOLY_SHIELD, name: "Holy Shield", rank: 1, icon: 135880 };
+                state.spells[HOLY_SHIELD] = { id: HOLY_SHIELD, name: HOLY_SHIELD_NAME, rank: 1, icon: 135880 };
                 state.bars[1] = HOLY_STRIKE.id;
                 state.buffCatalog.push({ spellId: HOLY_SHIELD, isHiddenByDefault: true });
             },
@@ -103,7 +105,7 @@ describe("a buff of the player's rule in a fight", () => {
 
     it("is told by the addon's memory while the game hides the auras", () => {
         const world = createPaladin();
-        world.state.auras.push(world.makeAura("Holy Shield", HOLY_SHIELD, 10));
+        world.state.auras.push(world.makeAura(HOLY_SHIELD_NAME, HOLY_SHIELD, 10));
         world.advance(1);
         expect(world.glowsOn(1)).toBe(1);
         world.state.isInCombat = true;
@@ -132,7 +134,7 @@ describe("the fixes of the proc rules' review", () => {
             (state) => {
                 playAs(state, PALADIN);
                 learnSpell(state, HOLY_STRIKE);
-                state.spells[HOLY_SHIELD] = { id: HOLY_SHIELD, name: "Holy Shield", rank: 1, icon: 135880 };
+                state.spells[HOLY_SHIELD] = { id: HOLY_SHIELD, name: HOLY_SHIELD_NAME, rank: 1, icon: 135880 };
                 state.bars[1] = HOLY_STRIKE.id;
             },
             {
@@ -140,7 +142,7 @@ describe("the fixes of the proc rules' review", () => {
                 procRules: [{ spellId: HOLY_STRIKE.id, kind: "buff", value: HOLY_SHIELD, result: "glow", priority: 1 }],
             },
         );
-        world.state.auras.push(world.makeAura("Holy Shield", HOLY_SHIELD, 10));
+        world.state.auras.push(world.makeAura(HOLY_SHIELD_NAME, HOLY_SHIELD, 10));
         world.advance(2);
         expect(world.glowsOn(1)).toBe(1);
         world.state.isInCombat = true;

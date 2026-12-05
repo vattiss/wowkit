@@ -23,7 +23,7 @@ describe("a food and a drink the player has used", () => {
     function createWorldWithBoth(savedSettings: Record<string, unknown> = {}): World {
         const world = createWorld(
             (state) => {
-                setUpFood(state, "Nutritious Food");
+                setUpFood(state, EATING.name);
                 state.spells[DRINK_SPELL] = { id: DRINK_SPELL, name: "Nutritious Drink", rank: 1, icon: 2 };
                 state.itemUseSpells[DRINK_ITEM] = DRINK_SPELL;
                 state.barItems[2] = DRINK_ITEM;
@@ -120,7 +120,7 @@ describe("a food and a drink the player has used", () => {
     it("learns nothing from a Well Fed that was on the player at the login", () => {
         const world = createWorld(
             (state) => {
-                setUpFood(state, "Nutritious Food");
+                setUpFood(state, EATING.name);
                 state.auras.push(FOOD_FED);
             },
             { addedSpells: [{ id: FOOD_SPELL, reminderType: "missingBuff" }] },

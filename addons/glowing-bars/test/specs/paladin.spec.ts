@@ -187,7 +187,7 @@ describe("a paladin who took a seal of Forever out of the table", () => {
         );
         world.advance(1);
         toggleTable();
-        const row = findLabel(world, "Seal of the Dawn")!.parent;
+        const row = findLabel(world, SEAL_OF_THE_DAWN.name)!.parent;
         const buttons = world.frames.filter((frame) => frame.parent === row && frame.template === "UIPanelButtonTemplate");
         const remove = buttons.find((button) => button.text === "X")!;
         remove.scripts.OnClick!(remove);
@@ -286,7 +286,7 @@ describe("the seals in the table", () => {
         toggleTable();
         showUnlearned(world, "Buffs");
         expect(findLabel(world, "Seal of Righteousness")!.alpha).toBe(1);
-        expect(findLabel(world, "Seal of the Crusader")!.alpha).toBe(0.5);
+        expect(findLabel(world, CRUSADER.name)!.alpha).toBe(0.5);
         toggleTable();
     });
 
@@ -297,7 +297,7 @@ describe("the seals in the table", () => {
         });
         world.advance(1);
         toggleTable();
-        expect(findLabel(world, "Seal of the Crusader")).toBe(undefined);
+        expect(findLabel(world, CRUSADER.name)).toBe(undefined);
         toggleTable();
     });
 });

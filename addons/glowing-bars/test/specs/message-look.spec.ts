@@ -12,6 +12,9 @@ import {
 } from "@wowkit/test-kit";
 import { findLabel, findRow, toggleTable } from "./table.helpers";
 
+const SWITCH_NOW = "SWITCH NOW";
+const SAMPLE_MESSAGE = "Sample message";
+
 const OVERPOWER: SpellDefinition = { id: 7384, name: "Overpower", rank: 1, icon: 132223, maxRange: 5, isHarmful: true };
 const REVENGE: SpellDefinition = { id: 6572, name: "Revenge", rank: 1, icon: 132353, maxRange: 5, isHarmful: true };
 const MESSAGE_ON = { isMessageOn: true };
@@ -52,8 +55,8 @@ describe("what a message says", () => {
     });
 
     it("can be the player's own words, with nothing added to them", () => {
-        const world = createWith({}, { spellStyles: { "proc:Overpower": { messageTextChoice: "custom", messageText: "SWITCH NOW" } } });
-        expect(world.notice()).toContain("SWITCH NOW");
+        const world = createWith({}, { spellStyles: { "proc:Overpower": { messageTextChoice: "custom", messageText: SWITCH_NOW } } });
+        expect(world.notice()).toContain(SWITCH_NOW);
         expect(world.notice()).not.toContain("Overpower");
     });
 
@@ -99,10 +102,10 @@ describe("the gear of a message", () => {
         const window = world.findFrame((frame) => frame.name === "GlowingBarsMessage")!;
         expect(window.isShown).toBe(true);
         const box = world.frames.find((frame) => frame.parent === window && frame.frameType === "EditBox")!;
-        box.text = "SWITCH NOW";
+        box.text = SWITCH_NOW;
         box.scripts.OnEditFocusLost!(box);
         const saved = world.getSavedSettings()?.spellStyles as Record<string, { messageText?: string } | undefined>;
-        expect(saved["proc:Overpower"]?.messageText).toBe("SWITCH NOW");
+        expect(saved["proc:Overpower"]?.messageText).toBe(SWITCH_NOW);
     });
 
     it("forgets the words when they are emptied", () => {
@@ -188,7 +191,7 @@ describe("a sample message", () => {
         const world = createWarrior({});
         expect(world.notice()).toBe("");
         world.setOption("messageTop", 300);
-        expect(world.notice()).toBe("Sample message");
+        expect(world.notice()).toBe(SAMPLE_MESSAGE);
         world.advance(4);
         expect(world.notice()).toBe("");
     });
@@ -204,7 +207,7 @@ describe("a sample message", () => {
         it(`shows when ${key} changes too`, () => {
             const world = createWarrior({});
             world.setOption(key, key === "isMessageFadePulseOn" || key === "isMessageSizePulseOn");
-            expect(world.notice()).toBe("Sample message");
+            expect(world.notice()).toBe(SAMPLE_MESSAGE);
         });
     }
 
@@ -219,7 +222,7 @@ describe("a sample message", () => {
     it("goes sooner for Zoom out, so its going is seen", () => {
         const world = createWarrior({});
         world.setOption("isMessageZoomOutOn", false);
-        expect(world.notice()).toBe("Sample message");
+        expect(world.notice()).toBe(SAMPLE_MESSAGE);
         world.advance(1.5);
         expect(world.notice()).toBe("");
     });

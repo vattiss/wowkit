@@ -3,6 +3,10 @@
 // defaults. What a character learns as it plays, and a few switches of its own, stay in its own saved data.
 import { createWorld, describe, expect, it, learnSpell, playAs, PRIEST, type World } from "@wowkit/test-kit";
 import { findAddRowOf, setUpWarrior, toggleTable } from "./table.helpers";
+import { OWN_PROFILE } from "./profile-share.helpers";
+
+const PLAYER_1_A = "Player-1-A";
+const PLAYER_1_B = "Player-1-B";
 
 type Profiles = Record<string, Record<string, unknown> | undefined>;
 
@@ -26,23 +30,23 @@ function createPriest(saved: Record<string, unknown> = {}, accountSaved?: Record
 describe("a character saved before profiles", () => {
     it("gets a profile of its own name, made of what it had: nothing changes", () => {
         const world = createPriest({ messageSize: 150, isDisabled: true });
-        expect(world.getSavedSettings()?.profileName).toBe("Me - Forever (Human Priest)");
-        expect(readProfiles(world)["Me - Forever (Human Priest)"]?.messageSize).toBe(150);
+        expect(world.getSavedSettings()?.profileName).toBe(OWN_PROFILE);
+        expect(readProfiles(world)[OWN_PROFILE]?.messageSize).toBe(150);
         expect(world.getSavedSettings()?.messageSize).toBe(150);
         expect(world.getSavedSettings()?.isDisabled).toBe(true);
     });
 
     it("keeps its own settings in its own data, not in the profile", () => {
         const world = createPriest({ messageSize: 150, isDisabled: true });
-        expect(readProfiles(world)["Me - Forever (Human Priest)"]?.isDisabled).toBe(undefined);
+        expect(readProfiles(world)[OWN_PROFILE]?.isDisabled).toBe(undefined);
         const character = world.getSavedSettings() as Record<string, unknown>;
         expect(character.isDisabled).toBe(true);
     });
 
     it("takes a number when a profile of its own name is there already", () => {
-        const world = createPriest({ messageSize: 150 }, { profiles: { "Me - Forever (Human Priest)": { messageSize: 120 } } });
+        const world = createPriest({ messageSize: 150 }, { profiles: { [OWN_PROFILE]: { messageSize: 120 } } });
         expect(world.getSavedSettings()?.profileName).toBe("Me - Forever (Human Priest 2)");
-        expect(readProfiles(world)["Me - Forever (Human Priest)"]?.messageSize).toBe(120);
+        expect(readProfiles(world)[OWN_PROFILE]?.messageSize).toBe(120);
         expect(world.getSavedSettings()?.messageSize).toBe(150);
     });
 });
@@ -51,8 +55,8 @@ describe("a new character", () => {
     it("gets a profile of its own name, with the defaults", () => {
         const world = createWorld((state) => playAs(state, PRIEST), undefined, { isNewCharacter: true });
         world.advance(1);
-        expect(world.getSavedSettings()?.profileName).toBe("Me - Forever (Human Priest)");
-        expect(readProfiles(world)["Me - Forever (Human Priest)"] !== undefined).toBe(true);
+        expect(world.getSavedSettings()?.profileName).toBe(OWN_PROFILE);
+        expect(readProfiles(world)[OWN_PROFILE] !== undefined).toBe(true);
         expect(world.getSavedSettings()?.messageSize).toBe(100);
     });
 });
@@ -78,14 +82,14 @@ describe("a character whose profile is gone", () => {
             { isNewCharacter: true },
         );
         world.advance(1);
-        expect(world.getSavedSettings()?.profileName).toBe("Me - Forever (Human Priest)");
+        expect(world.getSavedSettings()?.profileName).toBe(OWN_PROFILE);
         expect(world.getSavedSettings()?.messageSize).toBe(100);
     });
 
     it("gets one of its own again from the settings it still holds", () => {
         const world = createPriest({ profileName: "Raid", messageSize: 150 }, { profiles: {} });
-        expect(world.getSavedSettings()?.profileName).toBe("Me - Forever (Human Priest)");
-        expect(readProfiles(world)["Me - Forever (Human Priest)"]?.messageSize).toBe(150);
+        expect(world.getSavedSettings()?.profileName).toBe(OWN_PROFILE);
+        expect(readProfiles(world)[OWN_PROFILE]?.messageSize).toBe(150);
     });
 });
 
@@ -114,7 +118,7 @@ describe("the spells a character added by ID", () => {
         const added = [{ id: 2512, reminderType: "lowStock" }];
         const world = createPriest({ addedSpells: added });
         expect(readCharacters(world)[GUID]?.addedSpells).toEqual(added);
-        expect(readProfiles(world)["Me - Forever (Human Priest)"]?.addedSpells).toBe(undefined);
+        expect(readProfiles(world)[OWN_PROFILE]?.addedSpells).toBe(undefined);
         expect(((_G as unknown as Record<string, Record<string, unknown>>).GlowingBarsCharDB ?? {}).addedSpells).toBe(undefined);
         expect(world.getSavedSettings()?.addedSpells).toEqual(added);
     });
@@ -174,8 +178,8 @@ describe("characters of one name (Forever names no realm)", () => {
     }
 
     it("get profiles of their own: the name with the race and class, then numbered", () => {
-        const first = login("Player-1-A", { messageSize: 110 });
-        const second = login("Player-1-B", { messageSize: 120 }, first.getAccountSaved());
+        const first = login(PLAYER_1_A, { messageSize: 110 });
+        const second = login(PLAYER_1_B, { messageSize: 120 }, first.getAccountSaved());
         const third = login("Player-1-C", { messageSize: 130 }, second.getAccountSaved());
         expect(third.getSavedSettings()?.profileName).toBe("Me (Human Priest 3)");
         const profiles = readProfiles(third);
@@ -185,11 +189,11 @@ describe("characters of one name (Forever names no realm)", () => {
     });
 
     it("keep their added spells apart, each under its GUID", () => {
-        const first = login("Player-1-A", { addedSpells: [{ id: 2512, reminderType: "lowStock" }] });
-        const second = login("Player-1-B", { addedSpells: [{ id: 2515, reminderType: "lowStock" }] }, first.getAccountSaved());
+        const first = login(PLAYER_1_A, { addedSpells: [{ id: 2512, reminderType: "lowStock" }] });
+        const second = login(PLAYER_1_B, { addedSpells: [{ id: 2515, reminderType: "lowStock" }] }, first.getAccountSaved());
         const characters = (second.getAccountSaved() as { characters: Record<string, { addedSpells?: { id: number }[] }> }).characters;
-        expect(characters["Player-1-A"]?.addedSpells?.[0]?.id).toBe(2512);
-        expect(characters["Player-1-B"]?.addedSpells?.[0]?.id).toBe(2515);
+        expect(characters[PLAYER_1_A]?.addedSpells?.[0]?.id).toBe(2512);
+        expect(characters[PLAYER_1_B]?.addedSpells?.[0]?.id).toBe(2515);
     });
 });
 
@@ -207,8 +211,8 @@ describe("characters with a surname (Forever)", () => {
     }
 
     it("are named by their full name: one name with two surnames is two profiles, with no number", () => {
-        const first = login("Player-1-A", "Brightwood", { messageSize: 110 });
-        const second = login("Player-1-B", "Ashvale", { messageSize: 120 }, first.getAccountSaved());
+        const first = login(PLAYER_1_A, "Brightwood", { messageSize: 110 });
+        const second = login(PLAYER_1_B, "Ashvale", { messageSize: 120 }, first.getAccountSaved());
         const profiles = readProfiles(second);
         expect(second.getSavedSettings()?.profileName).toBe("Me Ashvale (Human Priest)");
         expect(profiles["Me Brightwood (Human Priest)"]?.messageSize).toBe(110);
@@ -230,8 +234,8 @@ describe("the realm's ruleset in a character's name (Forever)", () => {
     }
 
     it("tells the same name apart by the ruleset, with no number", () => {
-        const normal = login("Player-1-A", [], { messageSize: 110 });
-        const pvp = login("Player-1-B", ["PvPRuleset"], { messageSize: 120 }, normal.getAccountSaved());
+        const normal = login(PLAYER_1_A, [], { messageSize: 110 });
+        const pvp = login(PLAYER_1_B, ["PvPRuleset"], { messageSize: 120 }, normal.getAccountSaved());
         const profiles = readProfiles(pvp);
         expect(pvp.getSavedSettings()?.profileName).toBe("Me (Human Priest, PvP)");
         expect(profiles["Me (Human Priest, Normal)"]?.messageSize).toBe(110);
@@ -239,8 +243,8 @@ describe("the realm's ruleset in a character's name (Forever)", () => {
     });
 
     it("names Hardcore over the others, and both of PvP and RP together", () => {
-        const hardcore = login("Player-1-A", ["HardcoreRuleset", "PvPRuleset"], { messageSize: 110 });
-        const both = login("Player-1-B", ["PvPRuleset", "RPRuleset"], { messageSize: 120 }, hardcore.getAccountSaved());
+        const hardcore = login(PLAYER_1_A, ["HardcoreRuleset", "PvPRuleset"], { messageSize: 110 });
+        const both = login(PLAYER_1_B, ["PvPRuleset", "RPRuleset"], { messageSize: 120 }, hardcore.getAccountSaved());
         const profiles = readProfiles(both);
         expect(both.getSavedSettings()?.profileName).toBe("Me (Human Priest, RP PvP)");
         expect(profiles["Me (Human Priest, Hardcore)"]?.messageSize).toBe(110);
@@ -248,8 +252,8 @@ describe("the realm's ruleset in a character's name (Forever)", () => {
     });
 
     it("numbers a taken name after the ruleset", () => {
-        const first = login("Player-1-A", [], { messageSize: 110 });
-        const second = login("Player-1-B", [], { messageSize: 120 }, first.getAccountSaved());
+        const first = login(PLAYER_1_A, [], { messageSize: 110 });
+        const second = login(PLAYER_1_B, [], { messageSize: 120 }, first.getAccountSaved());
         expect(second.getSavedSettings()?.profileName).toBe("Me (Human Priest, Normal 2)");
     });
 });

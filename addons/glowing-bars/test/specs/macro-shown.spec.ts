@@ -2,6 +2,8 @@
 // one for another stance or form. Any other condition (a key, a target, a fight) counts either way. See issue #53.
 import { createWorld, describe, expect, INNER_FIRE, it, learnSpell, playAs, PRIEST, type SpellDefinition } from "@wowkit/test-kit";
 
+const CAST_FORM_1_INNER_FIRE_FADE = "/cast [form:1] Inner Fire; Fade";
+
 const FADE: SpellDefinition = { id: 586, name: "Fade", rank: 1, icon: 1, isHelpful: true };
 const SHADOWFORM: SpellDefinition = { id: 15473, name: "Shadowform", rank: 1, icon: 2, isHelpful: true };
 
@@ -55,9 +57,9 @@ describe("a macro without #showtooltip or #show", () => {
     });
 
     it("does not glow for a spell of another stance, even when every spell counts", () => {
-        expect(isLit("/cast [form:1] Inner Fire; Fade")).toBe(false);
-        expect(isLit("/cast [form:1] Inner Fire; Fade", { isInForm: true })).toBe(true);
-        expect(isLit("/cast [form:1] Inner Fire; Fade", { isEverySpell: true })).toBe(false);
+        expect(isLit(CAST_FORM_1_INNER_FIRE_FADE)).toBe(false);
+        expect(isLit(CAST_FORM_1_INNER_FIRE_FADE, { isInForm: true })).toBe(true);
+        expect(isLit(CAST_FORM_1_INNER_FIRE_FADE, { isEverySpell: true })).toBe(false);
     });
 
     it("follows a new stance within half a second, on any bar", () => {
@@ -67,7 +69,7 @@ describe("a macro without #showtooltip or #show", () => {
             learnSpell(state, FADE);
             learnSpell(state, SHADOWFORM);
             state.stances = [SHADOWFORM.id];
-            state.barMacros = { 2: { body: "/cast [form:1] Inner Fire; Fade" } };
+            state.barMacros = { 2: { body: CAST_FORM_1_INNER_FIRE_FADE } };
         });
         world.advance(3);
         expect(world.glowsOn(2)).toBe(0);

@@ -18,10 +18,12 @@ import type { SpellsService } from "./spells.service";
 import { findBarNumber } from "./bar-names";
 import { listButtonsToMap, readActionSlot } from "./bar-queue";
 
+const BARS_MAPPED = "bars.mapped";
+
 declare module "@wowkit/core/event-bus" {
     interface AppEvents {
         /** The action bars were mapped again. */
-        "bars.mapped": [];
+        [BARS_MAPPED]: [];
     }
 }
 
@@ -108,7 +110,7 @@ export class ActionBarsService implements OnFirstLogin {
             for (const map of [this.slotByButton, this.actionByButton, this.handSlotOfButton, this.readMacroButtons]) map.delete(button);
             this.addButton(button);
         }
-        this.bus.emit("bars.mapped");
+        this.bus.emit(BARS_MAPPED);
     }
 
     getSecondsSinceBarsChanged(): number {
@@ -148,11 +150,9 @@ export class ActionBarsService implements OnFirstLogin {
             if (generation !== this.mapGeneration) return;
             for (let budget = MAP_BUDGET; next < queue.length && budget > 0; budget--) {
                 const entry = queue[next++]!;
-                if ("spellButton" in entry) {
-                    this.addSpell((entry.spellButton as { spellID?: unknown }).spellID, entry.spellButton);
-                } else if (!("stance" in entry)) {
-                    this.addButton(entry.button);
-                } else if (entry.button) {
+                if ("spellButton" in entry) this.addSpell((entry.spellButton as { spellID?: unknown }).spellID, entry.spellButton);
+                else if (!("stance" in entry)) this.addButton(entry.button);
+                else if (entry.button) {
                     const [didSucceed, , , , spellId] = attemptMulti(() => GetShapeshiftFormInfo(entry.stance));
                     if (didSucceed) this.addSpell(spellId, entry.button);
                 }
@@ -160,7 +160,7 @@ export class ActionBarsService implements OnFirstLogin {
             if (next < queue.length) C_Timer.After(0, mapNextButtons);
             else {
                 this.isMapping = false;
-                this.bus.emit("bars.mapped");
+                this.bus.emit(BARS_MAPPED);
             }
         };
         mapNextButtons();
@@ -202,7 +202,7 @@ export class ActionBarsService implements OnFirstLogin {
     }
 
     /** A button was mapped, or a spell's ID or name may have changed: the buttons of a spell are found again. */
-    @OnEvent("spells.invalidated", "spells.refreshed", "spellbook.indexed", "bars.mapped")
+    @OnEvent("spells.invalidated", "spells.refreshed", "spellbook.indexed", BARS_MAPPED)
     forgetFoundButtons(): void {
         this.foundButtons = new LuaMap();
     }

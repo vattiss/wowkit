@@ -2,6 +2,8 @@ import { createWorld, describe, expect, it, playAs, PRIEST, type FakeFrame, type
 import { ARROW, createArcher } from "./low-stock.helpers";
 import { findLabel, toggleTable, findAddRowOf, setUpWarrior, useAndRecoverRecklessness } from "./table.helpers";
 
+const ROUGH_ARROW = "Rough Arrow";
+
 describe("the Below column and the low stock in the table", () => {
     function findBoxes(world: World, label: string): FakeFrame[] {
         const row = findLabel(world, label)!.parent;
@@ -20,7 +22,7 @@ describe("the Below column and the low stock in the table", () => {
     }
 
     it("shows the item's ID in its row, not what its buttons are found by", () => {
-        expect(findBoxes(createOpenTable(), "Rough Arrow")[1]!.text).toBe(`${ARROW}`);
+        expect(findBoxes(createOpenTable(), ROUGH_ARROW)[1]!.text).toBe(`${ARROW}`);
     });
 
     it("adds an item by its ID as low stock", () => {
@@ -38,7 +40,7 @@ describe("the Below column and the low stock in the table", () => {
 
     it("removes the item of the row", () => {
         const world = createOpenTable();
-        const row = findLabel(world, "Rough Arrow")!.parent;
+        const row = findLabel(world, ROUGH_ARROW)!.parent;
         const remove = world.frames.filter((frame) => frame.parent === row && frame.template === "UIPanelButtonTemplate")[2]!;
         remove.scripts.OnClick!(remove);
         expect(world.getSavedSettings()?.addedSpells).toEqual([]);
@@ -46,7 +48,7 @@ describe("the Below column and the low stock in the table", () => {
 
     it("sets the limit of the row", () => {
         const world = createOpenTable();
-        const belowLimits = findBoxes(world, "Rough Arrow")[2]!;
+        const belowLimits = findBoxes(world, ROUGH_ARROW)[2]!;
         expect(belowLimits.text).toBe("20");
         enter(belowLimits, "200");
         world.advance(1);
@@ -55,7 +57,7 @@ describe("the Below column and the low stock in the table", () => {
     });
 
     it("keeps the old number when the box is left empty", () => {
-        const belowLimits = findBoxes(createOpenTable(), "Rough Arrow")[2]!;
+        const belowLimits = findBoxes(createOpenTable(), ROUGH_ARROW)[2]!;
         enter(belowLimits, "");
         expect(belowLimits.text).toBe("20");
     });
@@ -65,7 +67,7 @@ describe("the Below column and the low stock in the table", () => {
         enter(findBoxes(world, "Low stock")[2]!, "200");
         world.advance(1);
         expect(world.getSavedSettings()?.stockBelow).toBe(200);
-        expect(findBoxes(world, "Rough Arrow")[2]!.text).toBe("200");
+        expect(findBoxes(world, ROUGH_ARROW)[2]!.text).toBe("200");
     });
 
     it("has no box in the Below column on a row of a type with neither a limit nor a Before", () => {

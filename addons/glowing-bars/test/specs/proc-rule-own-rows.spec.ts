@@ -30,21 +30,21 @@ describe("a spell's own row on the Procs tab with the proc rules on", () => {
         openProcs(world);
         expect(findLabelOnTab(world, "Shadow Bolt (CDM)")).toBeDefined();
         expect(findLabelOnTab(world, "Shadow Bolt (backup)")).toBeDefined();
-        expect(findLabelOnTab(world, "Shadow Bolt")).toBeUndefined();
+        expect(findLabelOnTab(world, SHADOW_BOLT.name)).toBeUndefined();
         toggleTable();
     });
 
     it("stays without the rules, and with a rule of no group", () => {
         const off = createWarlock({ shouldUseProcRules: false });
         openProcs(off);
-        expect(findLabelOnTab(off, "Shadow Bolt")).toBeDefined();
+        expect(findLabelOnTab(off, SHADOW_BOLT.name)).toBeDefined();
         toggleTable();
         const own = createWarlock({
             shouldUseProcRules: true,
             procRules: [{ spellId: SHADOW_BOLT.id, kind: "usable", result: "glow", priority: 3 }],
         });
         openProcs(own);
-        expect(findLabelOnTab(own, "Shadow Bolt")).toBeDefined();
+        expect(findLabelOnTab(own, SHADOW_BOLT.name)).toBeDefined();
         toggleTable();
     });
 

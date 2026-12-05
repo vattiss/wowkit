@@ -15,6 +15,11 @@ import {
 } from "@wowkit/test-kit";
 import { findLabel, findRow, showTab, toggleTable } from "./table.helpers";
 
+const AFTER_DODGE = "After dodge";
+const HOLY_SHIELD_NAME = "Holy Shield";
+const ADD_A_RULE = "Add a rule";
+const BUFF_UP_HOLY_SHIELD = "Buff up: Holy Shield";
+
 const REVENGE = { id: 6572, name: "Revenge", rank: 1, icon: 132353, isHarmful: true, cooldownSeconds: 5 };
 const HOLY_STRIKE = { id: 407676, name: "Holy Strike", rank: 1, icon: 135891, isHarmful: true };
 const HOLY_SHIELD = 20925;
@@ -75,7 +80,7 @@ describe("the Proc rules tab", () => {
     it("lists the addon's rules faded while the switch is off, and changes nothing then", () => {
         const world = createWarrior();
         expect(findFrameOf(world, "Revenge")).toBeDefined();
-        const rule = findRule(world, "After dodge");
+        const rule = findRule(world, AFTER_DODGE);
         expect(rule.isOn.parent!.parent!.alpha).toBe(0.45);
         click(rule.isOn, false);
         expect(world.getSavedSettings()!.disabledProcRules).toEqual({});
@@ -85,9 +90,9 @@ describe("the Proc rules tab", () => {
         const world = createWarrior();
         switchRulesOn(world);
         expect(world.getSavedSettings()!.shouldUseProcRules).toBe(true);
-        click(findRule(world, "After dodge").isOn, false);
+        click(findRule(world, AFTER_DODGE).isOn, false);
         expect((world.getSavedSettings()!.disabledProcRules as Record<string, boolean>)["6572:afterDodge"]).toBe(true);
-        click(findRule(world, "After dodge").isOn, true);
+        click(findRule(world, AFTER_DODGE).isOn, true);
         expect(world.getSavedSettings()!.disabledProcRules).toEqual({});
     });
 });
@@ -97,7 +102,7 @@ describe("a rule of the player's in the Proc rules tab", () => {
         const world = createWorld((state) => {
             playAs(state, PALADIN);
             learnSpell(state, HOLY_STRIKE);
-            state.spells[HOLY_SHIELD] = { id: HOLY_SHIELD, name: "Holy Shield", rank: 1, icon: 135880 };
+            state.spells[HOLY_SHIELD] = { id: HOLY_SHIELD, name: HOLY_SHIELD_NAME, rank: 1, icon: 135880 };
             state.bars[1] = HOLY_STRIKE.id;
         });
         world.advance(1);
@@ -107,7 +112,7 @@ describe("a rule of the player's in the Proc rules tab", () => {
     }
 
     function addRule(world: World, spellId: string, condition: string, buffId: string, group: string): void {
-        const addRow = findFrameOf(world, "Add a rule")!;
+        const addRow = findFrameOf(world, ADD_A_RULE)!;
         const [spell, buff, , groupBox] = listParts(world, addRow, "EditBox");
         const [conditionButton, , addButton] = listParts(world, addRow, "Button");
         world.pickFromMenu(conditionButton!, condition);
@@ -129,7 +134,7 @@ describe("a rule of the player's in the Proc rules tab", () => {
         expect(
             (world.getSavedSettings()!.spellStyles as Record<string, { glowPercent?: number }>)["proc:Holy Strike (shield)"]?.glowPercent,
         ).toBe(40);
-        world.state.auras.push(world.makeAura("Holy Shield", HOLY_SHIELD, 10));
+        world.state.auras.push(world.makeAura(HOLY_SHIELD_NAME, HOLY_SHIELD, 10));
         world.advance(2);
         expect(world.glowAlphasOn(1)).toEqual([0.4]);
     });
@@ -144,9 +149,9 @@ describe("a rule of the player's in the Proc rules tab", () => {
     it("changes its priority, and is taken out with its X", () => {
         const world = createPaladin();
         addRule(world, `${HOLY_STRIKE.id}`, "Buff up", `${HOLY_SHIELD}`, "");
-        enter(findRule(world, "Buff up: Holy Shield").priority, "2");
+        enter(findRule(world, BUFF_UP_HOLY_SHIELD).priority, "2");
         expect((world.getSavedSettings()!.procRules as { priority: number }[])[0]!.priority).toBe(2);
-        click(findRule(world, "Buff up: Holy Shield").remove);
+        click(findRule(world, BUFF_UP_HOLY_SHIELD).remove);
         expect(world.getSavedSettings()!.procRules).toEqual([]);
         expect(findLabel(world, "Holy Strike (shield)")).toBeUndefined();
     });
@@ -155,11 +160,11 @@ describe("a rule of the player's in the Proc rules tab", () => {
         const world = createPaladin();
         addRule(world, `${HOLY_STRIKE.id}`, "Buff up", `${HOLY_SHIELD}`, "shield");
         const saved = () => (world.getSavedSettings()!.procRules as { group?: string; isOff?: boolean }[])[0]!;
-        enter(findRule(world, "Buff up: Holy Shield").group, "");
+        enter(findRule(world, BUFF_UP_HOLY_SHIELD).group, "");
         expect(saved().group).toBeUndefined();
-        click(findRule(world, "Buff up: Holy Shield").isOn, false);
+        click(findRule(world, BUFF_UP_HOLY_SHIELD).isOn, false);
         expect(saved().isOff).toBe(true);
-        click(findRule(world, "Buff up: Holy Shield").isOn, true);
+        click(findRule(world, BUFF_UP_HOLY_SHIELD).isOn, true);
         expect(saved().isOff).toBeUndefined();
     });
 });
@@ -224,7 +229,7 @@ describe("the IDs and the Cooldown Manager on the Proc rules tab", () => {
             (state) => {
                 playAs(state, PALADIN);
                 learnSpell(state, HOLY_STRIKE);
-                state.spells[HOLY_SHIELD] = { id: HOLY_SHIELD, name: "Holy Shield", rank: 1, icon: 135880 };
+                state.spells[HOLY_SHIELD] = { id: HOLY_SHIELD, name: HOLY_SHIELD_NAME, rank: 1, icon: 135880 };
                 state.bars[1] = HOLY_STRIKE.id;
             },
             { shouldUseProcRules: true, isCooldownManagerSetUp: true, ...saved },
@@ -245,31 +250,31 @@ describe("the IDs and the Cooldown Manager on the Proc rules tab", () => {
     it("shows the spell's ID under its name, and the buff's ID in its rule's row", () => {
         const world = openPaladin({ procRules: [RULE] });
         expect(findFrameOf(world, "Holy Strike")!.fontStrings.some((text) => text.text === String(HOLY_STRIKE.id))).toBe(true);
-        expect(readRow(world, "Buff up: Holy Shield")).toContain(String(HOLY_SHIELD));
+        expect(readRow(world, BUFF_UP_HOLY_SHIELD)).toContain(String(HOLY_SHIELD));
     });
 
     it("says where the buff stands with the Cooldown Manager", () => {
         const onList = (world: World) => world.state.buffCatalog.push({ spellId: HOLY_SHIELD, isHiddenByDefault: true });
-        expect(readRow(openPaladin({ procRules: [RULE] }), "Buff up: Holy Shield")).toContain("no CDM");
+        expect(readRow(openPaladin({ procRules: [RULE] }), BUFF_UP_HOLY_SHIELD)).toContain("no CDM");
         const byHand = openPaladin({ procRules: [RULE], cooldownManagerAccess: "readOnly" }, onList);
-        expect(readRow(byHand, "Buff up: Holy Shield")).toContain("by hand");
+        expect(readRow(byHand, BUFF_UP_HOLY_SHIELD)).toContain("by hand");
         const reload = openPaladin({ procRules: [RULE], cooldownManagerAccess: "full" }, onList);
-        expect(readRow(reload, "Buff up: Holy Shield")).toContain("/reload");
+        expect(readRow(reload, BUFF_UP_HOLY_SHIELD)).toContain("/reload");
         const unlearned = openPaladin({ procRules: [RULE], cooldownManagerAccess: "full" }, (world) =>
             world.state.buffCatalog.push({ spellId: HOLY_SHIELD, isHiddenByDefault: true, isKnown: false }),
         );
-        expect(readRow(unlearned, "Buff up: Holy Shield")).toContain("not learned");
+        expect(readRow(unlearned, BUFF_UP_HOLY_SHIELD)).toContain("not learned");
         const tracked = openPaladin({ procRules: [RULE] }, (world) =>
             world.state.trackedBuffs.push({ spellId: HOLY_SHIELD, isActive: false }),
         );
-        expect(readRow(tracked, "Buff up: Holy Shield")).toContain("CDM|r");
+        expect(readRow(tracked, BUFF_UP_HOLY_SHIELD)).toContain("CDM|r");
     });
 
     it("says on adding a buff rule what the Cooldown Manager needs", () => {
         const world = openPaladin({ cooldownManagerAccess: "full" }, (each) =>
             each.state.buffCatalog.push({ spellId: HOLY_SHIELD, isHiddenByDefault: true }),
         );
-        const addRow = findFrameOf(world, "Add a rule")!;
+        const addRow = findFrameOf(world, ADD_A_RULE)!;
         const [spell, buff] = listParts(world, addRow, "EditBox");
         const [conditionButton, , addButton] = listParts(world, addRow, "Button");
         world.pickFromMenu(conditionButton!, "Buff up");
@@ -281,7 +286,7 @@ describe("the IDs and the Cooldown Manager on the Proc rules tab", () => {
 
     it("saves no group for a rule on the health, and shows the name its row gets, grey", () => {
         const world = openPaladin({});
-        const addRow = findFrameOf(world, "Add a rule")!;
+        const addRow = findFrameOf(world, ADD_A_RULE)!;
         const [spell, percent] = listParts(world, addRow, "EditBox");
         const [conditionButton, , addButton] = listParts(world, addRow, "Button");
         world.pickFromMenu(conditionButton!, "My health below");

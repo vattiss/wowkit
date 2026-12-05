@@ -69,7 +69,7 @@ describe("the open table, as a priest learns a spell of ranks new to the book", 
 describe("a warlock's Shadow Bolt at an old rank, which has a proc row too", () => {
     const WARLOCK = { name: "Warlock", token: "WARLOCK", id: 9 };
     const SHADOW_BOLT_RANK_1 = { id: 686, name: "Shadow Bolt", rank: 1, icon: 136197, isHarmful: true };
-    const SHADOW_BOLT_RANK_2 = { id: 695, name: "Shadow Bolt", rank: 2, icon: 136197, isHarmful: true };
+    const SHADOW_BOLT_RANK_2 = { id: 695, name: SHADOW_BOLT_RANK_1.name, rank: 2, icon: 136197, isHarmful: true };
 
     function createWarlock(): World {
         const world = createWorld((state) => {
@@ -85,7 +85,7 @@ describe("a warlock's Shadow Bolt at an old rank, which has a proc row too", () 
         const world = createWarlock();
         toggleTable();
         showTab(world, "Old ranks");
-        expect(findLabelOnTab(world, "Shadow Bolt")).toBeDefined();
+        expect(findLabelOnTab(world, SHADOW_BOLT_RANK_1.name)).toBeDefined();
     });
 
     it("glows no more for its old rank once switched off on the Old ranks tab", () => {
@@ -94,7 +94,7 @@ describe("a warlock's Shadow Bolt at an old rank, which has a proc row too", () 
         expect(world.glowAlphasOn(1)).toContain(0.5);
         toggleTable();
         showTab(world, "Old ranks");
-        switchInTable(world, "Shadow Bolt", false);
+        switchInTable(world, SHADOW_BOLT_RANK_1.name, false);
         world.advance(2);
         expect(world.glowAlphasOn(1).includes(0.5)).toBe(false);
     });

@@ -14,6 +14,8 @@ import {
     type World,
 } from "@wowkit/test-kit";
 
+const REPAIR_HIDDEN_WINDOWS = "Repair Hidden Windows";
+
 const VISIBLE_SETTING = 6;
 const HIDDEN = 2;
 const ALWAYS = 0;
@@ -195,7 +197,7 @@ describe("repairing the hidden windows", () => {
 
     function clickRepair(world: World): void {
         world.openOptions();
-        world.clickOption("Repair Hidden Windows");
+        world.clickOption(REPAIR_HIDDEN_WINDOWS);
     }
 
     it("sets a hidden window to always show, saved with the presets first, and reloads", () => {
@@ -209,16 +211,16 @@ describe("repairing the hidden windows", () => {
     it("is only offered when a window is hidden", () => {
         const hidden = createLayouts(HIDDEN);
         hidden.openOptions();
-        expect(hidden.isOptionShown("Repair Hidden Windows")).toBe(true);
+        expect(hidden.isOptionShown(REPAIR_HIDDEN_WINDOWS)).toBe(true);
         const notHidden = createLayouts(IN_COMBAT);
         notHidden.openOptions();
-        expect(notHidden.isOptionShown("Repair Hidden Windows")).toBe(false);
+        expect(notHidden.isOptionShown(REPAIR_HIDDEN_WINDOWS)).toBe(false);
     });
 
     it("is not offered for a preset, which cannot be changed", () => {
         const world = createLayouts(HIDDEN, 1);
         world.openOptions();
-        expect(world.isOptionShown("Repair Hidden Windows")).toBe(false);
+        expect(world.isOptionShown(REPAIR_HIDDEN_WINDOWS)).toBe(false);
     });
 
     it("waits for the end of a fight", () => {
@@ -235,7 +237,7 @@ describe("repairing the hidden windows", () => {
         });
         world.advance(1);
         world.openOptions();
-        expect(world.isOptionShown("Repair Hidden Windows")).toBe(false);
+        expect(world.isOptionShown(REPAIR_HIDDEN_WINDOWS)).toBe(false);
     });
 });
 

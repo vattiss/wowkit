@@ -5,10 +5,12 @@ import { type EventBus, OnGameEvent } from "@wowkit/core";
 import type { ClockService } from "./clock.service";
 import type { SpellsService } from "./spells.service";
 
+const SPELLS_REFRESHED = "spells.refreshed";
+
 declare module "@wowkit/core/event-bus" {
     interface AppEvents {
         /** The spell lookups were cleared after spells were learned or a level was gained. */
-        "spells.refreshed": [];
+        [SPELLS_REFRESHED]: [];
     }
 }
 
@@ -42,7 +44,7 @@ export class SpellRefreshService {
         this.clock.runAfter(SPELL_SETTLE, () => {
             if (generation !== this.generation) return;
             this.spells.invalidateSpells(false);
-            this.bus.emit("spells.refreshed");
+            this.bus.emit(SPELLS_REFRESHED);
         });
     }
 
@@ -61,7 +63,7 @@ export class SpellRefreshService {
             this.lastFullRefreshAt = this.clock.getCurrentTime();
             this.spells.invalidateSpells(true);
             this.spells.rebuildSpellBook(false);
-            this.bus.emit("spells.refreshed");
+            this.bus.emit(SPELLS_REFRESHED);
         });
     }
 

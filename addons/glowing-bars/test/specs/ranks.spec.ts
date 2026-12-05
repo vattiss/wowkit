@@ -15,6 +15,9 @@ import {
     type World,
 } from "@wowkit/test-kit";
 
+const OLD_SPELL_RANK_SMITE = "Old spell rank: Smite";
+const OLD_SPELL_RANK = "Old spell rank";
+
 /** A priest who knows Smite rank 2 and has rank 1 on the first button. */
 function setUpPriest(state: ClientState, isResting: boolean): void {
     playAs(state, PRIEST);
@@ -37,7 +40,7 @@ describe("an old rank no one can see (issue #55)", () => {
     }
 
     it("is told while its button is on the screen", () => {
-        expect(createWithRankOnBar7().notice()).toContain("Old spell rank: Smite");
+        expect(createWithRankOnBar7().notice()).toContain(OLD_SPELL_RANK_SMITE);
     });
 
     it("is not told when its bar is hidden, and is once it is shown", () => {
@@ -52,7 +55,7 @@ describe("an old rank no one can see (issue #55)", () => {
         expect(world.notice()).toBe("");
         button.isShown = true;
         world.advance(1);
-        expect(world.notice()).toContain("Old spell rank: Smite");
+        expect(world.notice()).toContain(OLD_SPELL_RANK_SMITE);
     });
 
     it("is told for a rank on the screen, even with a higher one on a hidden bar", () => {
@@ -65,7 +68,7 @@ describe("an old rank no one can see (issue #55)", () => {
         });
         world.frames.find((frame) => frame.name === "MultiBar6Button1")!.isShown = false;
         world.advance(3);
-        expect(world.notice()).toContain("Old spell rank: Smite");
+        expect(world.notice()).toContain(OLD_SPELL_RANK_SMITE);
         expect(world.glowsOn(1)).toBe(1);
     });
 
@@ -83,7 +86,7 @@ describe("a priest with Smite rank 1 on the bar, who knows rank 2", () => {
     });
 
     it("is told about both ranks", () => {
-        expect(world.notice()).toContain("Old spell rank");
+        expect(world.notice()).toContain(OLD_SPELL_RANK);
     });
 
     it("sees the message in the yellow of the glow, and the old rank glow quiet", () => {
@@ -131,7 +134,7 @@ describe("a priest with Smite rank 1 on the bar, who learns rank 2 later", () =>
         learnSpell(world.state, SMITE_RANK_2);
         world.fire("LEARNED_SPELL_IN_SKILL_LINE", SMITE_RANK_2.id);
         world.advance(3);
-        expect(world.notice()).toContain("Old spell rank");
+        expect(world.notice()).toContain(OLD_SPELL_RANK);
     });
 });
 
@@ -176,7 +179,7 @@ describe("a priest who knows Smite rank 2, with a macro for it on the bar", () =
             state.barMacros[2] = { body: "/cast Renew" };
         });
         world.advance(3);
-        expect(world.notice()).toContain("Old spell rank");
+        expect(world.notice()).toContain(OLD_SPELL_RANK);
     });
 });
 
@@ -191,7 +194,7 @@ describe("a priest resting in a town", () => {
         const world = createWorld((state) => setUpPriest(state, true));
         world.setOption("shouldStayQuietInTowns", false);
         world.advance(3);
-        expect(world.notice()).toContain("Old spell rank");
+        expect(world.notice()).toContain(OLD_SPELL_RANK);
     });
 });
 
@@ -271,6 +274,6 @@ describe("a priest out of gamepad mode, with Smite rank 1 left on the hidden gam
     it("is told of it once the gamepad mode is switched on and the bar shows", () => {
         world.findFrame((frame) => frame.name === GAMEPAD_BAR)!.Show();
         world.advance(4);
-        expect(world.notice()).toContain("Old spell rank");
+        expect(world.notice()).toContain(OLD_SPELL_RANK);
     });
 });

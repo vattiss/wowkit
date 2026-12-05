@@ -15,6 +15,12 @@ import {
 } from "@wowkit/test-kit";
 import { findRow, toggleTable } from "./table.helpers";
 
+const HOLY_CANDLE_NAME = "Holy Candle";
+const RUNNING_LOW_HOLY_CANDLE_3 = "Running low: Holy Candle (3)";
+const RUNNING_LOW = "Running low";
+const SOUL_SHARD = "Soul Shard";
+const RUNNING_LOW_HOLY_CANDLE_1 = "Running low: Holy Candle (1)";
+
 const RECKLESSNESS: SpellDefinition = { id: 1719, name: "Recklessness", rank: 1, icon: 132109, cooldownSeconds: 300, isHelpful: true };
 
 describe("the repeat of a sound", () => {
@@ -38,7 +44,7 @@ describe("the repeat of a sound", () => {
                 playAs(state, PRIEST);
                 learnSpell(state, FORTITUDE);
                 learnSpell(state, PRAYER_OF_FORTITUDE);
-                state.reagentTexts[PRAYER_OF_FORTITUDE.id] = "Holy Candle";
+                state.reagentTexts[PRAYER_OF_FORTITUDE.id] = HOLY_CANDLE_NAME;
                 state.bags[HOLY_CANDLE] = 0;
                 state.bars[1] = PRAYER_OF_FORTITUDE.id;
                 state.isResting = isResting;
@@ -76,7 +82,7 @@ describe("the repeat of a sound", () => {
         expect(world.notice()).toContain("Running low: Holy Candle (0)");
         world.state.bags[HOLY_CANDLE] = 3;
         world.advance(11);
-        expect(world.notice()).toContain("Running low: Holy Candle (3)");
+        expect(world.notice()).toContain(RUNNING_LOW_HOLY_CANDLE_3);
     });
 
     it("never says only that a reagent is low", () => {
@@ -86,13 +92,13 @@ describe("the repeat of a sound", () => {
     it("shows no message of a low reagent out of a town", () => {
         const world = createLowOnCandles({ isMessageOn: true, repeat: 10 }, false);
         world.advance(11);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("shows no message of a low reagent with the text off", () => {
         const world = createLowOnCandles({ isMessageOn: false, repeat: 10 }, true);
         world.advance(11);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("does not show the message again without a repeat", () => {
@@ -130,7 +136,7 @@ describe("the message of a low reagent that repeats in a town", () => {
             playAs(state, PRIEST);
             learnSpell(state, FORTITUDE);
             learnSpell(state, PRAYER_OF_FORTITUDE);
-            state.reagentTexts[PRAYER_OF_FORTITUDE.id] = "Holy Candle";
+            state.reagentTexts[PRAYER_OF_FORTITUDE.id] = HOLY_CANDLE_NAME;
             state.bags[HOLY_CANDLE] = candles;
             state.bars[1] = PRAYER_OF_FORTITUDE.id;
             state.isResting = true;
@@ -146,21 +152,21 @@ describe("the message of a low reagent that repeats in a town", () => {
         });
         world.state.bags[HOLY_CANDLE] = 3;
         world.advance(6);
-        expect(world.notice()).toContain("Running low: Holy Candle (3)");
+        expect(world.notice()).toContain(RUNNING_LOW_HOLY_CANDLE_3);
     });
 
     it("comes also when the reagent ran low after the arrival, where no first message came", () => {
         const world = createPriest(100, { styles: { lowReagent: { isMessageOn: true, repeat: 5 } } });
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
         world.state.bags[HOLY_CANDLE] = 3;
         world.fire("BAG_UPDATE_DELAYED");
         world.advance(2);
-        expect(world.notice()).toContain("Running low: Holy Candle (3)");
+        expect(world.notice()).toContain(RUNNING_LOW_HOLY_CANDLE_3);
     });
 
     it("comes also when its text was off on arrival and is switched on later", () => {
         const world = createPriest(0, { styles: { lowReagent: { isMessageOn: false, repeat: 5 } } });
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
         switchMessageOn(world);
         world.advance(2);
         expect(world.notice()).toContain("Running low: Holy Candle (0)");
@@ -182,8 +188,8 @@ describe("the town message of a reagent spell the player added", () => {
             (state) => {
                 playAs(state, PRIEST);
                 learnSpell(state, RITUAL);
-                state.reagentTexts[RITUAL.id] = "Soul Shard";
-                state.itemIds["Soul Shard"] = 6265;
+                state.reagentTexts[RITUAL.id] = SOUL_SHARD;
+                state.itemIds[SOUL_SHARD] = 6265;
                 state.bags[6265] = 2;
                 state.isResting = true;
             },
@@ -198,7 +204,7 @@ describe("the town message of a reagent spell the player added", () => {
     });
 
     it("leaves it out when its row is switched off", () => {
-        expect(createWarlock({ enabledSpells: { [`${RITUAL.id}`]: false } }).notice()).not.toContain("Soul Shard");
+        expect(createWarlock({ enabledSpells: { [`${RITUAL.id}`]: false } }).notice()).not.toContain(SOUL_SHARD);
     });
 
     it("names a reagent of the addon's list only once", () => {
@@ -207,15 +213,15 @@ describe("the town message of a reagent spell the player added", () => {
                 playAs(state, PRIEST);
                 learnSpell(state, FORTITUDE);
                 learnSpell(state, PRAYER_OF_FORTITUDE);
-                state.reagentTexts[PRAYER_OF_FORTITUDE.id] = "Holy Candle";
-                state.itemIds["Holy Candle"] = HOLY_CANDLE;
+                state.reagentTexts[PRAYER_OF_FORTITUDE.id] = HOLY_CANDLE_NAME;
+                state.itemIds[HOLY_CANDLE_NAME] = HOLY_CANDLE;
                 state.bags[HOLY_CANDLE] = 1;
                 state.isResting = true;
             },
             { addedSpells: [{ id: PRAYER_OF_FORTITUDE.id, reminderType: "lowReagent" }] },
         );
         world.advance(2);
-        expect(world.notice()).toContain("Running low: Holy Candle (1)");
+        expect(world.notice()).toContain(RUNNING_LOW_HOLY_CANDLE_1);
         expect(world.notice()).not.toContain("Holy Candle (1), Holy Candle");
     });
 });
@@ -230,9 +236,9 @@ describe("a reagent that runs low after the town message came", () => {
                 learnSpell(state, FORTITUDE);
                 learnSpell(state, PRAYER_OF_FORTITUDE);
                 learnSpell(state, RITUAL);
-                state.reagentTexts[PRAYER_OF_FORTITUDE.id] = "Holy Candle";
-                state.reagentTexts[RITUAL.id] = "Soul Shard";
-                state.itemIds["Soul Shard"] = 6265;
+                state.reagentTexts[PRAYER_OF_FORTITUDE.id] = HOLY_CANDLE_NAME;
+                state.reagentTexts[RITUAL.id] = SOUL_SHARD;
+                state.itemIds[SOUL_SHARD] = 6265;
                 state.bags[HOLY_CANDLE] = 1;
                 state.bags[6265] = 100;
                 state.isResting = true;
@@ -240,16 +246,16 @@ describe("a reagent that runs low after the town message came", () => {
             { addedSpells: [{ id: RITUAL.id, reminderType: "lowReagent" }] },
         );
         world.advance(2);
-        expect(world.notice()).toContain("Running low: Holy Candle (1)");
-        expect(world.notice()).not.toContain("Soul Shard");
+        expect(world.notice()).toContain(RUNNING_LOW_HOLY_CANDLE_1);
+        expect(world.notice()).not.toContain(SOUL_SHARD);
         world.state.bags[6265] = 2;
         world.fire("BAG_UPDATE_DELAYED");
         world.advance(2);
-        expect(world.notice()).toContain("Running low: Holy Candle (1)");
+        expect(world.notice()).toContain(RUNNING_LOW_HOLY_CANDLE_1);
         expect(world.notice()).toContain("Running low: Soul Shard (2)");
         world.advance(11);
-        expect(world.notice()).not.toContain("Soul Shard");
+        expect(world.notice()).not.toContain(SOUL_SHARD);
         world.advance(60);
-        expect(world.notice()).not.toContain("Soul Shard");
+        expect(world.notice()).not.toContain(SOUL_SHARD);
     });
 });

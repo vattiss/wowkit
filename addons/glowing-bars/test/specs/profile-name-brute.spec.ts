@@ -5,6 +5,8 @@
 import { createRandom, describe, expect, it, type World } from "@wowkit/test-kit";
 import { answer, importAsNew, makeString, openShare, readProfiles } from "./profile-share.helpers";
 
+const NO_PROFILE = "no profile";
+
 const MOST_BYTES = 48;
 const LETTERS = ["a", "é", "ж", "€", "😀"];
 const BEFORE = ["", "  ", "|cffff0000", "\n\t", "|"];
@@ -78,13 +80,7 @@ describe("a profile's name, by brute force", () => {
                 const got = importName(world, typed);
                 const expected = stripName(typed) === "" ? "Profile" : undefined;
                 const problem =
-                    got === undefined
-                        ? "no profile"
-                        : expected !== undefined
-                          ? got === expected
-                              ? undefined
-                              : got
-                          : checkName(typed, got);
+                    got === undefined ? NO_PROFILE : expected !== undefined ? (got === expected ? undefined : got) : checkName(typed, got);
                 if (problem !== undefined && wrong.length < 5) wrong.push(`"${typed}": ${problem}`);
             }
         }
@@ -103,7 +99,7 @@ describe("a profile's name, by brute force", () => {
         const world = openShare({});
         for (const typed of names) {
             const got = importName(world, typed);
-            const problem = got === undefined ? "no profile" : checkName(typed, got);
+            const problem = got === undefined ? NO_PROFILE : checkName(typed, got);
             if (problem !== undefined && wrong.length < 5) wrong.push(`"${typed}": ${problem}`);
         }
         // A world of its own for each: a new profile is asked for, then made
@@ -112,7 +108,7 @@ describe("a profile's name, by brute force", () => {
             fresh.setOption("newProfile", typed);
             answer(fresh, "Start");
             const made = Object.keys(readProfiles(fresh)).find((name) => name !== "Me - Forever (Human Priest)");
-            const problem = made === undefined ? "no profile" : checkName(typed, made);
+            const problem = made === undefined ? NO_PROFILE : checkName(typed, made);
             if (problem !== undefined && wrong.length < 5) wrong.push(`box "${typed}": ${problem}`);
         }
         expect(`${wrong.length} wrong: ${wrong.join(" | ")}`).toBe("0 wrong: ");

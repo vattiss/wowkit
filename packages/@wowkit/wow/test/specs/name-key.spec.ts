@@ -1,6 +1,8 @@
 import { buildNameKey, doesTextName, isSameName } from "@wowkit/wow";
 import { describe, expect, it } from "@wowkit/test-kit";
 
+const FORTITUDE_IN_RUSSIAN = "Слово силы: Стойкость";
+
 describe("the key names are compared by", () => {
     it("leaves out the rank, what is in brackets, spaces and punctuation", () => {
         expect(buildNameKey("Power Word: Fortitude (Rank 2)")).toBe("powerwordfortitude");
@@ -27,8 +29,8 @@ describe("the key names are compared by", () => {
     });
 
     it("keeps the letters of other scripts, so a name of no English letter is never empty", () => {
-        expect(buildNameKey("Слово силы: Стойкость") !== "").toBe(true);
-        expect(isSameName("Слово силы: Стойкость", "Слово силы: Стойкость")).toBe(true);
+        expect(buildNameKey(FORTITUDE_IN_RUSSIAN) !== "").toBe(true);
+        expect(isSameName(FORTITUDE_IN_RUSSIAN, FORTITUDE_IN_RUSSIAN)).toBe(true);
         expect(isSameName("Malédiction", "Malédiction")).toBe(true);
     });
 

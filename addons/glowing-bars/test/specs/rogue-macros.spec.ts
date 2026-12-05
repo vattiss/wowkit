@@ -2,6 +2,11 @@
 import { createWorld, describe, expect, it, playAs, ROGUE, type World } from "@wowkit/test-kit";
 import { findLabel } from "./table.helpers";
 
+const INSTANT_POISON = "Instant Poison";
+const INSTANT_POISON_II = "Instant Poison II";
+const SHARPEN_BLADE = "Sharpen Blade";
+const ROUGH_SHARPENING_STONE = "Rough Sharpening Stone";
+
 const MAIN_HAND = 16;
 const OFF_HAND = 17;
 const DEADLY_ENCHANT = 7;
@@ -17,10 +22,10 @@ describe("a rogue with Instant Poison II in a macro, and a When on the row of In
         const world = createWorld(
             (state) => {
                 playAs(state, ROGUE);
-                state.spells[8679] = { id: 8679, name: "Instant Poison", rank: 1, icon: 132273, isHelpful: true };
-                state.spells[8686] = { id: 8686, name: "Instant Poison II", rank: 1, icon: 132273, isHelpful: true };
+                state.spells[8679] = { id: 8679, name: INSTANT_POISON, rank: 1, icon: 132273, isHelpful: true };
+                state.spells[8686] = { id: 8686, name: INSTANT_POISON_II, rank: 1, icon: 132273, isHelpful: true };
                 state.itemUseSpells[6949] = 8686;
-                state.itemIds["Instant Poison II"] = 6949;
+                state.itemIds[INSTANT_POISON_II] = 6949;
                 state.bags[6949] = 5;
                 state.barMacros[1] = { body: MACRO };
                 state.equippedItems[MAIN_HAND] = 1234;
@@ -49,7 +54,7 @@ describe("a rogue who added a sharpening stone by the spell it casts, as a weapo
         const world = createWorld(
             (state) => {
                 playAs(state, ROGUE);
-                state.spells[2828] = { id: 2828, name: "Sharpen Blade", rank: 1, icon: 135248, isHelpful: true };
+                state.spells[2828] = { id: 2828, name: SHARPEN_BLADE, rank: 1, icon: 135248, isHelpful: true };
                 state.itemUseSpells[2862] = 2828;
                 state.barItems[1] = 2862;
                 state.bags[2862] = count;
@@ -88,9 +93,9 @@ describe("the table of a rogue who added a sharpening stone", () => {
         const world = createWorld(
             (state) => {
                 playAs(state, ROGUE);
-                state.spells[2828] = { id: 2828, name: "Sharpen Blade", rank: 1, icon: 135248, isHelpful: true };
+                state.spells[2828] = { id: 2828, name: SHARPEN_BLADE, rank: 1, icon: 135248, isHelpful: true };
                 state.itemUseSpells[2862] = 2828;
-                state.itemNames[2862] = "Rough Sharpening Stone";
+                state.itemNames[2862] = ROUGH_SHARPENING_STONE;
                 state.barItems[1] = barItem;
                 state.bags[2862] = 5;
                 state.equippedItems[MAIN_HAND] = 1234;
@@ -104,16 +109,16 @@ describe("the table of a rogue who added a sharpening stone", () => {
 
     it("names the row after the stone on the bar", () => {
         const world = openTable(2862);
-        expect(findLabel(world, "Rough Sharpening Stone")).toBeDefined();
-        expect(findLabel(world, "Sharpen Blade")).toBeUndefined();
+        expect(findLabel(world, ROUGH_SHARPENING_STONE)).toBeDefined();
+        expect(findLabel(world, SHARPEN_BLADE)).toBeUndefined();
     });
 
     it("keeps the stone's name when it has left the bars", () => {
-        expect(findLabel(openTable(undefined, { fedItems: { "2828": 2862 } }), "Rough Sharpening Stone")).toBeDefined();
+        expect(findLabel(openTable(undefined, { fedItems: { "2828": 2862 } }), ROUGH_SHARPENING_STONE)).toBeDefined();
     });
 
     it("goes by the spell's name until the stone has been on a bar", () => {
-        expect(findLabel(openTable(undefined), "Sharpen Blade")).toBeDefined();
+        expect(findLabel(openTable(undefined), SHARPEN_BLADE)).toBeDefined();
     });
 });
 
@@ -121,10 +126,10 @@ describe("a rogue with a macro for a poison that is not in the bags yet", () => 
     it("sees the macro glow once the poison is there", () => {
         const world = createWorld((state) => {
             playAs(state, ROGUE);
-            state.spells[8679] = { id: 8679, name: "Instant Poison", rank: 1, icon: 132273, isHelpful: true };
-            state.spells[8686] = { id: 8686, name: "Instant Poison II", rank: 1, icon: 132273, isHelpful: true };
+            state.spells[8679] = { id: 8679, name: INSTANT_POISON, rank: 1, icon: 132273, isHelpful: true };
+            state.spells[8686] = { id: 8686, name: INSTANT_POISON_II, rank: 1, icon: 132273, isHelpful: true };
             state.itemUseSpells[6949] = 8686;
-            state.itemIds["Instant Poison II"] = 6949;
+            state.itemIds[INSTANT_POISON_II] = 6949;
             state.barMacros[1] = { body: "#showtooltip\n/use Instant Poison II\n/use 16" };
             state.equippedItems[MAIN_HAND] = 1234;
         });
@@ -141,10 +146,10 @@ describe("a rogue with a macro the game gives as the item it shows", () => {
     it("sees the macro glow, read by its name", () => {
         const world = createWorld((state) => {
             playAs(state, ROGUE);
-            state.spells[8679] = { id: 8679, name: "Instant Poison", rank: 1, icon: 132273, isHelpful: true };
-            state.spells[8686] = { id: 8686, name: "Instant Poison II", rank: 1, icon: 132273, isHelpful: true };
+            state.spells[8679] = { id: 8679, name: INSTANT_POISON, rank: 1, icon: 132273, isHelpful: true };
+            state.spells[8686] = { id: 8686, name: INSTANT_POISON_II, rank: 1, icon: 132273, isHelpful: true };
             state.itemUseSpells[6949] = 8686;
-            state.itemIds["Instant Poison II"] = 6949;
+            state.itemIds[INSTANT_POISON_II] = 6949;
             state.bags[6949] = 5;
             state.barMacros[5] = { body: "#showtooltip\n/use Instant Poison II\n/use 16", name: "test", isShowingItem: true };
             state.equippedItems[MAIN_HAND] = 1234;
@@ -158,7 +163,7 @@ describe("an unarmed rogue with a poison on the bars", () => {
     it("sees no glow until a weapon is in the hand", () => {
         const world = createWorld((state) => {
             playAs(state, ROGUE);
-            state.spells[8679] = { id: 8679, name: "Instant Poison", rank: 1, icon: 132273, isHelpful: true };
+            state.spells[8679] = { id: 8679, name: INSTANT_POISON, rank: 1, icon: 132273, isHelpful: true };
             state.itemUseSpells[6947] = 8679;
             state.barItems[1] = 6947;
             state.bags[6947] = 5;

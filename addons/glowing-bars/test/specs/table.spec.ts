@@ -24,6 +24,9 @@ import {
     readSaved,
     showUnlearned,
 } from "./table.helpers";
+
+const READY_COOLDOWN = "Ready cooldown";
+const RAID_WARNING = "Raid warning";
 describe("the table of looks", () => {
     let world!: World;
 
@@ -38,7 +41,7 @@ describe("the table of looks", () => {
     it("opens with /gb, a row for each type and for each spell of the class, each on its tab", () => {
         const window = world.findFrame((frame) => frame.name === "GlowingBarsLooks");
         expect(window?.isShown).toBe(true);
-        for (const label of ["Ready cooldown", "Recklessness"]) expect(findLabel(world, label)).toBeDefined();
+        for (const label of [READY_COOLDOWN, "Recklessness"]) expect(findLabel(world, label)).toBeDefined();
         expect(findLabelOnTab(world, "Missing buff")).toBeUndefined();
         showTab(world, "Buffs");
         expect(findLabel(world, "Missing buff")).toBeDefined();
@@ -61,7 +64,7 @@ describe("the table of looks", () => {
     });
 
     it("switches a whole type off in the On column", () => {
-        const row = findRow(world, "Ready cooldown");
+        const row = findRow(world, READY_COOLDOWN);
         row.enabled.isChecked = false;
         row.enabled.scripts.OnClick!(row.enabled);
         expect(world.getSavedSettings()?.isReadyCooldownEnabled).toBe(false);
@@ -130,7 +133,7 @@ describe("the table of looks", () => {
     });
 
     it("changes the glow % of a type for all of its spells", () => {
-        const row = findRow(world, "Ready cooldown");
+        const row = findRow(world, READY_COOLDOWN);
         row.glowPercent.text = "60";
         row.glowPercent.scripts.OnEnterPressed!(row.glowPercent);
         expect(readSaved(world, "styles").readyCooldown?.glowPercent).toBe(60);
@@ -150,7 +153,7 @@ describe("the table of looks", () => {
         const choices = world.openMenu(row.sound);
         expect(choices.map((choice) => choice.label)).toEqual([
             "No sound",
-            "Raid warning",
+            RAID_WARNING,
             "Battleground start",
             "Ready check",
             "Role check",
@@ -159,14 +162,14 @@ describe("the table of looks", () => {
             "Alarm clock 3",
         ]);
         expect(choices.filter((choice) => choice.isChosen()).map((choice) => choice.label)).toEqual(["No sound"]);
-        world.pickFromMenu(row.sound, "Raid warning");
+        world.pickFromMenu(row.sound, RAID_WARNING);
         expect(readSaved(world, "spellStyles")["readyCooldown:Recklessness"]?.sound).toBe("raidwarning");
         expect(world.sounds).toEqual([8959]);
     });
 
     it("goes quiet in one pick, with no sound played on the way", () => {
         const row = findRow(world, "Recklessness");
-        world.pickFromMenu(row.sound, "Raid warning");
+        world.pickFromMenu(row.sound, RAID_WARNING);
         world.pickFromMenu(row.sound, "No sound");
         expect(readSaved(world, "spellStyles")["readyCooldown:Recklessness"]?.sound).toBeUndefined();
         expect(world.sounds).toEqual([8959]);

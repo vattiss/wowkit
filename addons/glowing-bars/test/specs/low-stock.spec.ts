@@ -14,6 +14,10 @@ import {
 import { findLabel, toggleTable } from "./table.helpers";
 import { ARROW, ARROW_KEY, createArcher } from "./low-stock.helpers";
 
+const RUNNING_LOW_ROUGH_ARROW_12 = "Running low: Rough Arrow (12)";
+const RUNNING_LOW = "Running low";
+const ROUGH_ARROW = "Rough Arrow";
+
 describe("an item added as low stock by its ID", () => {
     it("glows on its button once fewer than 20 are left, by default", () => {
         expect(createArcher(20).glowsOn(1)).toBe(0);
@@ -25,12 +29,12 @@ describe("an item added as low stock by its ID", () => {
     });
 
     it("names the item and what is left in its message", () => {
-        expect(createArcher(12).notice()).toContain("Running low: Rough Arrow (12)");
+        expect(createArcher(12).notice()).toContain(RUNNING_LOW_ROUGH_ARROW_12);
     });
 
     it("says so and plays its sound while it is on no bar, where nothing can glow", () => {
         const world = createArcher(12, { styles: { lowStock: { sound: "raidwarning" } } }, false);
-        expect(world.notice()).toContain("Running low: Rough Arrow (12)");
+        expect(world.notice()).toContain(RUNNING_LOW_ROUGH_ARROW_12);
         expect(world.sounds.length).toBe(1);
     });
 
@@ -53,13 +57,13 @@ describe("an item added as low stock by its ID", () => {
         world.fire("BAG_UPDATE_DELAYED");
         world.advance(1);
         expect(world.glowsOn(1)).toBe(0);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("stays quiet when its row is switched off", () => {
         const world = createArcher(10, { enabledSpells: { [`${ARROW_KEY}`]: false } });
         expect(world.glowsOn(1)).toBe(0);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("stays quiet when the type is switched off", () => {
@@ -69,7 +73,7 @@ describe("an item added as low stock by its ID", () => {
     it("has a row of its own in the table, under the item's name", () => {
         const world = createArcher(100);
         toggleTable();
-        expect(findLabel(world, "Rough Arrow")).toBeDefined();
+        expect(findLabel(world, ROUGH_ARROW)).toBeDefined();
         expect(findLabel(world, "Low stock")).toBeDefined();
     });
 
@@ -127,7 +131,7 @@ describe("the message of a low stock", () => {
         const world = createArcher(12);
         world.state.bags[ARROW] = 3;
         world.advance(61);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("comes again as often as its repeat says, with what is left by then", () => {
@@ -143,15 +147,15 @@ describe("the message of a low stock", () => {
                 playAs(state, PRIEST);
                 learnSpell(state, FORTITUDE);
                 state.bars[2] = FORTITUDE.id;
-                state.itemNames[ARROW] = "Rough Arrow";
+                state.itemNames[ARROW] = ROUGH_ARROW;
                 state.bags[ARROW] = 12;
             },
             { addedSpells: [{ id: ARROW, reminderType: "lowStock" }], styles: { missingBuff: { isMessageOn: true } } },
         );
         world.advance(1);
-        expect(world.notice()).toContain("Running low: Rough Arrow (12)");
+        expect(world.notice()).toContain(RUNNING_LOW_ROUGH_ARROW_12);
         world.advance(31);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 
     it("comes once more after the item was refilled and runs low again", () => {
@@ -173,7 +177,7 @@ describe("two items running low one after the other", () => {
         const world = createWorld(
             (state) => {
                 playAs(state, PRIEST);
-                state.itemNames[ARROW] = "Rough Arrow";
+                state.itemNames[ARROW] = ROUGH_ARROW;
                 state.itemNames[WATER] = "Ice Cold Milk";
                 state.bags[ARROW] = 5;
                 state.bags[WATER] = 100;
@@ -192,6 +196,6 @@ describe("two items running low one after the other", () => {
         expect(world.notice()).toContain("Rough Arrow (5)");
         expect(world.notice()).toContain("Ice Cold Milk (3)");
         world.advance(40);
-        expect(world.notice()).not.toContain("Running low");
+        expect(world.notice()).not.toContain(RUNNING_LOW);
     });
 });

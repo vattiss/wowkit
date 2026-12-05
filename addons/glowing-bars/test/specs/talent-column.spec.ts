@@ -19,6 +19,8 @@ import {
 } from "@wowkit/test-kit";
 import { findRow, showTab, toggleTable } from "./table.helpers";
 
+const POWER_WORD_FORTITUDE = "Power Word: Fortitude";
+
 const RIGHTEOUS_FURY: SpellDefinition = { id: 25780, name: "Righteous Fury", rank: 1, icon: 135962, isHelpful: true };
 const UNSEALED_WRATH: SpellDefinition = { id: 1311703, name: "Unsealed Wrath", rank: 0, icon: 135959, isHelpful: true };
 const SHADOW = [0, 5, 31];
@@ -112,17 +114,17 @@ describe("Righteous Fury's Talent", () => {
         const world = createPaladin([31, 5, 0], { isTableAdvanced: true });
         toggleTable();
         showTab(world, "Buffs");
-        const button = findTalentButton(world, "Righteous Fury", "Protect.")!;
+        const button = findTalentButton(world, RIGHTEOUS_FURY.name, "Protect.")!;
         expect(world.openMenu(button).map((choice) => choice.label)).toEqual(["Any", "Holy", "Protection", "Retribution"]);
         world.pickFromMenu(button, "Any");
         world.advance(1);
         expect(world.glowsOn(1) > 0).toBe(true);
-        const reset = findRow(world, "Righteous Fury").reset;
+        const reset = findRow(world, RIGHTEOUS_FURY.name).reset;
         expect(reset.isShown).toBe(true);
         reset.scripts.OnClick!(reset);
         world.advance(1);
         expect(world.glowsOn(1)).toBe(0);
-        expect(findTalentButton(world, "Righteous Fury", "Protect.") !== undefined).toBe(true);
+        expect(findTalentButton(world, RIGHTEOUS_FURY.name, "Protect.") !== undefined).toBe(true);
     });
 });
 
@@ -140,26 +142,26 @@ describe("the Talent column of the table", () => {
         world.advance(1);
         toggleTable();
         showTab(world, "Buffs");
-        expect(findTalentButton(world, "Righteous Fury", "Воздаян.") !== undefined).toBe(true);
+        expect(findTalentButton(world, RIGHTEOUS_FURY.name, "Воздаян.") !== undefined).toBe(true);
         // A short one stays whole
-        world.pickFromMenu(findTalentButton(world, "Righteous Fury", "Воздаян.")!, "Защита");
-        expect(findTalentButton(world, "Righteous Fury", "Защита") !== undefined).toBe(true);
+        world.pickFromMenu(findTalentButton(world, RIGHTEOUS_FURY.name, "Воздаян.")!, "Защита");
+        expect(findTalentButton(world, RIGHTEOUS_FURY.name, "Защита") !== undefined).toBe(true);
     });
 
     it("keeps nothing when Any, the default, is picked: no Reset comes", () => {
         const world = createPriest(SHADOW, { isTableAdvanced: true });
         toggleTable();
         showTab(world, "Buffs");
-        world.pickFromMenu(findTalentButton(world, "Power Word: Fortitude", "Any")!, "Any");
+        world.pickFromMenu(findTalentButton(world, POWER_WORD_FORTITUDE, "Any")!, "Any");
         expect(world.getSavedSettings()?.spellStyles).toEqual({});
-        expect(findRow(world, "Power Word: Fortitude").reset.isShown).toBe(false);
+        expect(findRow(world, POWER_WORD_FORTITUDE).reset.isShown).toBe(false);
     });
 
     it("keeps a tree picked through a /reload", () => {
         const world = createPriest(SHADOW, { isTableAdvanced: true });
         toggleTable();
         showTab(world, "Buffs");
-        world.pickFromMenu(findTalentButton(world, "Power Word: Fortitude", "Any")!, "Holy");
+        world.pickFromMenu(findTalentButton(world, POWER_WORD_FORTITUDE, "Any")!, "Holy");
         const reloaded = reloadWorld(world);
         reloaded.advance(1);
         expect(reloaded.glowsOn(1)).toBe(0);
@@ -172,7 +174,7 @@ const PICKS = ["Any", "Discipline", "Holy", "Shadow"];
 
 /** The Talent button of the Fortitude row, whatever it shows (a long name cut short). */
 function findFortitudeTalent(world: World): FakeFrame {
-    const row = findRow(world, "Power Word: Fortitude").swatch.parent;
+    const row = findRow(world, POWER_WORD_FORTITUDE).swatch.parent;
     const texts = ["Any", "Discipl.", "Holy", "Shadow"];
     return world.frames.find((frame) => frame.parent === row && frame.isShown && texts.includes(frame.text ?? ""))!;
 }

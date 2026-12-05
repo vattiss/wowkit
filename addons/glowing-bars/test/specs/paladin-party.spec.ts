@@ -15,6 +15,12 @@ import {
     type SpellDefinition,
 } from "@wowkit/test-kit";
 
+const SYMBOL_OF_KINGS_NAME = "Symbol of Kings";
+const MISSING_ON = "missing on";
+const MIGHT_NAME = "Blessing of Might";
+const WISDOM_NAME = "Blessing of Wisdom";
+const GREATER_WISDOM_NAME = "Greater Blessing of Wisdom";
+
 const BLESSING_OF_MIGHT_ID = 19740;
 
 describe("a paladin in a party", () => {
@@ -26,7 +32,7 @@ describe("a paladin in a party", () => {
                 playAs(state, PALADIN);
                 learnSpell(state, BLESSING_OF_KINGS);
                 learnSpell(state, GREATER_BLESSING_OF_KINGS);
-                state.reagentTexts[GREATER_BLESSING_OF_KINGS.id] = "Symbol of Kings";
+                state.reagentTexts[GREATER_BLESSING_OF_KINGS.id] = SYMBOL_OF_KINGS_NAME;
                 state.bags[SYMBOL_OF_KINGS] = 10;
                 state.auras.push({ name: BLESSING_OF_KINGS.name, spellId: BLESSING_OF_KINGS.id, expirationTime: 1000 + 300 });
                 state.party = [
@@ -36,7 +42,7 @@ describe("a paladin in a party", () => {
                         name: "Dps",
                         classToken: "WARRIOR",
                         power: POWER.Rage,
-                        auras: [{ name: "Blessing of Might", spellId: BLESSING_OF_MIGHT_ID, expirationTime: 1300, sourceUnit: "party4" }],
+                        auras: [{ name: MIGHT_NAME, spellId: BLESSING_OF_MIGHT_ID, expirationTime: 1300, sourceUnit: "party4" }],
                     },
                     {
                         name: "Healer",
@@ -69,12 +75,12 @@ describe("a paladin in a party", () => {
 describe("a paladin in a party who knows Might and Wisdom", () => {
     const BLESSING_OF_MIGHT: SpellDefinition = {
         id: BLESSING_OF_MIGHT_ID,
-        name: "Blessing of Might",
+        name: MIGHT_NAME,
         rank: 1,
         icon: 135906,
         isHelpful: true,
     };
-    const BLESSING_OF_WISDOM: SpellDefinition = { id: 19742, name: "Blessing of Wisdom", rank: 1, icon: 135970, isHelpful: true };
+    const BLESSING_OF_WISDOM: SpellDefinition = { id: 19742, name: WISDOM_NAME, rank: 1, icon: 135970, isHelpful: true };
     let world!: World;
 
     function createPaladinWorld(spells: SpellDefinition[]): World {
@@ -117,7 +123,7 @@ describe("a paladin in a party who knows Might and Wisdom", () => {
     });
 
     it("is asked for the blessing last given to the class", () => {
-        giveAndLose("Blessing of Might", BLESSING_OF_MIGHT_ID);
+        giveAndLose(MIGHT_NAME, BLESSING_OF_MIGHT_ID);
         expect(world.notice()).toContain("Blessing of Might missing on: Caster, Tank");
     });
 
@@ -140,9 +146,9 @@ describe("a paladin in a party who knows Might and Wisdom", () => {
 });
 
 describe("a paladin with Might and Wisdom on the bars, and no blessing", () => {
-    const MIGHT: SpellDefinition = { id: BLESSING_OF_MIGHT_ID, name: "Blessing of Might", rank: 1, icon: 135906, isHelpful: true };
-    const WISDOM: SpellDefinition = { id: 19742, name: "Blessing of Wisdom", rank: 1, icon: 135970, isHelpful: true };
-    const GREATER_WISDOM: SpellDefinition = { id: 25894, name: "Greater Blessing of Wisdom", rank: 1, icon: 135912, isHelpful: true };
+    const MIGHT: SpellDefinition = { id: BLESSING_OF_MIGHT_ID, name: MIGHT_NAME, rank: 1, icon: 135906, isHelpful: true };
+    const WISDOM: SpellDefinition = { id: 19742, name: WISDOM_NAME, rank: 1, icon: 135970, isHelpful: true };
+    const GREATER_WISDOM: SpellDefinition = { id: 25894, name: GREATER_WISDOM_NAME, rank: 1, icon: 135912, isHelpful: true };
     let world!: World;
 
     beforeEach(() => {
@@ -176,8 +182,8 @@ describe("a paladin with Might and Wisdom on the bars, and no blessing", () => {
 });
 
 describe("a paladin in a raid", () => {
-    const MIGHT: SpellDefinition = { id: BLESSING_OF_MIGHT_ID, name: "Blessing of Might", rank: 1, icon: 135906, isHelpful: true };
-    const WISDOM: SpellDefinition = { id: 19742, name: "Blessing of Wisdom", rank: 1, icon: 135970, isHelpful: true };
+    const MIGHT: SpellDefinition = { id: BLESSING_OF_MIGHT_ID, name: MIGHT_NAME, rank: 1, icon: 135906, isHelpful: true };
+    const WISDOM: SpellDefinition = { id: 19742, name: WISDOM_NAME, rank: 1, icon: 135970, isHelpful: true };
     let world!: World;
 
     beforeEach(() => {
@@ -197,14 +203,14 @@ describe("a paladin in a raid", () => {
     });
 
     it("is asked for nothing on a class it has given no blessing: another paladin's", () => {
-        expect(world.notice()).not.toContain("missing on");
+        expect(world.notice()).not.toContain(MISSING_ON);
     });
 
     it("is asked for the blessing it gave the class, once it is gone", () => {
         world.state.party[0]!.auras.push({ name: WISDOM.name, spellId: WISDOM.id, expirationTime: 99999, sourceUnit: "player" });
         world.fire("UNIT_AURA", "raid1");
         world.advance(2);
-        expect(world.notice()).not.toContain("missing on");
+        expect(world.notice()).not.toContain(MISSING_ON);
         world.state.party[0]!.auras = [];
         world.fire("UNIT_AURA", "raid1");
         world.advance(2);
@@ -213,12 +219,12 @@ describe("a paladin in a raid", () => {
     });
 
     it("is asked for the Greater Blessing for one member, with the reagent in the bags", () => {
-        const greater: SpellDefinition = { id: 25894, name: "Greater Blessing of Wisdom", rank: 1, icon: 135912, isHelpful: true };
+        const greater: SpellDefinition = { id: 25894, name: GREATER_WISDOM_NAME, rank: 1, icon: 135912, isHelpful: true };
         world = createWorld(
             (state) => {
                 playAs(state, PALADIN);
                 for (const spell of [MIGHT, WISDOM, greater]) learnSpell(state, spell);
-                state.reagentTexts[greater.id] = "Symbol of Kings";
+                state.reagentTexts[greater.id] = SYMBOL_OF_KINGS_NAME;
                 state.bags[SYMBOL_OF_KINGS] = 10;
                 state.isInRaid = true;
                 state.party = [{ name: "Healer", classToken: "PRIEST", power: POWER.Mana, auras: [] }];
@@ -237,16 +243,16 @@ describe("a paladin in a raid", () => {
 });
 
 describe("a paladin's party blessings, by class and by group", () => {
-    const MIGHT: SpellDefinition = { id: BLESSING_OF_MIGHT_ID, name: "Blessing of Might", rank: 1, icon: 135906, isHelpful: true };
-    const WISDOM: SpellDefinition = { id: 19742, name: "Blessing of Wisdom", rank: 1, icon: 135970, isHelpful: true };
-    const GREATER_WISDOM: SpellDefinition = { id: 25894, name: "Greater Blessing of Wisdom", rank: 1, icon: 135912, isHelpful: true };
+    const MIGHT: SpellDefinition = { id: BLESSING_OF_MIGHT_ID, name: MIGHT_NAME, rank: 1, icon: 135906, isHelpful: true };
+    const WISDOM: SpellDefinition = { id: 19742, name: WISDOM_NAME, rank: 1, icon: 135970, isHelpful: true };
+    const GREATER_WISDOM: SpellDefinition = { id: 25894, name: GREATER_WISDOM_NAME, rank: 1, icon: 135912, isHelpful: true };
 
     function createPaladinWorld(classToken: string): World {
         const world = createWorld(
             (state) => {
                 playAs(state, PALADIN);
                 for (const spell of [MIGHT, WISDOM, GREATER_WISDOM]) learnSpell(state, spell);
-                state.reagentTexts[GREATER_WISDOM.id] = "Symbol of Kings";
+                state.reagentTexts[GREATER_WISDOM.id] = SYMBOL_OF_KINGS_NAME;
                 state.bags[SYMBOL_OF_KINGS] = 10;
                 state.party = [{ name: "Friend", classToken, power: POWER.Mana, auras: [] }];
             },
@@ -279,6 +285,6 @@ describe("a paladin's party blessings, by class and by group", () => {
         world.state.isInRaid = true;
         world.fire("GROUP_ROSTER_UPDATE");
         world.advance(2);
-        expect(world.notice()).not.toContain("missing on");
+        expect(world.notice()).not.toContain(MISSING_ON);
     });
 });

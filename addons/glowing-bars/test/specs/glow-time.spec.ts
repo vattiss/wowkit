@@ -17,6 +17,8 @@ import {
 } from "@wowkit/test-kit";
 import { findLabel, RECKLESSNESS, setUpWarrior, toggleTable, useAndRecoverRecklessness } from "./table.helpers";
 
+const MISSING_BUFF = "Missing buff";
+
 /** A priest missing Fortitude, which sits on button 1. */
 function startPriest(buff: Record<string, unknown>): World {
     const world = createWorld(
@@ -61,13 +63,13 @@ describe("a missing buff with a glow time", () => {
 
     it("has its message and sound come and go with the glow", () => {
         const world = startPriest({ glowTime: 3, repeat: 10, isMessageOn: true, sound: "raidwarning" });
-        expect(world.notice()).toContain("Missing buff");
+        expect(world.notice()).toContain(MISSING_BUFF);
         expect(world.sounds.length).toBe(1);
         world.advance(4);
-        expect(world.notice()).not.toContain("Missing buff");
+        expect(world.notice()).not.toContain(MISSING_BUFF);
         expect(world.sounds.length).toBe(1);
         world.advance(6);
-        expect(world.notice()).toContain("Missing buff");
+        expect(world.notice()).toContain(MISSING_BUFF);
         expect(world.sounds.length).toBe(2);
     });
 
@@ -155,7 +157,7 @@ describe("the Glow time column of the table", () => {
         world.advance(0.5);
         toggleTable();
         expect(findGlowTimeButton(world, "Ready cooldown").text).toBe("3 s");
-        const button = findGlowTimeButton(world, "Missing buff");
+        const button = findGlowTimeButton(world, MISSING_BUFF);
         expect(world.openMenu(button).map((choice) => choice.label)).toEqual(["Until done", "1 s", "2 s", "3 s", "5 s", "10 s"]);
         world.pickFromMenu(button, "10 s");
         expect(button.text).toBe("10 s");

@@ -2,6 +2,8 @@ import { createWorld, describe, expect, it, learnSpell, playAs, WARRIOR, type Fa
 import { recoverCooldown } from "./cooldown.helpers";
 import { RECKLESSNESS, findLabel, findRow, setUpWarrior, showTab, toggleTable } from "./table.helpers";
 
+const SPELLS_OVERRIDE_THE_DEFAULTS = "Spells (Override the Defaults)";
+
 // On the first tab, of spells alone: the name and the ID are a spell's
 const ADVANCED_ONLY = ["Spell ID", "Glow %", "Repeat", "When", "Glow time", "Animation"];
 const BOTH = ["Spell", "Type", "Color", "Message", "Sound", "Enabled", "Actions"];
@@ -200,7 +202,7 @@ describe("the list of spells of the table", () => {
     it("has a small heading above each type it has, and none for the others", () => {
         const world = createOpenTable();
         showTab(world, "Cooldowns");
-        const content = world.frames.find((frame) => frame.fontStrings.some((text) => text.text === "Spells (Override the Defaults)"))!;
+        const content = world.frames.find((frame) => frame.fontStrings.some((text) => text.text === SPELLS_OVERRIDE_THE_DEFAULTS))!;
         const shown = content.fontStrings.filter((text) => text.isShown !== false).map((text) => text.text);
         expect(shown.includes("Ready cooldown")).toBe(true);
         expect(shown.includes("Missing seal")).toBe(false);
@@ -209,9 +211,9 @@ describe("the list of spells of the table", () => {
     it("has them under the header of the spells, in the order of the types", () => {
         const world = createOpenTable();
         showTab(world, "Cooldowns");
-        const content = world.frames.find((frame) => frame.fontStrings.some((text) => text.text === "Spells (Override the Defaults)"))!;
+        const content = world.frames.find((frame) => frame.fontStrings.some((text) => text.text === SPELLS_OVERRIDE_THE_DEFAULTS))!;
         const texts = content.fontStrings.map((text) => text.text);
-        expect(texts.indexOf("Spells (Override the Defaults)") < texts.indexOf("Ready cooldown")).toBe(true);
+        expect(texts.indexOf(SPELLS_OVERRIDE_THE_DEFAULTS) < texts.indexOf("Ready cooldown")).toBe(true);
     });
 });
 

@@ -9,15 +9,17 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, posix } from "node:path";
 import { ROOT } from "./lib/paths.ts";
 
+const WOWKIT_CORE = "@wowkit/core";
+
 /** Package folder -> the packages it may import (by name, as written in an import). */
 const PACKAGES: Record<string, string[]> = {
     "packages/@wowkit/core/src": [],
-    "packages/@wowkit/wow/src": ["@wowkit/core", "@wowkit/wow-data"],
-    "packages/@wowkit/ui/src": ["@wowkit/core", "@wowkit/wow"],
+    "packages/@wowkit/wow/src": [WOWKIT_CORE, "@wowkit/wow-data"],
+    "packages/@wowkit/ui/src": [WOWKIT_CORE, "@wowkit/wow"],
     "packages/@wowkit/wow-data/src": [],
     "packages/@wowkit/test-kit/src": [],
 };
-const ALIASES = ["@wowkit/core", "@wowkit/wow", "@wowkit/ui", "@wowkit/test-kit", "@wowkit/wow-data"];
+const ALIASES = [WOWKIT_CORE, "@wowkit/wow", "@wowkit/ui", "@wowkit/test-kit", "@wowkit/wow-data"];
 
 /** Every .ts file under a folder, as a path from the project root. */
 function listFiles(folder: string): string[] {

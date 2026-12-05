@@ -15,8 +15,12 @@ import {
 } from "@wowkit/test-kit";
 import { findLabel, findRow, toggleTable } from "./table.helpers";
 
+const OUT_OF_COMBAT = "Out of combat";
+const ENEMY_TARGETED = "Enemy targeted";
+const MISSING_BUFF = "Missing buff";
+
 const SHIELD_BLOCK: SpellDefinition = { id: 2565, name: "Shield Block", rank: 1, icon: 132110, isHelpful: true, cooldownSeconds: 5 };
-const WHEN_LABELS = ["Always", "In combat", "Out of combat", "Enemy targeted", "Ally targeted", "Any targeted"];
+const WHEN_LABELS = ["Always", "In combat", OUT_OF_COMBAT, ENEMY_TARGETED, "Ally targeted", "Any targeted"];
 
 /** A warrior with Shield Block added as a missing buff, the table open. */
 function openTable(): World {
@@ -43,50 +47,50 @@ function findWhenButton(world: World, label: string): FakeFrame {
 describe("a spell with a default of its own, and its type changed", () => {
     it("has its own default, unchanged, until the type is changed", () => {
         const world = openTable();
-        expect(findWhenButton(world, "Shield Block").text).toBe("In combat");
-        expect(findRow(world, "Shield Block").reset.isShown).toBe(false);
+        expect(findWhenButton(world, SHIELD_BLOCK.name).text).toBe("In combat");
+        expect(findRow(world, SHIELD_BLOCK.name).reset.isShown).toBe(false);
         toggleTable();
     });
 
     it("follows the type, shows it is changed, and its Reset gives its own default back", () => {
         const world = openTable();
-        world.pickFromMenu(findWhenButton(world, "Missing buff"), "Always");
-        expect(findWhenButton(world, "Shield Block").text).toBe("Always");
-        const row = findRow(world, "Shield Block");
+        world.pickFromMenu(findWhenButton(world, MISSING_BUFF), "Always");
+        expect(findWhenButton(world, SHIELD_BLOCK.name).text).toBe("Always");
+        const row = findRow(world, SHIELD_BLOCK.name);
         expect(row.reset.isShown).toBe(true);
         row.reset.scripts.OnClick!(row.reset);
-        expect(findWhenButton(world, "Shield Block").text).toBe("In combat");
-        expect(findRow(world, "Shield Block").reset.isShown).toBe(false);
+        expect(findWhenButton(world, SHIELD_BLOCK.name).text).toBe("In combat");
+        expect(findRow(world, SHIELD_BLOCK.name).reset.isShown).toBe(false);
         toggleTable();
     });
 
     it("follows the type again once the type is changed again after its Reset", () => {
         const world = openTable();
-        world.pickFromMenu(findWhenButton(world, "Missing buff"), "Always");
-        const row = findRow(world, "Shield Block");
+        world.pickFromMenu(findWhenButton(world, MISSING_BUFF), "Always");
+        const row = findRow(world, SHIELD_BLOCK.name);
         row.reset.scripts.OnClick!(row.reset);
-        world.pickFromMenu(findWhenButton(world, "Missing buff"), "Out of combat");
-        expect(findWhenButton(world, "Shield Block").text).toBe("Out of combat");
-        expect(findRow(world, "Shield Block").reset.isShown).toBe(true);
+        world.pickFromMenu(findWhenButton(world, MISSING_BUFF), OUT_OF_COMBAT);
+        expect(findWhenButton(world, SHIELD_BLOCK.name).text).toBe(OUT_OF_COMBAT);
+        expect(findRow(world, SHIELD_BLOCK.name).reset.isShown).toBe(true);
         toggleTable();
     });
 
     it("keeps what the player chose for the spell itself when the type changes", () => {
         const world = openTable();
-        world.pickFromMenu(findWhenButton(world, "Shield Block"), "Enemy targeted");
-        world.pickFromMenu(findWhenButton(world, "Missing buff"), "Out of combat");
-        expect(findWhenButton(world, "Shield Block").text).toBe("Enemy targeted");
+        world.pickFromMenu(findWhenButton(world, SHIELD_BLOCK.name), ENEMY_TARGETED);
+        world.pickFromMenu(findWhenButton(world, MISSING_BUFF), OUT_OF_COMBAT);
+        expect(findWhenButton(world, SHIELD_BLOCK.name).text).toBe(ENEMY_TARGETED);
         toggleTable();
     });
 
     it("has its own default again when the type is reset", () => {
         const world = openTable();
-        world.pickFromMenu(findWhenButton(world, "Missing buff"), "Always");
-        const typeRow = findRow(world, "Missing buff");
+        world.pickFromMenu(findWhenButton(world, MISSING_BUFF), "Always");
+        const typeRow = findRow(world, MISSING_BUFF);
         expect(typeRow.reset.isShown).toBe(true);
         typeRow.reset.scripts.OnClick!(typeRow.reset);
-        expect(findWhenButton(world, "Shield Block").text).toBe("In combat");
-        expect(findRow(world, "Shield Block").reset.isShown).toBe(false);
+        expect(findWhenButton(world, SHIELD_BLOCK.name).text).toBe("In combat");
+        expect(findRow(world, SHIELD_BLOCK.name).reset.isShown).toBe(false);
         toggleTable();
     });
 });
@@ -102,9 +106,9 @@ describe("the line under the defaults about the spells their type's change took 
     it("names the spell once its type's change takes its own default over, and goes once it is reset", () => {
         const world = openTable();
         expect(readNotice(world)).toBeUndefined();
-        world.pickFromMenu(findWhenButton(world, "Missing buff"), "Always");
+        world.pickFromMenu(findWhenButton(world, MISSING_BUFF), "Always");
         expect(readNotice(world)).toContain("Shield Block follows the change of its type");
-        const row = findRow(world, "Shield Block");
+        const row = findRow(world, SHIELD_BLOCK.name);
         row.reset.scripts.OnClick!(row.reset);
         expect(readNotice(world)).toBeUndefined();
         toggleTable();
@@ -112,8 +116,8 @@ describe("the line under the defaults about the spells their type's change took 
 
     it("says nothing for a spell the player set by hand", () => {
         const world = openTable();
-        world.pickFromMenu(findWhenButton(world, "Shield Block"), "Enemy targeted");
-        world.pickFromMenu(findWhenButton(world, "Missing buff"), "Always");
+        world.pickFromMenu(findWhenButton(world, SHIELD_BLOCK.name), ENEMY_TARGETED);
+        world.pickFromMenu(findWhenButton(world, MISSING_BUFF), "Always");
         expect(readNotice(world)).toBeUndefined();
         toggleTable();
     });

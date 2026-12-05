@@ -215,21 +215,21 @@ describe("the Before in the table's Below column", () => {
 
     it("shows a time in its units, and keeps one typed in them", () => {
         const world = openBuffs();
-        const box = findBox(world, "Battle Shout");
+        const box = findBox(world, BATTLE_SHOUT.name);
         expect(box.text).toBe("3s");
         enter(box, "1h30m");
         expect(readSaved(world, "spellStyles")["missingBuff:Battle Shout"]?.before).toBe(5400);
-        expect(findBox(world, "Battle Shout").text).toBe("1h30m");
+        expect(findBox(world, BATTLE_SHOUT.name).text).toBe("1h30m");
         toggleTable();
     });
 
     it("takes back the old time for what is no time, and 0 for an empty box", () => {
         const world = openBuffs();
-        enter(findBox(world, "Battle Shout"), "abc");
-        expect(findBox(world, "Battle Shout").text).toBe("3s");
-        enter(findBox(world, "Battle Shout"), "");
+        enter(findBox(world, BATTLE_SHOUT.name), "abc");
+        expect(findBox(world, BATTLE_SHOUT.name).text).toBe("3s");
+        enter(findBox(world, BATTLE_SHOUT.name), "");
         expect(readSaved(world, "spellStyles")["missingBuff:Battle Shout"]?.before).toBe(0);
-        expect(findBox(world, "Battle Shout").text).toBe("");
+        expect(findBox(world, BATTLE_SHOUT.name).text).toBe("");
         toggleTable();
     });
 
@@ -246,7 +246,7 @@ describe("a Before typed as no time", () => {
         const world = createWarrior(100);
         toggleTable();
         showTab(world, "Buffs");
-        const row = findLabel(world, "Battle Shout")!.parent;
+        const row = findLabel(world, BATTLE_SHOUT.name)!.parent;
         const boxes = world.frames.filter((frame) => frame.parent === row && frame.frameType === "EditBox" && frame.isShown);
         const box = boxes[boxes.length - 1]!;
         box.text = "inf";

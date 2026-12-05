@@ -2,6 +2,9 @@
 // this character's own profile, and copies another's into it or resets it: each asks first, then asks for a /reload.
 import { createWorld, describe, expect, it, playAs, PRIEST, reloadWorld, type World } from "@wowkit/test-kit";
 import { findShownCommandButtons, isOfferingReload, openProfilesWindow, readDialog } from "./profiles.helpers";
+import { OWN_PROFILE } from "./profile-share.helpers";
+
+const RESET_PROFILE = "Reset profile";
 
 type Profiles = Record<string, Record<string, unknown> | undefined>;
 
@@ -50,7 +53,7 @@ describe("the Profiles window's buttons", () => {
     it("says which profile this character uses", () => {
         const world = openProfiles();
         const row = world.frames.find((frame) => frame.fontStrings.some((text) => text.text === "Active profile"))!;
-        expect(world.frames.some((frame) => frame.parent === row && frame.text === "Me - Forever (Human Priest)")).toBe(true);
+        expect(world.frames.some((frame) => frame.parent === row && frame.text === OWN_PROFILE)).toBe(true);
     });
 
     it("shows no tab button: it has only the one tab", () => {
@@ -85,7 +88,7 @@ describe("the Profiles window's own buttons", () => {
 describe("copying a profile", () => {
     it("does not copy this character's own profile into itself", () => {
         const world = openProfiles({ Shared: {} });
-        world.setOption("copyProfile", "Me - Forever (Human Priest)");
+        world.setOption("copyProfile", OWN_PROFILE);
         answer(world, "Copy");
         expect(asksForReload(world)).toBe(false);
     });
@@ -95,9 +98,9 @@ describe("copying a profile", () => {
         world.setOption("copyProfile", "Shared");
         answer(world, "Copy");
         const profiles = readAccount(world).profiles!;
-        expect(profiles["Me - Forever (Human Priest)"]?.messageSize).toBe(150);
+        expect(profiles[OWN_PROFILE]?.messageSize).toBe(150);
         // A copy: changing it leaves the other as it was
-        (profiles["Me - Forever (Human Priest)"]!.styles as Record<string, Record<string, unknown>>).missingBuff!.glowPercent = 90;
+        (profiles[OWN_PROFILE]!.styles as Record<string, Record<string, unknown>>).missingBuff!.glowPercent = 90;
         expect((profiles.Shared!.styles as Record<string, Record<string, unknown>>).missingBuff!.glowPercent).toBe(40);
         // No reload from the question's click (Forever blocks it): the player is asked for one
         expect(world.state.reloads).toBe(0);
@@ -108,7 +111,7 @@ describe("copying a profile", () => {
 describe("resetting a profile", () => {
     it("puts this profile back to the defaults from the next load of the interface on, asked first", () => {
         const world = openProfiles({}, { messageSize: 150 });
-        world.clickOption("Reset profile");
+        world.clickOption(RESET_PROFILE);
         answer(world, "Reset");
         expect(world.state.reloads).toBe(0);
         expect(asksForReload(world)).toBe(true);
@@ -120,7 +123,7 @@ describe("reloading after a change", () => {
     it("is offered only once the profile was copied or reset, and reloads by the game's own command, as typed", () => {
         const world = openProfiles({}, { messageSize: 150 });
         expect(findReloadRow(world).isShown).toBe(false);
-        world.clickOption("Reset profile");
+        world.clickOption(RESET_PROFILE);
         answer(world, "Reset");
         answer(world, "Not yet");
         expect(findReloadRow(world).isShown).toBe(true);
@@ -134,7 +137,7 @@ describe("reloading after a change", () => {
 
     it("is offered at once in a box: Not yet closes it, and the Reload row stays for later", () => {
         const world = openProfiles({}, { messageSize: 150 });
-        world.clickOption("Reset profile");
+        world.clickOption(RESET_PROFILE);
         answer(world, "Reset");
         expect(isOfferingReload(world)).toBe(true);
         answer(world, "Not yet");
@@ -145,7 +148,7 @@ describe("reloading after a change", () => {
 
     it("hides its buttons with the window", () => {
         const world = openProfiles({}, { messageSize: 150 });
-        world.clickOption("Reset profile");
+        world.clickOption(RESET_PROFILE);
         answer(world, "Reset");
         // The box's own: the row's hides under the box's shade
         expect(findShownCommandButtons(world, "Reload").length).toBe(1);
@@ -184,7 +187,7 @@ describe("deleting a profile", () => {
         answer(world, "Delete");
         expect(readAccount(world).profiles!.Alt).toBe(undefined);
         expect(readCharacters(world)[ALT_GUID] !== undefined).toBe(true);
-        expect(readAccount(world).profiles!["Me - Forever (Human Priest)"] !== undefined).toBe(true);
+        expect(readAccount(world).profiles![OWN_PROFILE] !== undefined).toBe(true);
         expect(world.state.reloads).toBe(0);
     });
 
@@ -198,8 +201,8 @@ describe("deleting a profile", () => {
 
     it("never deletes this character's own profile", () => {
         const world = openWithAlt();
-        world.setOption("deleteProfile", "Me - Forever (Human Priest)");
+        world.setOption("deleteProfile", OWN_PROFILE);
         answer(world, "Delete");
-        expect(readAccount(world).profiles!["Me - Forever (Human Priest)"] !== undefined).toBe(true);
+        expect(readAccount(world).profiles![OWN_PROFILE] !== undefined).toBe(true);
     });
 });

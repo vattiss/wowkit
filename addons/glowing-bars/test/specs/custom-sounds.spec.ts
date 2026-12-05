@@ -13,6 +13,8 @@ import {
 } from "@wowkit/test-kit";
 import { findLabel, findRow, readSaved, setUpWarrior, toggleTable, showTab } from "./table.helpers";
 
+const MY_SOUNDS_1 = "My Sounds 1";
+
 const MAIN_FOLDER = "GlowingBars_Sounds";
 const HORNS_FOLDER = "Horns";
 const MAIN_FOLDER_SAVED = (count: number) => ({ customSoundFolders: [{ folder: MAIN_FOLDER, count }] });
@@ -182,11 +184,11 @@ describe("the Custom sounds section of the table", () => {
         const box = listFolderBoxes()[1]!;
         expect(box.text).toBe("GlowingBars_My_Sounds");
         enterText(findCountBox(box), "1");
-        expect(listSoundLabels().slice(11)).toEqual(["My Sounds 1"]);
+        expect(listSoundLabels().slice(11)).toEqual([MY_SOUNDS_1]);
         world.state.soundFiles = ["Interface\\AddOns\\GlowingBars_My_Sounds\\custom1.ogg"];
         const { sound } = findRow(world, "Recklessness");
-        world.pickFromMenu(sound, "My Sounds 1");
-        expect(sound.text).toBe("My Sounds 1");
+        world.pickFromMenu(sound, MY_SOUNDS_1);
+        expect(sound.text).toBe(MY_SOUNDS_1);
         expect(world.state.playedSoundFiles).toEqual(["Interface\\AddOns\\GlowingBars_My_Sounds\\custom1.ogg"]);
     });
 
