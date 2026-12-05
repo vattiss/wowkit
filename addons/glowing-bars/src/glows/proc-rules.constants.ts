@@ -39,6 +39,10 @@ export const BUILT_IN_GROUPS = {
     clearcasting: "Clearcasting",
     clearcastingBackup: "Clearcasting backup",
     lowHealth: "low health",
+    /** Evocation at low mana: named, so its switch is not the Evocation cooldown's on the Cooldowns tab. */
+    lowMana: "low mana",
+    /** Fire Blast below 3 stacks of Heating Up: named, so its switch is not that of a Fire Blast row of the player's. */
+    heatingUp: "Heating Up",
     defensiveStance: "Defensive Stance",
     /** Unsealed Wrath's rule has no group: its row is named by its condition (see findGlowOnlyGroup). */
     unsealedWrathStacks: "3 stacks",

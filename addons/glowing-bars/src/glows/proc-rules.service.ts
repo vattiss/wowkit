@@ -16,7 +16,8 @@ import type { AddonSettingsService } from "../settings/settings.interface";
 import { ProcConditionChecks } from "./proc-condition-checks";
 import { buildGroupSwitchKey } from "./proc-rules.interface";
 import type { ConvertContext } from "./proc-rows-convert";
-import type { SavedProcRows } from "./proc-rows.interface";
+import type { ProcRow, SavedProcRows } from "./proc-rows.interface";
+import { decideNewRows } from "./proc-rows-offers";
 import { convertOldRules, hasOldRules, type OldRuleSettings } from "./proc-rows-saved";
 import { BUILT_IN_PROC_ROWS } from "./proc-rows.constants";
 import { listEngineRows, type EngineCondition, type EngineRow } from "./proc-rows-engine";
@@ -48,6 +49,8 @@ export class ProcRulesService {
     private readonly checks: ProcConditionChecks;
     /** Has the spellbook been indexed since the login: are the spells' names known? */
     private isBookIndexed = false;
+    /** Were the new built-in rows looked at since the login? Only the first look is a new player's (see applyNewRows). */
+    private hasLookedAtNewRows = false;
 
     constructor(
         private readonly settings: AddonSettingsService,
@@ -77,13 +80,42 @@ export class ProcRulesService {
     /**
      * Saves the rows made from the old rules, once, whether the rules are on or not: when the spellbook is first indexed (the
      * spells' names are known, which tell a spell's ranks for one), and when settings without rows come in later (an
-     * imported or copied profile). Until then the rows are made from the old rules each time.
+     * imported or copied profile). Until then the rows are made from the old rules each time. The new built-in rows are
+     * looked at then too (see decideNewRows).
      */
     @OnEvent("spellbook.indexed", "setting.changed")
     saveRowsOnce(key?: string): void {
         if (key === undefined) this.isBookIndexed = true;
-        if (!this.isBookIndexed || this.player.getClassToken() === undefined || this.settings.get("procRows").isConverted) return;
-        this.settings.change("procRows", convertOldRules(this.readOldRules(), this.createContext()));
+        if (!this.isBookIndexed || this.player.getClassToken() === undefined) return;
+        if (!this.settings.get("procRows").isConverted)
+            this.settings.change("procRows", convertOldRules(this.readOldRules(), this.createContext()));
+        this.applyNewRows();
+    }
+
+    /** The new built-in rows not looked at yet: on for a new player, else switched off and offered (see decideNewRows). */
+    private applyNewRows(): void {
+        // Rows looked at later, the same session, came with a config taken in: a profile copied or used, an import
+        const isNewPlayer = this.settings.isFreshStart && !this.hasLookedAtNewRows;
+        this.hasLookedAtNewRows = true;
+        const classRows = BUILT_IN_PROC_ROWS[this.player.getClassToken() ?? ""] ?? [];
+        const offered = decideNewRows(this.settings.get("procRows"), classRows, isNewPlayer, (row) => this.findRowSwitchKey(row));
+        if (offered === undefined) return;
+        // The rows first: each change comes back here (setting.changed), and the rows say the new ones were looked at
+        this.settings.change("procRows", offered.saved);
+        const switches = { ...this.settings.get("enabledSpells") };
+        for (const switchKey of offered.switchesOff) switches[switchKey] = false;
+        this.settings.change("enabledSpells", switches);
+    }
+
+    /** The switch of the row on the Procs tab: its spell's for a row of no name, else its group's ("group:Revenge:dodge"). */
+    findRowSwitchKey(row: ProcRow): string {
+        return row.name === undefined ? string.format("%d", row.spellId) : this.findSwitchKey(row);
+    }
+
+    /** Was the spell marked when its rules were converted: may its rows glow otherwise than the old rules did? */
+    isCheckSpell(spellId: number): boolean {
+        const key = this.findSpellKey(spellId);
+        return this.readSavedRows().checkSpells?.some((marked) => this.findSpellKey(marked) === key) === true;
     }
 
     /** The spells the rows can light by the ticks' engine: those with a rule set switched on whose answer the addon can know. */
@@ -105,7 +137,8 @@ export class ProcRulesService {
 
     /** Makes the rows from the old rules again, as when they were made the first time: what was changed since is gone. */
     restoreOldRules(): void {
-        this.settings.change("procRows", convertOldRules(this.readOldRules(), this.createContext()));
+        const { newRows, isNoteDone } = this.settings.get("procRows");
+        this.settings.change("procRows", { ...convertOldRules(this.readOldRules(), this.createContext()), newRows, isNoteDone });
     }
 
     /**
@@ -183,7 +216,7 @@ export class ProcRulesService {
     }
 
     /** The switch of a named row on the Procs tab, by its spell's name ("group:Revenge:dodge"). */
-    private findSwitchKey(row: EngineRow): string {
+    private findSwitchKey(row: ProcRow): string {
         return buildGroupSwitchKey(this.spells.getSpellLabel(row.spellId) ?? string.format("%d", row.spellId), row.name ?? "");
     }
 

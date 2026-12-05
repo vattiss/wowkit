@@ -96,6 +96,20 @@ describe("the proc rows as saved", () => {
     });
 });
 
+describe("what the proc rows keep beside them", () => {
+    it("keep the new rows' states, the spells to check and the note read, as far as they make sense", () => {
+        const rows = loadRows({
+            own: [],
+            newRows: { "MAGE.evocation": "done", "MAGE.fireBlast": "done", "WARLOCK.later": "offered", "MAGE.later": "maybe" },
+            checkSpells: [FIRE_BLAST, "not a spell"],
+            isNoteDone: "yes",
+        });
+        expect(rows.newRows).toEqual({ "MAGE.evocation": "done", "MAGE.fireBlast": "done", "WARLOCK.later": "offered" });
+        expect(rows.checkSpells).toEqual([FIRE_BLAST]);
+        expect(rows.isNoteDone).toBeUndefined();
+    });
+});
+
 describe("the proc rows made from the old rules", () => {
     const OLD_RULE = { spellId: FIRE_BLAST, kind: "inRange", result: "glow", priority: 1 };
 

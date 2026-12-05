@@ -22,9 +22,9 @@ function convertRule(rule: ProcRule, isNot = false): ProcCondition {
 }
 
 /** The rules of each spell (by its key), in the order the spells came, each list sorted by priority (stable). */
-function splitBySpell(rules: ProcRule[], context: ConvertContext): ProcRule[][] {
-    const bySpell = new LuaMap<string, ProcRule[]>();
-    const lists: ProcRule[][] = [];
+function splitBySpell<T extends ProcRule>(rules: T[], context: ConvertContext): T[][] {
+    const bySpell = new LuaMap<string, T[]>();
+    const lists: T[][] = [];
     for (const rule of rules) {
         const key = context.findSpellKey(rule.spellId);
         let list = bySpell.get(key);
@@ -36,7 +36,7 @@ function splitBySpell(rules: ProcRule[], context: ConvertContext): ProcRule[][] 
         list.push(rule);
     }
     for (const list of lists) {
-        const order = new LuaMap<ProcRule, number>();
+        const order = new LuaMap<T, number>();
         list.forEach((rule, index) => order.set(rule, index));
         list.sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : order.get(a)! - order.get(b)!));
     }
@@ -74,6 +74,27 @@ function convertSpell(rules: ProcRule[], context: ConvertContext): ProcRow[] {
         row.ruleSets.push({ conditions, isOff: rule.isOff === true ? true : undefined });
     }
     return rows;
+}
+
+/** The types of a No glow rule whose answer the game can hide: unknown, it now keeps the spell dark. */
+const HIDDEN_NO_GLOW_TYPES = ["buff", "targetType", ...HIDDEN_TYPES];
+
+/**
+ * The spells with rules of the player's whose rows may glow otherwise than the old rules did ("Check this spell"): a No glow
+ * rule the game can hide the answer of (a buff, a creature type), or on what it decides in a fight (converted as off); the
+ * player's rules in more than one group (they all glow now); a rule on the talent tree (the Talent column does it now).
+ */
+function listCheckSpells(rules: BuiltInProcRule[], context: ConvertContext): number[] {
+    const marked: number[] = [];
+    for (const list of splitBySpell(rules, context)) {
+        const own = list.filter((rule) => rule.isOwn === true);
+        if (own.length === 0) continue;
+        const groups: string[] = [];
+        for (const rule of own) if (rule.result === "glow" && !groups.includes(rule.group ?? "")) groups.push(rule.group ?? "");
+        const isHiddenNoGlow = list.some((rule) => rule.result === "noGlow" && HIDDEN_NO_GLOW_TYPES.includes(rule.kind));
+        if (isHiddenNoGlow || groups.length > 1 || own.some((rule) => rule.kind === "myTree")) marked.push(list[0]!.spellId);
+    }
+    return marked;
 }
 
 /** What the old proc rules of a class were: the player's settings, and the addon's built-in rules they started from. */
@@ -117,6 +138,8 @@ export function convertOldSettings(old: OldProcSettings, builtInRows: ProcRow[],
         if (hasRow(context.findSpellKey(spellId))) continue;
         saved.own.push({ id: buildOwnRowId(saved.own.length + 1), spellId, ruleSets: [{ conditions: [{ type: "usable" }] }] });
     }
+    const checkSpells = listCheckSpells(old.rules, context);
+    if (checkSpells.length > 0) saved.checkSpells = checkSpells;
     saved.isConverted = true;
     return saved;
 }

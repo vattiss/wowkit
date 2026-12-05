@@ -373,7 +373,14 @@ between: a public beta has either the old proc rules whole or the new ones whole
      only), the tooltip line and the Log. Done 2026-12-05: an empty row's window lists the starting points as buttons;
      the name, link and drop work only while the switch is on (off, the add row is as it was); items wait for step 4.
      The shift-click hook and the drop can't be run in the test kit: to check in the game.
-   - **F.** Check this spell marks, the one-time note, the Suggested card with Evocation and Fire Blast.
+   - **F.** Check this spell marks, the one-time note, the Suggested card with Evocation and Fire Blast. Done
+     2026-12-06. Fire Blast is "Fire Blast (Heating Up)": in range AND below 3 stacks of Heating Up 48107 (the ID the
+     player's rule had; Wowhead Forever has no page for it: to check in the game). Named, so its switch is not that of an
+     old Fire Blast rule of the player's.
+     "New player" = a fresh start: nothing saved, on a new profile of its own; a new character on a copied profile, and
+     a config taken in later the same session (a profile, an import), count as a config. A class's new rows are looked
+     at by the first character of that class. The Evocation row is named "low mana": a row of no name would share its
+     switch with the Evocation cooldown. The marks come only from spells with rules of the player's.
    - Then the part moved from step 2: two readable rows of a spell lit at once.
 4. **Items (M):** #110 with the mana gem suggestion; spell ready; combo points if readable. If it holds up the test of
    the rest, it goes to a later beta whole.

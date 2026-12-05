@@ -11,6 +11,14 @@ import type { ProcCondition, ProcRow, ProcRuleSet } from "./proc-rows.interface"
 export const RANGE_FALLBACK_SPELLS: number[] = [Paladin.Exorcism];
 
 const BULWARK_ROW = "PALADIN.templarsBulwark";
+const EVOCATION_ROW = "MAGE.evocation";
+const FIRE_BLAST_ROW = "MAGE.fireBlast";
+
+/**
+ * The built-in rows new since the rows came (4.10): on for a new player; a player with a config gets them off, offered on
+ * the Suggested card, so nothing glows that didn't.
+ */
+export const NEW_ROW_IDS: string[] = [EVOCATION_ROW, FIRE_BLAST_ROW];
 const EXECUTE_DEFENSIVE_ROW = "WARRIOR.executeDefensive";
 
 /**
@@ -107,7 +115,17 @@ const PALADIN_ROWS: ProcRow[] = [
 export const BUILT_IN_PROC_ROWS: { [classToken: string]: ProcRow[] | undefined } = {
     HUNTER: [describeUsable("HUNTER.counterattack", Hunter.Counterattack), describeUsable("HUNTER.mongooseBite", Hunter.MongooseBite)],
     // Missile Barrage only: Clearcasting makes every spell free, and in a fight the game may hide which of them did
-    MAGE: [describeRow("MAGE.arcaneMissiles", Mage.ArcaneMissiles, [matchAll(checkFor("buff", Mage.MissileBarrage))])],
+    MAGE: [
+        describeRow("MAGE.arcaneMissiles", Mage.ArcaneMissiles, [matchAll(checkFor("buff", Mage.MissileBarrage))]),
+        describeRow(EVOCATION_ROW, Mage.Evocation, [matchAll(checkFor("myMana", 30))], BUILT_IN_GROUPS.lowMana),
+        // In range, until Heating Up is at 3 stacks: then a Pyroblast is due, not a Fire Blast (#103)
+        describeRow(
+            FIRE_BLAST_ROW,
+            Mage.FireBlast,
+            [matchAll(checkFor("inRange"), { type: "buffStacks", value: Mage.HeatingUp, stacks: 3, isNot: true })],
+            BUILT_IN_GROUPS.heatingUp,
+        ),
+    ],
     PALADIN: PALADIN_ROWS,
     ROGUE: [describeUsable("ROGUE.riposte", Rogue.Riposte)],
     SHAMAN: LIGHTNING_BOLT,

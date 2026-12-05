@@ -146,4 +146,5 @@ import "./proc-row-window.spec";
 import "./proc-rule-editor.spec";
 import "./proc-add-row.spec";
 import "./proc-glow-reasons.spec";
+import "./proc-rows-new.spec";
 import "./old-exports-import.spec";

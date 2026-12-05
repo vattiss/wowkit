@@ -1,6 +1,7 @@
 // The gear of a proc row on the Procs tab, in the Rules column while the proc rules are on: its tooltip says what lights
-// the row ("Glowing when:", a rule set a line), and a click opens the row's rules window. Bright for a row of the player's or a built-in row they changed, dim for one
-// as the addon made it.
+// the row ("Glowing when:", a rule set a line), and a click opens the row's rules window. Bright for a row of the player's
+// or a built-in row they changed, dim for one as the addon made it. A spell whose rules were converted to rows that may glow
+// otherwise is marked "Check this spell": a warning icon on the gear, a line in its tooltip, until its window is opened.
 import type { SpellsService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { ProcRulesService } from "../glows/proc-rules.service";
@@ -8,12 +9,14 @@ import { OWN_LOOK_ROWS } from "../glows/proc-rows.constants";
 import type { EngineRow } from "../glows/proc-rows-engine";
 import { OWN_ROW_PREFIX } from "../glows/proc-rows.interface";
 import { describeRuleSet } from "./proc-rule-words";
-import { findCenteredX, GEAR_DIM_ALPHA, GEAR_SIZE, GEAR_TEXTURE, type Column } from "./style-table.constants";
+import { ALERT_ICON, findCenteredX, GEAR_DIM_ALPHA, GEAR_SIZE, GEAR_TEXTURE, type Column } from "./style-table.constants";
 import type { StyleRow } from "./style-rows.service";
 import type { ProcRowWindow } from "./proc-row-window";
 
 /** A rule set switched off, greyed in the tooltip. */
 const DISABLED_LINE = "|cff808080%s|r";
+const CHECK_LINE = "|cffff8020%s|r";
+const ALERT_SIZE = 14;
 
 /** Is it the player's row, or a built-in one they changed? */
 function isChangedRow(row: EngineRow): boolean {
@@ -21,6 +24,9 @@ function isChangedRow(row: EngineRow): boolean {
 }
 
 export class ProcRowsGear {
+    /** The warning icon of each gear, shown on a spell to check. */
+    private readonly alerts = new LuaMap<Button, Texture>();
+
     constructor(
         private readonly locale: AddonLocale,
         private readonly spells: SpellsService,
@@ -37,6 +43,12 @@ export class ProcRowsGear {
         const gear = CreateFrame("Button", undefined, frame);
         gear.SetSize(GEAR_SIZE, GEAR_SIZE);
         gear.SetNormalTexture(GEAR_TEXTURE);
+        const alert = gear.CreateTexture(undefined, "OVERLAY");
+        alert.SetSize(ALERT_SIZE, ALERT_SIZE);
+        alert.SetPoint("RIGHT", gear, "LEFT", 0, 0);
+        alert.SetTexture(ALERT_ICON);
+        alert.Hide();
+        this.alerts.set(gear, alert);
         gear.SetScript("OnEnter", () => {
             const row = getRow();
             const procRow = row !== undefined ? this.findProcRow(row) : undefined;
@@ -61,7 +73,9 @@ export class ProcRowsGear {
         if (procRow === undefined) return;
         gear.ClearAllPoints();
         gear.SetPoint("LEFT", frame, "LEFT", findCenteredX(column, GEAR_SIZE), 0);
-        gear.SetAlpha(isChangedRow(procRow) ? 1 : GEAR_DIM_ALPHA);
+        const isMarked = this.procRules.isCheckSpell(procRow.spellId);
+        this.alerts.get(gear)?.SetShown(isMarked);
+        gear.SetAlpha(isMarked || isChangedRow(procRow) ? 1 : GEAR_DIM_ALPHA);
     }
 
     /**
@@ -76,6 +90,7 @@ export class ProcRowsGear {
 
     private describeRow(row: EngineRow): string {
         const lines = [this.locale.getText("RULES_GLOWING_WHEN")];
+        if (this.procRules.isCheckSpell(row.spellId)) lines.unshift(string.format(CHECK_LINE, this.locale.getText("TIP_CHECK_SPELL")));
         if (row.ruleSets.length === 0) lines.push(this.locale.getText("RULES_NONE"));
         for (const ruleSet of row.ruleSets) {
             const words = describeRuleSet(ruleSet, this.locale, this.spells);

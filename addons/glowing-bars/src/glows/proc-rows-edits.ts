@@ -91,6 +91,33 @@ export class ProcRowsEdits {
         return id;
     }
 
+    /** The one-time note on the converted rules was read. */
+    markNoteDone(): void {
+        this.settings.change("procRows", { ...this.copySaved(), isNoteDone: true });
+    }
+
+    /** The spell was looked at: its rows are no longer marked "Check this spell". */
+    clearCheckSpell(spellId: number): void {
+        const saved = this.copySaved();
+        const key = this.styles.getSpellKey(spellId);
+        const kept = saved.checkSpells?.filter((marked) => this.styles.getSpellKey(marked) !== key);
+        if (kept === undefined || kept.length === saved.checkSpells?.length) return;
+        // Set, not spread: an undefined in a spread is no key in Lua, and would leave the old list
+        saved.checkSpells = kept.length > 0 ? kept : undefined;
+        this.settings.change("procRows", saved);
+    }
+
+    /** The offered new rows are done with: taken (their switches on) or, with none given, left off. */
+    resolveOffers(rowIds: string[], switchesOn: string[]): void {
+        const saved = this.copySaved();
+        saved.newRows = { ...(saved.newRows ?? {}) };
+        for (const rowId of rowIds) saved.newRows[rowId] = "done";
+        const switches = { ...this.settings.get("enabledSpells") };
+        for (const switchKey of switchesOn) switches[switchKey] = undefined;
+        this.settings.change("enabledSpells", switches);
+        this.settings.change("procRows", saved);
+    }
+
     /** The player's own rows as saved. */
     listOwnRows(): ProcRow[] {
         return this.procRules.readSavedRows().own;
@@ -145,7 +172,9 @@ export class ProcRowsEdits {
         const changed: SavedProcRows["changed"] = {};
         for (const [rowId, ruleSets] of pairs(saved.changed)) changed[rowId as string] = copyRuleSets(ruleSets ?? []);
         const own = saved.own.map((row) => ({ ...row, ruleSets: copyRuleSets(row.ruleSets) }));
-        return { own, changed, deleted: { ...saved.deleted }, isConverted: true };
+        const newRows = saved.newRows !== undefined ? { ...saved.newRows } : undefined;
+        const checkSpells = saved.checkSpells !== undefined ? [...saved.checkSpells] : undefined;
+        return { ...saved, own, changed, deleted: { ...saved.deleted }, isConverted: true, newRows, checkSpells };
     }
 
     /** The look and switch of the spell's row of the old name go to the row of the new one (none: the spell's own row). */

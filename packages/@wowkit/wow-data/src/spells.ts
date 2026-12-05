@@ -380,6 +380,8 @@ export const Mage = {
     ArcaneMissiles: 5143,
     MissileBarrage: 400588,
     Clearcasting: 12536,
+    // Fire Blast and Scorch crits build it up to 3 stacks (Hot Streak)
+    HeatingUp: 48107,
     FrostNova: 122,
     ArcaneExplosion: 1449,
     ConeOfCold: 120,

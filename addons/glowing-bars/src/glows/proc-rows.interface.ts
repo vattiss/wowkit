@@ -42,7 +42,19 @@ export interface SavedProcRows {
     deleted: { [rowId: string]: true | undefined };
     /** The rows were made from the old rules once: they are not made again, whatever the old keys say. */
     isConverted: boolean;
+    /**
+     * The built-in rows new since the player's config was made (NEW_ROW_IDS), by ID: offered (switched off, on the Suggested
+     * card) or done with (taken, dismissed, or on from the start for a new player). None: not looked at yet.
+     */
+    newRows?: { [rowId: string]: NewRowState | undefined };
+    /** The spells (by their IDs) whose converted rules may glow otherwise than the old ones did: "Check this spell". */
+    checkSpells?: number[];
+    /** The one-time note on the converted rules was read. */
+    isNoteDone?: boolean;
 }
+
+/** Where a new built-in row stands with the player: on the Suggested card, or done with. */
+export type NewRowState = "offered" | "done";
 
 /** The start of the ID of a row of the player's. */
 export const OWN_ROW_PREFIX = "own.";
@@ -133,7 +145,7 @@ function repairOwnRows(rows: unknown): ProcRow[] {
 /** The rows as saved, kept only as far as they make sense. */
 export function repairProcRows(saved: unknown): SavedProcRows {
     if (type(saved) !== "table") return createProcRows();
-    const { own, changed, deleted, isConverted } = saved as SavedProcRows;
+    const { own, changed, deleted, isConverted, newRows, checkSpells, isNoteDone } = saved as SavedProcRows;
     const keptChanged: SavedProcRows["changed"] = {};
     if (type(changed) === "table") {
         for (const [id, ruleSets] of pairs(changed)) if (type(id) === "string") keptChanged[id] = repairRuleSets(ruleSets);
@@ -141,5 +153,24 @@ export function repairProcRows(saved: unknown): SavedProcRows {
     const keptDeleted: SavedProcRows["deleted"] = {};
     if (type(deleted) === "table")
         for (const [id, isDeleted] of pairs(deleted)) if (type(id) === "string" && isDeleted === true) keptDeleted[id] = true;
-    return { own: repairOwnRows(own), changed: keptChanged, deleted: keptDeleted, isConverted: isConverted === true };
+    const repaired: SavedProcRows = {
+        own: repairOwnRows(own),
+        changed: keptChanged,
+        deleted: keptDeleted,
+        isConverted: isConverted === true,
+    };
+    repairExtras({ newRows, checkSpells, isNoteDone }, repaired);
+    return repaired;
+}
+
+/** What came with the rows later (the new rows offered, the spells to check, the note read), kept as far as it makes sense. */
+function repairExtras(extras: Pick<SavedProcRows, "newRows" | "checkSpells" | "isNoteDone">, repaired: SavedProcRows): void {
+    const { newRows, checkSpells, isNoteDone } = extras;
+    if (type(newRows) === "table") {
+        repaired.newRows = {};
+        for (const [id, state] of pairs(newRows!)) if (state === "offered" || state === "done") repaired.newRows[id as string] = state;
+    }
+    if (type(checkSpells) === "table")
+        repaired.checkSpells = (checkSpells as unknown[]).filter((id) => tonumber(id) !== undefined) as number[];
+    if (isNoteDone === true) repaired.isNoteDone = true;
 }

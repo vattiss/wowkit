@@ -224,7 +224,9 @@ describe("the proc rules on the talent tree", () => {
     function readTreeWords(world: World): string | undefined {
         toggleTable();
         showTab(world, "Procs");
-        const words = readGearTip(world, HOLY_STRIKE.name)?.split("\n")[1];
+        // Under its heading: a rule on the tree marks the spell "Check this spell", a line above it
+        const lines = readGearTip(world, HOLY_STRIKE.name)?.split("\n") ?? [];
+        const words = lines[lines.indexOf("Glowing when:") + 1];
         toggleTable();
         return words;
     }

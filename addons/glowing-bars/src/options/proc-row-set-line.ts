@@ -4,11 +4,11 @@ import type { AddonLocale } from "../locale/locale.interface";
 import type { RuleSetFlag } from "../glows/proc-rows-edits";
 import type { ProcRuleSet } from "../glows/proc-rows.interface";
 import type { RuleSetNote } from "./proc-row-notes";
+import { ALERT_ICON } from "./style-table.constants";
 
 export const LINE_HEIGHT = 26;
 /** Where each column of a line starts. */
 export const AT = { words: 20, enabled: 334, log: 390, note: 436, bin: 574 };
-const ALERT_ICON = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew";
 const BIN_TEXTURE = "Interface\\Buttons\\UI-GroupLoot-Pass-Up";
 const TURN_ON_WIDTH = 64;
 

@@ -79,6 +79,9 @@ export class ProcRowWindow {
         const parts = this.parts ?? this.createParts();
         if (this.rowId !== rowId) this.deleted = undefined;
         this.rowId = rowId;
+        // Looked at: the spell is no longer marked "Check this spell"
+        const row = this.edits.findRow(rowId);
+        if (row !== undefined) this.edits.clearCheckSpell(row.spellId);
         this.editor.hide();
         parts.window.Show();
         this.refresh();

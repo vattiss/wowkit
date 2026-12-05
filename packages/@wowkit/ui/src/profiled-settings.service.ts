@@ -56,6 +56,8 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
     private account: AccountTable = {};
     private accountCharacter: Record<string, unknown> = {};
     private player: CharacterInfo = UNKNOWN_CHARACTER;
+    /** Did this character start with no config: nothing saved, on a new profile of its own (not a copy of another's)? */
+    isFreshStart = false;
     private readonly characterKeys = new LuaSet<string>();
     private readonly accountCharacterKeys = new LuaSet<string>();
     private readonly repair: ((values: T) => void) | undefined;
@@ -92,7 +94,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         const isOwn = oldName !== undefined && account.profiles[oldName] !== undefined;
         // A new character (nothing saved yet) starts on the profile chosen for new characters, if there is one
         const startOn = saved === undefined ? this.findNewCharacterProfile(account) : undefined;
-        const profileName = isOwn ? oldName : (startOn ?? this.createOwnProfile(account));
+        const profileName = isOwn ? oldName : (startOn ?? this.createOwnProfile(account, saved === undefined));
         // A copy of the profile as it was before another character changed it is out of date; of a new one, it is the settings
         const isCopyTaken = !isOwn || isCopyCurrent(account, profileName, character[COPY_REVISION_KEY]);
         character[COPY_REVISION_KEY] = undefined;
@@ -364,7 +366,9 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         return name !== undefined && account.profiles?.[name] !== undefined ? name : undefined;
     }
 
-    private createOwnProfile(account: AccountTable): string {
+    /** A new profile of the character's own; of a character with nothing saved, a fresh start (see isFreshStart). */
+    private createOwnProfile(account: AccountTable, isNothingSaved = false): string {
+        this.isFreshStart = isNothingSaved;
         const profiles = account.profiles!;
         const name = pickProfileName((taken) => profiles[taken] !== undefined, this.player);
         profiles[name] = {};

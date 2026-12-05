@@ -19,6 +19,7 @@ import { ProcRowsGear } from "./options/proc-rows-gear";
 import { ProcRowWindow } from "./options/proc-row-window";
 import { ProcRowsEdits } from "./glows/proc-rows-edits";
 import { ProcAdd } from "./options/proc-add";
+import { ProcsNotices } from "./options/procs-notices";
 import { ProcGlowTooltipService } from "./options/proc-glow-tooltip.service";
 import { ProcRulesLogService } from "./options/proc-rules-log.service";
 import type { StyleEditsService } from "./options/style-edits.service";
@@ -59,7 +60,8 @@ export function makeProcRulesTab(
     styleEdits.useProcAdd(new ProcAdd(locale, game.spells, procRules, edits, window));
     addon.register(new ProcGlowTooltipService(game.tooltips, procRules, game.spells, locale));
     addon.register(new ProcRulesLogService(procRules, game.player, game.spells, messages, locale));
-    const switches = new TabSwitches(new ProcsSwitch(locale, settings, procRules), new DebuffsSwitch(locale, settings));
+    const notices = new ProcsNotices(locale, settings, procRules, edits, game.spells, game.player);
+    const switches = new TabSwitches(new ProcsSwitch(locale, settings, procRules), new DebuffsSwitch(locale, settings), notices);
     return { switches, rulesGear };
 }
 

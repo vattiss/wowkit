@@ -87,6 +87,8 @@ export function findCenteredX(column: Column, controlWidth: number): number {
 }
 /** The gear of a row (its message's, its rules'), the game's own art; dim until the player changed something in it. */
 export const GEAR_TEXTURE = "Interface\\Buttons\\UI-OptionsButton";
+/** The warning icon of the table: a rule set's note, a spell to check. */
+export const ALERT_ICON = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew";
 export const GEAR_SIZE = 20;
 export const GEAR_DIM_ALPHA = 0.45;
 /** The name of an overridden spell, against the gray of one that follows its type. */
