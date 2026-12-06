@@ -1,6 +1,6 @@
 // A spell or an item dragged onto an ID box, or shift-clicked into it while it has the focus, goes in as the ID the box
 // wants: the table's add row takes a spell's ID, an item's ID for the low stock, an item's Use spell for a weapon buff, and
-// for a proc row (the proc rules on) an item's link; the rule editor's "Other (ID)..." box takes a spell's ID at once.
+// for a proc row (the proc rules on) an item's ID, taken as the item's; the rule editor's "Other (ID)..." box takes a spell's ID at once.
 import { createWorld, describe, expect, it, playAs, PRIEST, type FakeFrame, type World } from "@wowkit/test-kit";
 import { findAddRowOf, toggleTable } from "./table.helpers";
 import { click, findButton, findEditor, listEditorLines, MINE, openProcs, openWindow, readRows } from "./proc-row-window.helpers";
@@ -9,6 +9,7 @@ const SMITE = 585;
 const SHIELD = 1297901;
 const MANA_RUBY = 8008;
 const RUBY_LINK = "|cff1eff00|Hitem:8008::::::::60:::::|h[Mana Ruby]|h|r";
+const RUBY_TEXT = `${MANA_RUBY}`;
 const SHIELD_LINK = "|cff71d5ff|Hspell:1297901:0|h[Sacred Shield]|h|r";
 const STONE = 2862;
 const STONE_SPELL = 2828;
@@ -55,13 +56,17 @@ describe("a spell or an item dragged onto the table's add row", () => {
         toggleTable();
     });
 
-    it("goes in as its link for a proc row, an item's link telling it from a spell of the same number", () => {
-        const world = openProcs([]);
-        const { box } = findAddRowOf(world, "Procs");
-        world.dropOnto(box, { type: "item", itemId: MANA_RUBY, link: RUBY_LINK });
-        expect(box.text).toBe(RUBY_LINK);
+    it("goes into a proc row as the item's ID, and Add makes the item's row of it", () => {
+        const world = openProcs([], {}, (state) => {
+            state.itemNames[MANA_RUBY] = "Mana Ruby";
+        });
+        const { box, add } = findAddRowOf(world, "Procs");
         world.dropOnto(box, { type: "spell", spellId: SHIELD });
         expect(box.text).toBe(`${SHIELD}`);
+        world.dropOnto(box, { type: "item", itemId: MANA_RUBY, link: RUBY_LINK });
+        expect(box.text).toBe(RUBY_TEXT);
+        click(add);
+        expect((readRows(world).own[0] as { itemId?: number }).itemId).toBe(MANA_RUBY);
         toggleTable();
     });
 });
@@ -75,6 +80,15 @@ describe("a spell or an item shift-clicked", () => {
         focus(stock);
         world.shiftClickLink(RUBY_LINK);
         expect(stock.text).toBe(`${MANA_RUBY}`);
+        toggleTable();
+    });
+
+    it("goes into a proc row's add row as the item's ID", () => {
+        const world = openProcs([]);
+        const { box } = findAddRowOf(world, "Procs");
+        focus(box);
+        world.shiftClickLink(RUBY_LINK);
+        expect(box.text).toBe(RUBY_TEXT);
         toggleTable();
     });
 });

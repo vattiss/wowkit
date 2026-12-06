@@ -10,6 +10,7 @@ import type { ProcCondition } from "../glows/proc-rows.interface";
 import { CHOSEN_TYPES, createCondition, isBuffType, isCompared, isGated, isSpellPicked, OFFERED_TYPES } from "./proc-condition-choices";
 import { CREATURE_TEXTS, describeType, describeValue, isAtLeast, isSavedAtLeast, ROLE_TEXTS } from "./proc-rule-words";
 import { connectIdDrop, writeSpellId } from "./id-drop";
+import { IdPreview } from "./id-preview";
 
 /** What the editor needs of the game. */
 export interface EditorGame {
@@ -43,6 +44,9 @@ const NOTE_COLOR = [0.6, 0.6, 0.6] as const;
 const MOST_STACKS = 99;
 const MOST_PERCENT = 100;
 const MOST_COMBO_POINTS = 5;
+/** The "Other (ID)…" box in the value's place, and the spell it is beside it (its icon and name, cut short). */
+const OTHER_ID_WIDTH = 60;
+const OTHER_NAME_WIDTH = WIDTH.value - OTHER_ID_WIDTH - 38;
 /** A spell's icon in front of its name on the value's button. */
 const ICON_NAME_FORMAT = "|T%d:14:14|t %s";
 
@@ -72,10 +76,11 @@ export class ConditionLine {
         this.not = this.createMenuButton(AT.not, WIDTH.not, () => this.listNotChoices());
         this.typeBox = this.createMenuButton(AT.type, WIDTH.type, () => this.listTypeChoices());
         this.value = this.createMenuButton(AT.value, WIDTH.value, () => this.listValueChoices());
-        this.idBox = this.createNumberBox(WIDTH.value - 50, 7, (text) => this.takeId(text));
+        this.idBox = this.createNumberBox(OTHER_ID_WIDTH, 7, (text) => this.takeId(text));
         this.idBox.SetPoint("LEFT", frame, "TOPLEFT", AT.value + 6, -BOX_HEIGHT / 2);
-        // A spell dragged onto it, or shift-clicked: its ID, taken at once
+        // A spell dragged onto it, or shift-clicked: its ID, taken at once; the spell shows beside it, hidden with it
         connectIdDrop(this.idBox, writeSpellId, () => this.takeId(strtrim(this.idBox.GetText() ?? "")));
+        new IdPreview(owner.game.locale, owner.game.spells).attach(this.idBox, this.idBox, OTHER_NAME_WIDTH);
         this.compare = this.createMenuButton(AT.compare, WIDTH.compare, () => this.listCompareChoices());
         this.number = this.createNumberBox(WIDTH.number, 2, (text) => this.takeNumber(text));
         this.meaning = frame.CreateFontString(undefined, "OVERLAY", "GameFontHighlightSmall");

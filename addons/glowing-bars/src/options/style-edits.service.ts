@@ -16,6 +16,8 @@ import type { AddableType } from "../settings/settings.interface";
 import { formatBefore, hasBefore, parseBefore } from "./before-time";
 import type { ProcAdd } from "./proc-add";
 import { AddRowPreview } from "./add-row-preview";
+import { IdPreview } from "./id-preview";
+import { RowIdBox } from "./row-id-box";
 import { connectIdDrop, writeAddRowId } from "./id-drop";
 
 /** How faded the spell rows of a type that is switched off are. */
@@ -57,6 +59,7 @@ export class StyleEditsService {
     private addHeader: FontString | undefined;
     /** What the add row would add, beside Add. */
     private readonly preview: AddRowPreview;
+    private readonly idBoxes: RowIdBox;
 
     constructor(
         private readonly locale: AddonLocale,
@@ -70,6 +73,7 @@ export class StyleEditsService {
         spells: SpellsService,
     ) {
         this.preview = new AddRowPreview(locale, spells);
+        this.idBoxes = new RowIdBox(addedSpells, new IdPreview(locale, spells), (row, spellId) => this.changeId(row, spellId));
     }
 
     /** The Enabled box of a row: it switches the type (on a type's row) or the spell; its tooltip says which. */
@@ -107,40 +111,13 @@ export class StyleEditsService {
         for (const part of nameParts) part.SetAlpha(row.isLearned === false ? NOT_LEARNED_ALPHA : 1);
     }
 
-    /** The Spell ID box of a row; `getRow` tells which row it shows now (the rows are reused). */
+    /** The Spell ID box of a row (see RowIdBox); `getRow` tells which row it shows now (the rows are reused). */
     createIdBox(frame: Frame, getRow: (this: void) => StyleRow | undefined): EditBox {
-        const box = this.createNumberBox(frame, findCenteredX(COLUMN.id, 58), 58, 7);
-        const restore = () => {
-            const row = getRow();
-            const id = row !== undefined ? this.getShownId(row) : undefined;
-            box.SetText(id !== undefined ? string.format("%d", id) : "");
-        };
-        const apply = () => {
-            const row = getRow();
-            const spellId = tonumber(box.GetText());
-            if (row !== undefined && this.isIdEditable(row) && spellId !== undefined && spellId !== this.getShownId(row)) {
-                this.changeId(row, spellId);
-            }
-            restore();
-        };
-        box.SetScript("OnEnterPressed", () => box.ClearFocus());
-        box.SetScript("OnEditFocusLost", apply);
-        box.SetScript("OnEscapePressed", () => {
-            restore();
-            box.ClearFocus();
-        });
-        return box;
+        return this.idBoxes.connect(this.createNumberBox(frame, findCenteredX(COLUMN.id, 58), 58, 7), getRow);
     }
 
-    /** Shows the ID of a spell's row (a type's row has none); grayed where it cannot be changed (the ranks). */
     fillIdBox(box: EditBox, row: StyleRow): void {
-        box.SetShown(row.spellId !== undefined);
-        const id = this.getShownId(row);
-        if (id !== undefined) box.SetText(string.format("%d", id));
-        const isEditable = this.isIdEditable(row);
-        box.SetEnabled(isEditable);
-        const shade = isEditable ? 1 : 0.5;
-        box.SetTextColor(shade, shade, shade);
+        this.idBoxes.fill(box, row);
     }
 
     /**
@@ -183,16 +160,6 @@ export class StyleEditsService {
         if (row.spellId === undefined) return undefined;
         if (row.itemId !== undefined) return string.format("%d", row.itemId);
         return findReagentRowEntry(row.isAdded === true ? row.spellId : (row.listId ?? row.spellId));
-    }
-
-    /** A spell of the lists can be given another ID, and an added spell; a rank is the ID on the bar. */
-    private isIdEditable(row: StyleRow): boolean {
-        return row.itemId === undefined && (row.listId !== undefined || row.isAdded === true || row.sharesIdOf !== undefined);
-    }
-
-    /** The ID a row shows: its item's, the one of the spell it shares its ID with, else its spell's. */
-    private getShownId(row: StyleRow): number | undefined {
-        return row.itemId ?? (row.sharesIdOf !== undefined ? this.addedSpells.getEffectiveId(row.sharesIdOf) : row.spellId);
     }
 
     /** Is this row the one being changed, or the row of the spell whose ID it shares? */
@@ -240,7 +207,14 @@ export class StyleEditsService {
 
         const box = this.createNumberBox(frame, COLUMN.name.x, 90, 7);
         // A spell or an item dragged onto it, or shift-clicked: the ID the type picked takes
-        connectIdDrop(box, (held) => writeAddRowId(held, this.chosenType, this.procAdd?.isUsed(this.chosenType) === true));
+        connectIdDrop(
+            box,
+            (held) => writeAddRowId(held, this.chosenType, this.procAdd?.isUsed(this.chosenType) === true),
+            (held) => {
+                this.procAdd?.takeHeld(held);
+                this.preview.refresh();
+            },
+        );
         const typeButton = CreateFrame("Button", undefined, frame, "UIPanelButtonTemplate");
         typeButton.SetSize(TYPE_WIDTH, 24);
         typeButton.SetPoint("LEFT", frame, "LEFT", COLUMN.name.x + ID_ROOM, 0);

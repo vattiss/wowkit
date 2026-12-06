@@ -194,6 +194,11 @@ One row at a time, itself a small table:
 - What goes in shows at once (decided 2026-12-06): beside Add, the icon and name of what the add row would add, read as
   Add reads it (an item by its ID until the game loads it; grey when there is none); an ID box that would take what is
   held on the cursor lights gold, as the action bars do; the editor's value button shows a spell's icon before its name.
+- A dropped or shift-clicked item goes into a proc row's add row as its ID, "8008", and the row remembers it is the
+  item's (even where a spell has that ID) until the box is typed in; the preview says which, "Mana Ruby (item)" or
+  "Holy Strike (spell)", only there, where both can be added (decided 2026-12-06: the game draws no link in a box, it
+  looked empty; "item:8008" was turned down). The editor's "Other (ID)..." box shows its spell beside it; a row's Spell ID
+  box (Advanced view) takes a drop at once, and a tip over it names the spell typed (no room beside it).
 - There is no live "now" view: the options close in a fight, where it would matter. The Log does that job.
 
 ## The editor

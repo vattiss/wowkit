@@ -1,13 +1,14 @@
 // The add row of the Procs tab while the proc rules are on (beta): a Name box beside the ID, and an ID box that also takes a
-// spell's or an item's name or link (a spell or an item dropped on it or shift-clicked: see id-drop). A number is a spell's ID
-// where a spell has it, else an item's. Adding makes a row of the player's,
+// spell's or an item's name or link (a spell or an item dropped on it or shift-clicked: see id-drop). A number is a spell's
+// ID where a spell has it, else an item's; but the number of an item dropped or shift-clicked in is the item's, until the box
+// is typed in. Adding makes a row of the player's,
 // saved in the proc rows only, and opens its rules window on the starting points. Off, the add row is as it was.
 import { findItemByName, getItemButtonKey, isKnownItem, type SpellsService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { ProcRulesService } from "../glows/proc-rules.service";
 import type { ProcRowsEdits } from "../glows/proc-rows-edits";
 import type { ProcRowWindow } from "./proc-row-window";
-import { ITEM_LINK_PATTERN, SPELL_LINK_PATTERN } from "./id-drop";
+import { ITEM_LINK_PATTERN, SPELL_LINK_PATTERN, type HeldThing } from "./id-drop";
 
 const NAME_WIDTH = 110;
 /** The Name word before its box. */
@@ -30,6 +31,8 @@ export class ProcAdd {
     private idBox: EditBox | undefined;
     /** The add row the Name box is in. */
     private row: Frame | undefined;
+    /** An item dropped or shift-clicked in: the number it left in the ID box. */
+    private droppedItem: { text: string; itemId: number } | undefined;
 
     constructor(
         private readonly locale: AddonLocale,
@@ -55,6 +58,9 @@ export class ProcAdd {
         box.SetAutoFocus(false);
         box.SetMaxLetters(40);
         box.SetScript("OnEnterPressed", () => box.ClearFocus());
+        idBox.HookScript("OnTextChanged", (_box, isTyped) => {
+            if (isTyped === true) this.droppedItem = undefined;
+        });
         this.nameLabel = label;
         this.nameBox = box;
     }
@@ -78,6 +84,12 @@ export class ProcAdd {
         return NAME_LABEL_WIDTH + NAME_WIDTH + 14;
     }
 
+    /** What was dropped or shift-clicked into the ID box: the number an item left there is the item's. */
+    takeHeld(held: HeldThing): void {
+        const text = strtrim(this.idBox?.GetText() ?? "");
+        this.droppedItem = held.itemId !== undefined ? { text, itemId: held.itemId } : undefined;
+    }
+
     /** Adds the row of what was typed and opens its window; else what is wrong, for the table to say. */
     add(text: string): string | undefined {
         const target = this.findTarget(strtrim(text));
@@ -92,6 +104,7 @@ export class ProcAdd {
 
     /** The spell or the item of an ID, a link or a name (a spell the player's, any rank); none the game knows of. */
     findTarget(text: string): AddTarget | undefined {
+        if (this.droppedItem?.text === text) return this.findItem(this.droppedItem.itemId);
         const [itemLinked] = string.match(text, ITEM_LINK_PATTERN);
         if (itemLinked !== undefined) return this.findItem(tonumber(itemLinked));
         const [linked] = string.match(text, SPELL_LINK_PATTERN);

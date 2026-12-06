@@ -1,5 +1,5 @@
 // A box that takes a spell or an item dragged onto it (from the spellbook, the bags, a bar) or shift-clicked into it while it
-// has the focus (the chat's InsertLink, hooked): it gets the ID or the link its owner wants of it. While something is held on
+// has the focus (the chat's InsertLink, hooked): it gets the ID its owner wants of it. While something is held on
 // the cursor, the boxes that would take it light up, as the action bars do.
 import { findItemUseSpell } from "@wowkit/wow";
 
@@ -11,20 +11,17 @@ const ID_FORMAT = "%d";
 const LIGHT_FILE = "Interface\\Buttons\\ButtonHilight-Square";
 const LIGHT_COLOR = [1, 0.82, 0, 0.8] as const;
 
-/** What was dragged or linked: a spell, or an item with its link. */
+/** What was dragged or linked: a spell, or an item. */
 export interface HeldThing {
     spellId?: number;
     itemId?: number;
-    itemLink?: string;
 }
 
 /** What the cursor holds: a spell or an item; anything else (a macro, a mount), nothing. */
 function readCursor(): HeldThing | undefined {
-    const [cursorType, itemId, itemLink, spellId] = (
-        GetCursorInfo as unknown as () => LuaMultiReturn<[string?, number?, string?, number?]>
-    )();
+    const [cursorType, itemId, , spellId] = (GetCursorInfo as unknown as () => LuaMultiReturn<[string?, number?, string?, number?]>)();
     if (cursorType === "spell" && spellId !== undefined) return { spellId };
-    if (cursorType === "item" && itemId !== undefined) return { itemId, itemLink };
+    if (cursorType === "item" && itemId !== undefined) return { itemId };
     return undefined;
 }
 
@@ -61,7 +58,7 @@ function addTakerLight(box: EditBox, write: Write): void {
 /** The spell or the item of a link. */
 export function readLink(link: string): HeldThing | undefined {
     const [itemId] = string.match(link, ITEM_LINK_PATTERN);
-    if (itemId !== undefined) return { itemId: tonumber(itemId), itemLink: link };
+    if (itemId !== undefined) return { itemId: tonumber(itemId) };
     const [spellId] = string.match(link, SPELL_LINK_PATTERN);
     return spellId !== undefined ? { spellId: tonumber(spellId) } : undefined;
 }
@@ -73,18 +70,21 @@ export function writeSpellId(held: HeldThing): string | undefined {
 
 /**
  * What the table's add row takes of it for the type picked: an item's ID for the low stock, an item's Use spell for a weapon
- * buff, a spell's ID for the others; for a proc row (the rules on) an item goes by its link, as a number is a spell's first.
+ * buff, a spell's ID for the others; for a proc row (the rules on) an item's ID too (its owner keeps that the number is
+ * the item's: a number is a spell's first, and the game draws no link in a box).
  */
 export function writeAddRowId(held: HeldThing, reminderType: string, isProcRow: boolean): string | undefined {
     if (held.itemId === undefined) return reminderType === "lowStock" ? undefined : writeSpellId(held);
-    if (isProcRow) return held.itemLink ?? string.format("|Hitem:%d|h", held.itemId);
-    if (reminderType === "lowStock") return string.format(ID_FORMAT, held.itemId);
+    if (isProcRow || reminderType === "lowStock") return string.format(ID_FORMAT, held.itemId);
     const useSpell = reminderType === "weaponBuff" ? findItemUseSpell(held.itemId) : undefined;
     return useSpell !== undefined ? string.format(ID_FORMAT, useSpell) : undefined;
 }
 
-/** The box takes what is dropped on it, or linked while it has the focus, as write makes it (undefined: not taken); then onTaken. */
-export function connectIdDrop(box: EditBox, write: Write, onTaken?: (this: void) => void): void {
+/**
+ * The box takes what is dropped on it, or linked while it has the focus, as write makes it (undefined: not taken); then
+ * onTaken, told what it was.
+ */
+export function connectIdDrop(box: EditBox, write: Write, onTaken?: (this: void, held: HeldThing) => void): void {
     const take = (held: HeldThing | undefined, isDropped: boolean) => {
         const text = held !== undefined ? write(held) : undefined;
         if (text === undefined) return;
@@ -93,7 +93,7 @@ export function connectIdDrop(box: EditBox, write: Write, onTaken?: (this: void)
             showTakerLights();
         }
         box.SetText(text);
-        onTaken?.();
+        onTaken?.(held!);
     };
     addTakerLight(box, write);
     box.SetScript("OnReceiveDrag", () => take(readCursor(), true));

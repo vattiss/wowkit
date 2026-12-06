@@ -52,4 +52,6 @@ export const TABLE_TEXTS = {
     PREVIEW_NO_ITEM: "No item with this ID",
     PREVIEW_NOT_FOUND: "Not found",
     PREVIEW_ITEM: "Item %d",
+    PREVIEW_IS_SPELL: "%s (spell)",
+    PREVIEW_IS_ITEM: "%s (item)",
 };
