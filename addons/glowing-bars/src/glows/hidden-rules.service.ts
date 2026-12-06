@@ -44,10 +44,10 @@ const CURVE_RAMP = 2;
 /** The classes with no mana: a condition on the mana never holds for them (the game would say 0%). */
 const NO_MANA_CLASSES = ["WARRIOR", "ROGUE", "DEATHKNIGHT"];
 
-/** A rule set's glow: the glow of its animation and place (its kind), and its one spell in a list kept for it. */
+/** A rule set's glow: the glow of its animation and place (its glowType), and its one spell in a list kept for it. */
 interface RuleGlow {
     glow: ButtonGlow;
-    kind: string;
+    glowType: string;
     spellIds: number[];
 }
 
@@ -237,14 +237,14 @@ export class HiddenRulesService {
 
     /** The glow of this rule set in its look's animation and place (its Glow on): one made for another goes out. */
     private takeGlow(key: string, style: Style): RuleGlow {
-        const kind = `${style.animation}:${style.glowOn ?? "both"}`;
+        const glowType = `${style.animation}:${style.glowOn ?? "both"}`;
         const kept = this.glows.get(key);
-        if (kept !== undefined && kept.kind === kind) return kept;
+        if (kept !== undefined && kept.glowType === glowType) return kept;
         kept?.glow.clear();
         const { isOnBars, extraTargets } = findGlowTargets(style.glowOn);
         const isShown = (button: ActionButton) => isOnBars && this.isBarShown(button);
-        const glow = this.glowService.createButtonGlow(`hiddenRule:${key}:${kind}`, style.animation, isShown, extraTargets);
-        const ruleGlow = { glow, kind, spellIds: [] };
+        const glow = this.glowService.createButtonGlow(`hiddenRule:${key}:${glowType}`, style.animation, isShown, extraTargets);
+        const ruleGlow = { glow, glowType, spellIds: [] };
         this.glows.set(key, ruleGlow);
         return ruleGlow;
     }
