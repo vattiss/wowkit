@@ -60,6 +60,8 @@ describe("the editor of a new rule set", () => {
         expect(readRows(world).own[0]!.ruleSets).toEqual([USABLE, INSTANT, { conditions: [{ type: "myHealth", value: 40 }] }]);
         expect(findEditor(world).isShown).toBe(false);
         expect(listLines(world, window).map((each) => each.words)[2]).toBe("My health below 40%");
+        // Its Log off, as a built-in one's
+        expect(listLines(world, window)[2]!.log.isChecked).toBe(false);
         toggleTable();
     });
 

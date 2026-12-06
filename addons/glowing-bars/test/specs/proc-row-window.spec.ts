@@ -55,6 +55,8 @@ describe("the rules window of a built-in row", () => {
         expect(listLines(world, window).map((line) => line.words)).toEqual(["Usable"]);
         expect(findButton(world, window, DEFAULTS)).toBeUndefined();
         expect(findButton(world, window, DELETE_ROW)).toBeUndefined();
+        // Logged by the player only: a built-in rule set comes with its Log off
+        expect(listLines(world, window)[0]!.log.isChecked).toBe(false);
         click(listLines(world, window)[0]!.enabled, false);
         click(listLines(world, window)[0]!.log, true);
         expect(readRows(world).changed[HAMMER_ROW]).toEqual([{ conditions: [{ type: "usable" }], isOff: true, isLogged: true }]);
