@@ -8,6 +8,7 @@ import { createFrameRegistry, type FakeFrame } from "./frames";
 import { isShownThroughMasks } from "./frame-parts";
 import { installClock } from "./install-clock";
 import { installCurves } from "./install-curves";
+import { insertLink, installCursor } from "./install-cursor";
 import { installActionBars, installAuras, installLateAddonButtons } from "./install-bars-and-auras";
 import { installItems } from "./install-items";
 import { installTalents } from "./install-talents";
@@ -71,6 +72,10 @@ export interface World {
     /** What the addon keeps in the account's saved data (## SavedVariables). */
     getAccountSaved(): Record<string, unknown> | undefined;
     findFrame(matches: (frame: FakeFrame) => boolean): FakeFrame | undefined;
+    /** Drags a spell or an item onto the frame and lets go there. */
+    dropOnto(frame: FakeFrame, held: NonNullable<ClientState["cursor"]>): void;
+    /** Shift-clicks a spell or an item (its link), as into the chat. */
+    shiftClickLink(link: string): void;
 }
 
 /** Do the masks on the glow's art keep it dark (a gate shut, see glow-gate.utils)? */
@@ -151,6 +156,7 @@ export function createWorld(
     installActionBars(state, frames);
     installAuras(state);
     installItems(state, sounds);
+    installCursor(state);
     const tooltips = installTooltips();
     installCurves(state);
     installTalents(state);
@@ -190,6 +196,11 @@ export function createWorld(
             choice.choose();
         },
         fire: (event, ...args) => frames.fire(event, ...args),
+        dropOnto: (frame, held) => {
+            state.cursor = held;
+            frame.scripts.OnReceiveDrag?.(frame);
+        },
+        shiftClickLink: (link) => insertLink(link),
         advance: (seconds) => clock.advance(seconds),
         makeAura: (name, spellId, secondsLeft, sourceUnit) => ({
             name,

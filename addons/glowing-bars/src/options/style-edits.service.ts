@@ -15,6 +15,7 @@ import type { BelowLimitsService } from "../reminders/below-limits.service";
 import type { AddableType } from "../settings/settings.interface";
 import { formatBefore, hasBefore, parseBefore } from "./before-time";
 import type { ProcAdd } from "./proc-add";
+import { connectIdDrop, writeAddRowId } from "./id-drop";
 
 /** How faded the spell rows of a type that is switched off are. */
 const TYPE_OFF_ALPHA = 0.4;
@@ -227,6 +228,8 @@ export class StyleEditsService {
         tip.SetJustifyH("LEFT");
 
         const box = this.createNumberBox(frame, COLUMN.name.x, 90, 7);
+        // A spell or an item dragged onto it, or shift-clicked: the ID the type picked takes
+        connectIdDrop(box, (held) => writeAddRowId(held, this.chosenType, this.procAdd?.isUsed(this.chosenType) === true));
         const typeButton = CreateFrame("Button", undefined, frame, "UIPanelButtonTemplate");
         typeButton.SetSize(136, 24);
         typeButton.SetPoint("LEFT", frame, "LEFT", COLUMN.name.x + 110, 0);

@@ -9,6 +9,7 @@ import { ITEM_CONDITION_TYPES, type ProcConditionType } from "../glows/proc-rule
 import type { ProcCondition } from "../glows/proc-rows.interface";
 import { CHOSEN_TYPES, createCondition, isBuffType, isCompared, isGated, isSpellPicked, OFFERED_TYPES } from "./proc-condition-choices";
 import { CREATURE_TEXTS, describeType, describeValue, isAtLeast, isSavedAtLeast, ROLE_TEXTS } from "./proc-rule-words";
+import { connectIdDrop, writeSpellId } from "./id-drop";
 
 /** What the editor needs of the game. */
 export interface EditorGame {
@@ -71,6 +72,8 @@ export class ConditionLine {
         this.value = this.createMenuButton(AT.value, WIDTH.value, () => this.listValueChoices());
         this.idBox = this.createNumberBox(WIDTH.value - 50, 7, (text) => this.takeId(text));
         this.idBox.SetPoint("LEFT", frame, "TOPLEFT", AT.value + 6, -BOX_HEIGHT / 2);
+        // A spell dragged onto it, or shift-clicked: its ID, taken at once
+        connectIdDrop(this.idBox, writeSpellId, () => this.takeId(strtrim(this.idBox.GetText() ?? "")));
         this.compare = this.createMenuButton(AT.compare, WIDTH.compare, () => this.listCompareChoices());
         this.number = this.createNumberBox(WIDTH.number, 2, (text) => this.takeNumber(text));
         this.meaning = frame.CreateFontString(undefined, "OVERLAY", "GameFontHighlightSmall");

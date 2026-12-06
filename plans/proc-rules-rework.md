@@ -185,6 +185,9 @@ One row at a time, itself a small table:
 - A row of the player's is deleted by the X of its Actions column on the Procs tab, as an added spell is, once asked
   (decided 2026-12-06: no Delete row button in the window). The Note takes Turn on's place where it has none, and two
   lines.
+- A spell or an item dragged onto an ID box, or shift-clicked into it while it has the focus, goes in as the ID it wants
+  (decided 2026-12-06): the table's add row on every tab (an item's ID for the low stock, its Use spell for a weapon
+  buff, its link for a proc row), and the editor's "Other (ID)..." box (a spell's ID).
 - There is no live "now" view: the options close in a fight, where it would matter. The Log does that job.
 
 ## The editor
