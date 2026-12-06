@@ -8,13 +8,6 @@ import type { ProcCondition, ProcRuleSet } from "./proc-rows.interface";
 /** A readable condition's answer: yes, no, or unknown (undefined). */
 export type ConditionCheck = (this: void, condition: ProcCondition) => boolean | undefined;
 
-export interface RuleSetAnswer {
-    /** All its readable conditions hold (true), one does not (false), or none fails but one is unknown (undefined). */
-    doesHold: boolean | undefined;
-    /** Its conditions the game decides in a fight: each a gate on the glow. */
-    gates: ProcCondition[];
-}
-
 /** Is it a condition the game decides in a fight (a buff's stacks, a health or mana percent)? */
 export function isGameDecided(condition: ProcCondition): boolean {
     return HIDDEN_TYPES.includes(condition.type);
@@ -27,27 +20,26 @@ export function evaluateCondition(condition: ProcCondition, check: ConditionChec
     return condition.isNot === true ? !doesHold : doesHold;
 }
 
-/** What the rule set says: AND over its readable conditions (a no wins over an unknown), and its gates. */
-export function evaluateRuleSet(ruleSet: ProcRuleSet, check: ConditionCheck): RuleSetAnswer {
-    const gates: ProcCondition[] = [];
+/**
+ * What the rule set's readable conditions say, AND'ed: all hold (true), one does not (false: a no wins over an unknown), or
+ * none fails but one is unknown (undefined). Its gates are left to the game. No table made: this runs on every tick.
+ */
+export function readRuleSet(ruleSet: ProcRuleSet, check: ConditionCheck): boolean | undefined {
     let doesHold: boolean | undefined = true;
     for (const condition of ruleSet.conditions) {
-        if (isGameDecided(condition)) {
-            gates.push(condition);
-            continue;
-        }
+        if (isGameDecided(condition)) continue;
         const doesEachHold = evaluateCondition(condition, check);
-        if (doesEachHold === false) return { doesHold: false, gates };
+        if (doesEachHold === false) return false;
         if (doesEachHold === undefined) doesHold = undefined;
     }
-    return { doesHold, gates };
+    return doesHold;
 }
 
-/** Does the rule set light its row by itself: switched on, all its conditions readable, and all of them holding? */
+/** Does the rule set light its row by itself: switched on, no gate, and all its conditions holding (none unknown)? */
 export function isRuleSetLit(ruleSet: ProcRuleSet, check: ConditionCheck): boolean {
     if (ruleSet.isOff === true) return false;
-    const { doesHold, gates } = evaluateRuleSet(ruleSet, check);
-    return doesHold === true && gates.length === 0;
+    for (const condition of ruleSet.conditions) if (isGameDecided(condition)) return false;
+    return readRuleSet(ruleSet, check) === true;
 }
 
 /** Has the rule set a condition only the game decides in a fight (its glow is the game's to show)? */

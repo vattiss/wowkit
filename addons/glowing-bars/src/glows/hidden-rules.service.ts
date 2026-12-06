@@ -35,7 +35,7 @@ import { PERCENT_TYPES } from "./proc-rules.interface";
 import type { ProcRulesService } from "./proc-rules.service";
 import { describeRowSpell, findLookRow, type LookRowGame } from "./proc-look-row";
 import type { EngineCondition, EngineRow, EngineRuleSet } from "./proc-rows-engine";
-import { evaluateRuleSet, isGameDecided } from "./proc-rows-evaluate";
+import { isGameDecided, readRuleSet, type ConditionCheck } from "./proc-rows-evaluate";
 
 /** The name this service puts its faded line up by. */
 const TEXT_OWNER = "hiddenRules";
@@ -60,6 +60,16 @@ export class HiddenRulesService {
     private isTextShown = false;
     /** What finding a row's look row asks (see findLookRow). */
     private readonly lookGame: LookRowGame;
+    /** showRuleSet, made once for tryCall. */
+    private readonly showRuleSetOnce: (this: void, row: EngineRow, index: number, rowId: number, hasText: boolean) => boolean = (
+        row,
+        index,
+        rowId,
+        hasText,
+    ) => this.showRuleSet(row, index, rowId, hasText);
+    /** The spell checkSpellCondition asks of, and the check made once for readRuleSet. */
+    private checkedSpell = 0;
+    private readonly checkSpellCondition: ConditionCheck = (condition) => this.procRules.judgeCondition(this.checkedSpell, condition);
 
     constructor(
         private readonly procRules: ProcRulesService,
@@ -90,12 +100,11 @@ export class HiddenRulesService {
             for (const row of this.procRules.listHiddenRows()) {
                 const rowId = findLookRow(row, row.spellId, this.lookGame);
                 if (rowId === undefined || this.procRules.isRowLitNow(row.id)) continue;
-                // An error leaves the rule set's glow unlit: it goes out below
-                row.ruleSets.forEach((_ruleSet, index) => {
-                    tryCall(() => {
-                        hasText = this.showRuleSet(row, index, rowId, hasText) || hasText;
-                    });
-                });
+                // An error leaves the rule set's glow unlit: it goes out below. No closure a rule set: this runs 5 times a second
+                for (let index = 0; index < row.ruleSets.length; index++) {
+                    const [, isTextUp] = tryCall(this.showRuleSetOnce, row, index, rowId, hasText);
+                    if (isTextUp === true) hasText = true;
+                }
             }
         }
         for (const [key, ruleGlow] of this.glows) if (!this.litKeys.has(key)) ruleGlow.glow.clear();
@@ -135,8 +144,8 @@ export class HiddenRulesService {
     private findHoldingSpell(listId: number, ruleSet: EngineRuleSet, gated: EngineCondition[], isOnPercent: boolean): number | undefined {
         const spellId = this.findReadySpell(listId, isOnPercent);
         if (spellId === undefined || !gated.every((condition) => this.hasUnit(condition))) return undefined;
-        const { doesHold } = evaluateRuleSet(ruleSet, (condition) => this.procRules.judgeCondition(spellId, condition));
-        return doesHold === true ? spellId : undefined;
+        this.checkedSpell = spellId;
+        return readRuleSet(ruleSet, this.checkSpellCondition) === true ? spellId : undefined;
     }
 
     /**
