@@ -29,6 +29,8 @@ const TYPE_TEXTS: { [conditionType in ProcConditionType]: TextKey } = {
     myRole: "COND_ROLE",
     myTree: "COND_TREE",
     myStance: "COND_MY_STANCE",
+    spellReady: "COND_SPELL_READY",
+    comboPoints: "COND_COMBO_POINTS",
 };
 
 /** The creature types a condition can ask for, in the order of the list, with their words. */
@@ -55,9 +57,17 @@ export function describeType(conditionType: ProcConditionType, locale: AddonLoca
     return locale.getText(TYPE_TEXTS[conditionType]);
 }
 
-/** Is the condition one of "at least" (stacks: as saved; a percent: turned round by NOT)? */
+/** The types saved as "at least" (NOT: below); a percent is saved as "below". */
+const AT_LEAST_TYPES: ProcConditionType[] = ["buffStacks", "comboPoints"];
+
+/** Is the type saved as "at least", so that NOT makes it "below"? */
+export function isSavedAtLeast(conditionType: ProcConditionType): boolean {
+    return AT_LEAST_TYPES.includes(conditionType);
+}
+
+/** Is the condition one of "at least" (stacks, combo points: as saved; a percent: turned round by NOT)? */
 export function isAtLeast(condition: ProcCondition): boolean {
-    return (condition.type === "buffStacks") !== (condition.isNot === true);
+    return isSavedAtLeast(condition.type) !== (condition.isNot === true);
 }
 
 /** The words of a value of the type: a creature type's, a role's or a tree's; a spell's label for the others. */
@@ -84,10 +94,10 @@ export function describeCondition(rule: ProcRule, locale: AddonLocale, spells: S
 /** What a condition of a proc row says (as describeCondition): "not" in front of a negated one, a compare turned round. */
 export function describeProcCondition(condition: ProcCondition, locale: AddonLocale, spells: SpellsService): string {
     const { type: asked, value } = condition;
-    if (asked === "buffStacks" || PERCENT_TYPES.includes(asked)) return describeCompared(condition, locale, spells);
+    if (isSavedAtLeast(asked) || PERCENT_TYPES.includes(asked)) return describeCompared(condition, locale, spells);
     const name = describeType(asked, locale);
     const words =
-        asked === "buff" || asked === "myStance" || VALUED_BY_LIST.includes(asked)
+        asked === "buff" || asked === "myStance" || asked === "spellReady" || VALUED_BY_LIST.includes(asked)
             ? string.format("%s: %s", name, describeValue(asked, value, locale, spells))
             : name;
     return condition.isNot === true ? string.format(locale.getText("RULE_SET_NOT"), words) : words;
@@ -96,9 +106,16 @@ export function describeProcCondition(condition: ProcCondition, locale: AddonLoc
 /** The types whose value is picked from a list of words. */
 const VALUED_BY_LIST: ProcConditionType[] = ["targetType", "myRole", "myTree"];
 
-/** A condition the game decides in a fight, with its numbers: "Heating Up: below 3 stacks (0–2)", "My health 35% or more". */
+/**
+ * A condition with a number, its compare written out: "Heating Up: below 3 stacks (0–2)", "My health 35% or more", "Combo
+ * points: 5 or more".
+ */
 function describeCompared(condition: ProcCondition, locale: AddonLocale, spells: SpellsService): string {
     const isAtLeastAsked = isAtLeast(condition);
+    if (condition.type === "comboPoints") {
+        const text = isAtLeastAsked ? "COMBO_AT_LEAST" : "COMBO_BELOW";
+        return string.format(locale.getText(text), describeType(condition.type, locale), condition.value ?? 1);
+    }
     if (condition.type !== "buffStacks") {
         const text = isAtLeastAsked ? "PERCENT_AT_LEAST" : "PERCENT_BELOW";
         return string.format(locale.getText(text), describeType(condition.type, locale), condition.value ?? 0);

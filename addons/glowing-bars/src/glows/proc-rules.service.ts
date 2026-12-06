@@ -23,6 +23,7 @@ import { listClassRows } from "./proc-rows.constants";
 import { listEngineRows, type EngineCondition, type EngineRow } from "./proc-rows-engine";
 import { hasGates, isRuleSetLit } from "./proc-rows-evaluate";
 import type { StanceProcsService } from "./stance-procs.service";
+import type { CooldownTrackerService } from "./cooldown-tracker.service";
 import type { BuffStateService } from "../character/buff-state.service";
 
 export class ProcRulesService {
@@ -62,8 +63,10 @@ export class ProcRulesService {
         private readonly cooldownViewer: CooldownViewerService,
         private readonly auras: AurasService,
         private readonly buffState: BuffStateService,
+        tracker: CooldownTrackerService,
     ) {
-        this.checks = new ProcConditionChecks({ spells, player, units, spellDetails, stanceProcs, cooldownViewer, auras, buffState });
+        const game = { spells, player, units, spellDetails, stanceProcs, cooldownViewer, auras, buffState, tracker };
+        this.checks = new ProcConditionChecks(game);
     }
 
     /** Does the new engine decide the procs (the player switched it on)? */

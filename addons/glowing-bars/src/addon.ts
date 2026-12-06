@@ -132,7 +132,7 @@ function makeReminders(addon: Addon, addonName: string, game: Game, texts: Texts
     const tracker = addon.register(new CooldownTrackerService(game.spells, game.cooldowns, game.clock, game.cooldownViewer, settings));
     makeGlowExtras(addon, game, settings);
     const stanceProcs = addon.register(new StanceProcsService(game.player, game.spells, game.clock, addon.events));
-    const procRules = makeProcRules(addon, game, texts, stanceProcs, buffs.state);
+    const procRules = makeProcRules(addon, game, texts, stanceProcs, buffs.state, tracker);
     const glowCues = addon.register(
         new GlowCuesService(
             game.player,

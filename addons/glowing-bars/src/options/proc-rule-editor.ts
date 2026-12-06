@@ -7,7 +7,7 @@ import type { TextKey } from "../locale/texts.constants";
 import { MAX_GATES } from "../glows/hidden-gates";
 import type { ProcRowsEdits } from "../glows/proc-rows-edits";
 import type { ProcCondition } from "../glows/proc-rows.interface";
-import { isCompared, isComplete, listBuffIds } from "./proc-condition-choices";
+import { isComplete, isGated, listBuffIds, listCooldownIds } from "./proc-condition-choices";
 import { ConditionLine, CONDITION_HEIGHT, type EditorGame, type LineOwner } from "./proc-condition-line";
 
 const EDITOR_NAME = "GlowingBarsRuleSet";
@@ -40,6 +40,7 @@ export class ProcRuleEditor implements LineOwner {
     /** The rule set edited, by its place in the row's; none: a new one. */
     private index: number | undefined;
     private buffIds: number[] | undefined;
+    private cooldownIds: number[] | undefined;
 
     constructor(
         readonly game: EditorGame,
@@ -58,6 +59,7 @@ export class ProcRuleEditor implements LineOwner {
         this.index = index;
         this.conditions = conditions.map((condition) => ({ ...condition }));
         this.buffIds = undefined;
+        this.cooldownIds = undefined;
         for (const line of this.lines) line.reset();
         parts.title.SetText(string.format(this.game.locale.getText("EDITOR_TITLE"), title));
         parts.editor.Show();
@@ -80,6 +82,12 @@ export class ProcRuleEditor implements LineOwner {
         this.refresh();
     }
 
+    /** The spells with a cooldown to pick from, worked out once an opening. */
+    listCooldownIds(): number[] {
+        this.cooldownIds ??= listCooldownIds(this.game.spells, this.game.cooldowns);
+        return this.cooldownIds;
+    }
+
     /** The buffs to pick from, worked out once an opening. */
     listBuffIds(): number[] {
         const { player, viewer, spells } = this.game;
@@ -91,7 +99,7 @@ export class ProcRuleEditor implements LineOwner {
         const parts = this.parts!;
         let gates = 0;
         this.conditions.forEach((condition, index) => {
-            if (isCompared(condition.type)) gates++;
+            if (isGated(condition.type)) gates++;
             const { text, isWarning } = this.findMeaning(condition, gates);
             const line = this.lines[index] ?? this.createLine(parts.editor, index);
             line.fill(condition, text !== undefined ? this.game.locale.getText(text) : "", isWarning);
@@ -107,7 +115,7 @@ export class ProcRuleEditor implements LineOwner {
     /** What to know of the condition, the n-th the game decides: a choice to make, too many gates, fade only, or nothing. */
     private findMeaning(condition: ProcCondition, gates: number): { text?: TextKey; isWarning: boolean } {
         if (!isComplete(condition)) return { text: "COND_INCOMPLETE", isWarning: true };
-        if (!isCompared(condition.type)) return { isWarning: false };
+        if (!isGated(condition.type)) return { isWarning: false };
         return gates > MAX_GATES ? { text: "NOTE_TOO_MANY_IN_COMBAT", isWarning: true } : { text: "NOTE_FADE_ONLY", isWarning: false };
     }
 

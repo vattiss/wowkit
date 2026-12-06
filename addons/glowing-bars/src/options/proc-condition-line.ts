@@ -2,13 +2,13 @@
 // below 3 stacks" is "3 or more"), its type, its value (a buff from the list or by its ID, a creature type, a role, a stance),
 // its compare and number, a bin, and under them what to know of it.
 import { connectChoiceMenu, type MenuChoice } from "@wowkit/ui";
-import type { CooldownViewerService, PlayerService, SpellsService } from "@wowkit/wow";
+import type { CooldownsService, CooldownViewerService, PlayerService, SpellsService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import { MAX_GATES } from "../glows/hidden-gates";
 import { ITEM_CONDITION_TYPES, type ProcConditionType } from "../glows/proc-rules.interface";
 import type { ProcCondition } from "../glows/proc-rows.interface";
-import { CHOSEN_TYPES, createCondition, isBuffType, isCompared, OFFERED_TYPES } from "./proc-condition-choices";
-import { CREATURE_TEXTS, describeType, describeValue, isAtLeast, ROLE_TEXTS } from "./proc-rule-words";
+import { CHOSEN_TYPES, createCondition, isBuffType, isCompared, isGated, isSpellPicked, OFFERED_TYPES } from "./proc-condition-choices";
+import { CREATURE_TEXTS, describeType, describeValue, isAtLeast, isSavedAtLeast, ROLE_TEXTS } from "./proc-rule-words";
 
 /** What the editor needs of the game. */
 export interface EditorGame {
@@ -16,6 +16,7 @@ export interface EditorGame {
     spells: SpellsService;
     player: PlayerService;
     viewer: CooldownViewerService;
+    cooldowns: CooldownsService;
 }
 
 /** What a line needs of its editor: the rule set's conditions, a way to change one (none: taken out), the buffs offered. */
@@ -24,6 +25,8 @@ export interface LineOwner {
     listConditions(): ProcCondition[];
     changeCondition(index: number, condition: ProcCondition | undefined): void;
     listBuffIds(): number[];
+    /** The spells to pick for Spell off cooldown. */
+    listCooldownIds(): number[];
     /** Is the rule set of a row on an item (a condition of a spell lights nothing on it)? */
     isForItem(): boolean;
 }
@@ -38,6 +41,7 @@ const WARNING_COLOR = [1, 0.3, 0.2] as const;
 const NOTE_COLOR = [0.6, 0.6, 0.6] as const;
 const MOST_STACKS = 99;
 const MOST_PERCENT = 100;
+const MOST_COMBO_POINTS = 5;
 
 export class ConditionLine {
     private readonly frame: Frame;
@@ -92,12 +96,12 @@ export class ConditionLine {
         this.frame.Show();
     }
 
-    /** The value's box: a list, or the ID typed in for a buff not on it. */
+    /** The value's box: a list, or the ID typed in for a buff or a spell not on it. */
     private fillValue(condition: ProcCondition): void {
         const { locale, spells } = this.owner.game;
         const isBuff = isBuffType(condition.type);
-        const isListed = condition.value === undefined || this.owner.listBuffIds().includes(condition.value);
-        const isOther = isBuff && (this.isOtherId || !isListed);
+        const isListed = condition.value === undefined || this.listSpells(condition.type).includes(condition.value);
+        const isOther = isSpellPicked(condition.type) && (this.isOtherId || !isListed);
         this.value.SetShown(CHOSEN_TYPES.includes(condition.type) && !isOther);
         const value =
             condition.value !== undefined ? describeValue(isBuff ? "buff" : condition.type, condition.value, locale, spells) : undefined;
@@ -107,7 +111,7 @@ export class ConditionLine {
             this.idBox.SetText(condition.value !== undefined ? string.format("%d", condition.value) : "");
     }
 
-    /** The compare and its number: after the buff for its stacks, in the value's place for a percent. */
+    /** The compare and its number: after the buff for its stacks, in the value's place for a percent or combo points. */
     private fillCompare(condition: ProcCondition): void {
         const isShown = isCompared(condition.type);
         this.compare.SetShown(isShown);
@@ -123,6 +127,11 @@ export class ConditionLine {
 
     hide(): void {
         this.frame.Hide();
+    }
+
+    /** The spells the value's list offers: the buffs, or the spells with a cooldown. */
+    private listSpells(conditionType: ProcConditionType): number[] {
+        return conditionType === "spellReady" ? this.owner.listCooldownIds() : this.owner.listBuffIds();
     }
 
     private findCondition(): ProcCondition {
@@ -159,11 +168,11 @@ export class ConditionLine {
     private listTypeChoices(): MenuChoice[] {
         const condition = this.findCondition();
         const { locale, player } = this.owner.game;
-        const others = this.owner.listConditions().filter((other, at) => at !== this.index && isCompared(other.type)).length;
+        const others = this.owner.listConditions().filter((other, at) => at !== this.index && isGated(other.type)).length;
         const hasForms = player.listShapeshiftForms().length > 0;
         const isItem = this.owner.isForItem();
         const choices = OFFERED_TYPES.map((offered): MenuChoice => {
-            const isFull = isCompared(offered) && others >= MAX_GATES;
+            const isFull = isGated(offered) && others >= MAX_GATES;
             const isFormless = offered === "myStance" && !hasForms;
             const isSpellOnly = isItem && !ITEM_CONDITION_TYPES.includes(offered);
             return {
@@ -196,9 +205,9 @@ export class ConditionLine {
         if (condition.type === "myTree") return [1, 2, 3].map((tree) => pick(tree, describeValue("myTree", tree, locale, spells)));
         if (condition.type === "myStance")
             return player.listShapeshiftForms().map(({ spellId }) => pick(spellId, describeValue("myStance", spellId, locale, spells)));
-        const buffs = this.owner.listBuffIds().map((buffId) => pick(buffId, describeValue("buff", buffId, locale, spells)));
+        const listed = this.listSpells(condition.type).map((spellId) => pick(spellId, describeValue("buff", spellId, locale, spells)));
         const other = { label: locale.getText("COND_OTHER_ID"), isChosen: () => false, choose: () => this.chooseOtherId() };
-        return [...buffs, other];
+        return [...listed, other];
     }
 
     private chooseOtherId(): void {
@@ -211,27 +220,28 @@ export class ConditionLine {
         const condition = this.findCondition();
         const { locale } = this.owner.game;
         const choose = (isAtLeastChosen: boolean) =>
-            this.change({ isNot: (condition.type === "buffStacks") !== isAtLeastChosen ? true : undefined });
+            this.change({ isNot: isSavedAtLeast(condition.type) !== isAtLeastChosen ? true : undefined });
         return [
             { label: locale.getText("COMPARE_AT_LEAST"), isChosen: () => isAtLeast(condition), choose: () => choose(true) },
             { label: locale.getText("COMPARE_BELOW"), isChosen: () => !isAtLeast(condition), choose: () => choose(false) },
         ];
     }
 
-    /** A buff's ID typed in; an empty box goes back to the list. */
+    /** A buff's or a spell's ID typed in; an empty box goes back to the list. */
     private takeId(text: string): void {
         const id = tonumber(text);
         if (text === "") this.isOtherId = false;
         this.change({ value: id !== undefined && id > 0 ? math.floor(id) : undefined });
     }
 
-    /** The stacks or the percent typed in, kept within what makes sense. */
+    /** The stacks, the percent or the combo points typed in, kept within what makes sense. */
     private takeNumber(text: string): void {
         const condition = this.findCondition();
         const number = tonumber(text);
         const isStacks = condition.type === "buffStacks";
         if (number === undefined) return this.change({});
-        const kept = math.max(1, math.min(isStacks ? MOST_STACKS : MOST_PERCENT, math.floor(number)));
+        const most = isStacks ? MOST_STACKS : condition.type === "comboPoints" ? MOST_COMBO_POINTS : MOST_PERCENT;
+        const kept = math.max(1, math.min(most, math.floor(number)));
         this.change(isStacks ? { stacks: kept } : { value: kept });
     }
 

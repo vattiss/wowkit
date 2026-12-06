@@ -3,6 +3,7 @@
 // (HIDDEN_TYPES) have none here.
 import type { AurasService, CooldownViewerService, PlayerService, SpellDetailsService, SpellsService, UnitsService } from "@wowkit/wow";
 import type { BuffStateService } from "../character/buff-state.service";
+import { READY_MARGIN, type CooldownTrackerService } from "./cooldown-tracker.service";
 import { GROUP_ROLE_TOKENS } from "./proc-rules.constants";
 import type { ProcConditionType } from "./proc-rules.interface";
 import type { EngineCondition } from "./proc-rows-engine";
@@ -21,13 +22,14 @@ export interface CheckedGame {
     cooldownViewer: CooldownViewerService;
     auras: AurasService;
     buffState: BuffStateService;
+    tracker: CooldownTrackerService;
 }
 
 export class ProcConditionChecks {
     private readonly checks: { [conditionType in ProcConditionType]?: Check };
 
     constructor(private readonly game: CheckedGame) {
-        const { player, spellDetails, stanceProcs } = game;
+        const { player, spellDetails, stanceProcs, tracker } = game;
         this.checks = {
             usable: (spellId) => this.isUsable(spellId),
             buff: (_spellId, condition) => this.isBuffUp(condition.value ?? 0, condition.isOwn === true),
@@ -43,6 +45,11 @@ export class ProcConditionChecks {
             myRole: (_spellId, condition) => this.isMyRole(condition.value ?? 0),
             myTree: (_spellId, condition) => condition.value !== undefined && player.findMainTalentTree() === condition.value,
             myStance: (_spellId, condition) => this.isMyStance(condition.value ?? 0),
+            spellReady: (_spellId, condition) => condition.value !== undefined && tracker.getRemaining(condition.value) <= READY_MARGIN,
+            comboPoints: (_spellId, condition) => {
+                const points = player.readComboPoints();
+                return points !== undefined ? points >= (condition.value ?? 1) : undefined;
+            },
         };
     }
 

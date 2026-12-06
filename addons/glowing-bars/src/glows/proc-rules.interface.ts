@@ -25,6 +25,9 @@
  *   Protection, Retribution); with no points spent, none
  * - myStance: the player's stance or form is this one (`value`, its spell ID: a warrior's Defensive Stance 71); none
  *   (a druid in caster form, a class with no stances) holds for none, and a stance bar the game hides tells nothing
+ * - spellReady: a spell (`value`) is off its cooldown (the global one aside), by the addon's tracker: the game hides
+ *   cooldowns in a fight. Of another spell: the row's own glows only while it is ready anyway
+ * - comboPoints: the player has at least `value` combo points; NOT, fewer (the game tells them in a fight too)
  */
 export type ProcConditionType =
     | "usable"
@@ -43,7 +46,9 @@ export type ProcConditionType =
     | "buffStacks"
     | "myRole"
     | "myTree"
-    | "myStance";
+    | "myStance"
+    | "spellReady"
+    | "comboPoints";
 
 /** Every condition type, for the ones read back from the saved settings. */
 export const PROC_CONDITION_TYPES: ProcConditionType[] = [
@@ -64,6 +69,8 @@ export const PROC_CONDITION_TYPES: ProcConditionType[] = [
     "myRole",
     "myTree",
     "myStance",
+    "spellReady",
+    "comboPoints",
 ];
 
 export type ProcRuleResult = "glow" | "noGlow";
@@ -109,7 +116,17 @@ export interface BuiltInProcRule extends ProcRule {
 export const HIDDEN_TYPES: ProcConditionType[] = ["targetHealth", "myHealth", "myMana", "buffStacks"];
 
 /** What a row on an item may ask: nothing of a spell (its range, cost, cast time, being usable), nor of a fight's events. */
-export const ITEM_CONDITION_TYPES: ProcConditionType[] = ["myHealth", "myMana", "buff", "buffStacks", "myRole", "myStance", "myTree"];
+export const ITEM_CONDITION_TYPES: ProcConditionType[] = [
+    "myHealth",
+    "myMana",
+    "buff",
+    "buffStacks",
+    "myRole",
+    "myStance",
+    "myTree",
+    "comboPoints",
+    "spellReady",
+];
 
 /** The kinds on the health or the mana: their value is a percent. */
 export const PERCENT_TYPES: ProcConditionType[] = ["targetHealth", "myHealth", "myMana"];
@@ -125,6 +142,8 @@ export const VALUE_TYPES: ProcConditionType[] = [
     "myRole",
     "myTree",
     "myStance",
+    "comboPoints",
+    "spellReady",
 ];
 
 /** The stacks a rule needs: at least 1. */

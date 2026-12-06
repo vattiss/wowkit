@@ -11,6 +11,7 @@ import { LowHealthRowsService } from "./glows/low-health-rows.service";
 import type { GlowCuesService } from "./glows/glow-cues.service";
 import type { StanceProcsService } from "./glows/stance-procs.service";
 import type { BuffStateService } from "./character/buff-state.service";
+import type { CooldownTrackerService } from "./glows/cooldown-tracker.service";
 import { ProcsSwitch } from "./options/procs-switch";
 import { TabSwitches } from "./options/tab-switches";
 import type { BetaTabs } from "./options/style-table.service";
@@ -31,10 +32,11 @@ export function makeProcRules(
     texts: Texts,
     stanceProcs: StanceProcsService,
     buffState: BuffStateService,
+    tracker: CooldownTrackerService,
 ): ProcRulesService {
     const { spells, player, units, spellDetails, cooldownViewer, auras } = game;
     const procRules = addon.register(
-        new ProcRulesService(texts.settings, spells, player, units, spellDetails, stanceProcs, cooldownViewer, auras, buffState),
+        new ProcRulesService(texts.settings, spells, player, units, spellDetails, stanceProcs, cooldownViewer, auras, buffState, tracker),
     );
     texts.styles.useProcLooks((lookRow) => (procRules.isOn() ? procRules.findLookSpell(lookRow) : undefined));
     return procRules;
@@ -54,7 +56,7 @@ export function makeProcRulesTab(
     const { locale, settings, messages, styles } = texts;
     const edits = new ProcRowsEdits(settings, procRules, styles, game.spells);
     const noteGame = { locale, spells: game.spells, viewer: game.cooldownViewer, settings };
-    const editorGame = { locale, spells: game.spells, player: game.player, viewer: game.cooldownViewer };
+    const editorGame = { locale, spells: game.spells, player: game.player, viewer: game.cooldownViewer, cooldowns: game.cooldowns };
     const window = new ProcRowWindow(locale, edits, messages, noteGame, editorGame);
     const rulesGear = new ProcRowsGear(locale, game.spells, procRules, window);
     styleEdits.useProcAdd(new ProcAdd(locale, game.spells, procRules, edits, window));

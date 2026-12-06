@@ -405,7 +405,11 @@ between: a public beta has either the old proc rules whole or the new ones whole
      player's on it. A named item row's switch is keyed by the item's ID ("group:item:8008:low mana"), as the game knows
      an item's name only once it has seen it. A built-in item row shows on the Procs tab and the Suggested card only
      while its item is in the bags; Dismiss leaves those not shown off too. The card's offers wrap to more lines.
-   - **D.** Spell ready and combo points, if readable; else to a later beta.
+   - **D.** Spell ready and combo points, if readable; else to a later beta. Done 2026-12-06, both readable in a fight:
+     "Spell off cooldown: <spell>" asks another spell's cooldown, by the cooldown tracker (the row's own spell glows only
+     while ready anyway, so asking it would do nothing), the spell picked from the spellbook's spells with a cooldown or
+     typed by its ID; "Combo points: N or more" (NOT: below N) takes a compare and a number like stacks, 1 to 5, first 5,
+     but is not one of the 3 the game decides. An item's row may ask both.
 5. Texts (short), Help, README, release notes; the issues answered.
 
 **Later (4.11+):** "Pick the best of 2–4" (only readable glows hold others back; members opt in; never items,
