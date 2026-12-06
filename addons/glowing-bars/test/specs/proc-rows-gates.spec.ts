@@ -1,5 +1,6 @@
 // The rule sets of the proc rows only the game can light (the health, the mana): one with NOT lights the other side of its
 // gate; two or three such conditions in a rule set must all hold; a fourth is more than a glow can take, and lights nothing.
+// The message fades by the percent of a rule set with that one gate only.
 import {
     createWorld,
     describe,
@@ -26,7 +27,7 @@ interface Health {
 }
 
 /** A paladin with Holy Light on button 1, lit by a row of these conditions (one rule set), at this health and mana. */
-function createPaladin(conditions: unknown[], { health, mana, target }: Health): World {
+function createPaladin(conditions: unknown[], { health, mana, target }: Health, saved: Record<string, unknown> = {}): World {
     const procRows = {
         own: [{ id: "own.1", spellId: HOLY_LIGHT.id, name: "low", ruleSets: [{ conditions }] }],
         changed: {},
@@ -42,7 +43,7 @@ function createPaladin(conditions: unknown[], { health, mana, target }: Health):
             state.mana = { current: mana * 10, max: 1000 };
             targetEnemy(state, { health: target });
         },
-        { shouldUseProcRules: true, procRows },
+        { shouldUseProcRules: true, procRows, ...saved },
     );
     world.advance(1);
     return world;
@@ -76,6 +77,16 @@ describe("a proc row's rule set the game lights", () => {
         const all = [MY_HEALTH, MY_MANA, TARGET_HEALTH];
         expect(createPaladin(all, LOW).glowAlphasOn(1)).toEqual([1]);
         expect(createPaladin(all, { ...LOW, target: 50 }).glowAlphasOn(1)).toEqual([0]);
+    });
+
+    it("shows its message faded by the percent only where that is all the game decides", () => {
+        const messageOn = { spellStyles: { "proc:Holy Light (low)": { isMessageOn: true, messageTextChoice: "name" } } };
+        const isMessageShown = (world: World) =>
+            world.frames.some((frame) => frame.isShown && frame.fontStrings.some((text) => (text.text ?? "").includes(HOLY_LIGHT.name)));
+        expect(isMessageShown(createPaladin([MY_HEALTH], LOW, messageOn))).toBe(true);
+        // Low health, but not low mana: no glow, so no message either
+        const both = createPaladin([MY_HEALTH, MY_MANA], { ...LOW, mana: 80 }, messageOn);
+        expect([both.glowAlphasOn(1), isMessageShown(both)]).toEqual([[0], false]);
     });
 
     it("lights nothing with a fourth, more than a glow can take", () => {

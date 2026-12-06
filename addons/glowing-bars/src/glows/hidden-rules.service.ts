@@ -4,7 +4,7 @@
 // fits. Whenever a number cannot be told, or a gate cannot be made, it stays dark: never a glow by a guess. A row a rule
 // set the addon can read lit already has nothing to add; another row of the spell glows beside it. Each glows in its row's
 // look, where nothing that needs to know when the glow starts (sound, repeat, glow time) can be set; one message at a time,
-// faded as the glow by the percent.
+// faded as the glow by the percent, where that is its only gate.
 import { Interval } from "@wowkit/core";
 import {
     findButtonKeyItem,
@@ -127,7 +127,8 @@ export class HiddenRulesService {
         if (!applyGates(this.frameGates, ruleGlow.glow, specs)) return false;
         this.litKeys.add(key);
         this.procRules.markHiddenLit(row.id, index);
-        return percent !== undefined && !hasText && this.showText(spellId, rowId, style, percent);
+        // A message fades by one percent: only where that is all the game decides, else it would show where the glow doesn't
+        return percent !== undefined && gated.length === 1 && !hasText && this.showText(spellId, rowId, style, percent);
     }
 
     /** The spell the rule set may light, with its units there and its readable conditions holding; undefined when not. */

@@ -79,6 +79,8 @@ The conditions of today, and the new ones:
     rule set lights nothing in a fight.
   - Percents become gates too (a StatusBar fed the game's hidden percent), so the glow's alpha stays free. A mask works
     on textures only: the faded message of a percent rule keeps its curve (`ValueCurvesService`); only the glow is gated.
+    The message shows only where the percent is the rule set's only gate: with another, it would show where the glow
+    doesn't (branch review, 2026-12-06).
   - Such a glow can only fade in and out: no sound, repeat or glow time (nobody knows when it starts). The row's
     settings grey those out with the reason while it has such a condition.
   - A range ("2–3 stacks") is two such conditions in one set ("Heating Up at least 2 AND Heating Up below 4").
