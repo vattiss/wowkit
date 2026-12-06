@@ -235,6 +235,8 @@ export class ProcRowWindow {
         });
         this.rowQuestion.confirm(this.locale.getText("Q_DELETE_ROW"), this.locale.getText("BTN_DELETE_ROW"), () => {
             if (this.rowId === rowId) this.parts?.window.Hide();
+            // A new row may take its ID: no Undo of this one's there
+            if (this.deleted?.rowId === rowId) this.deleted = undefined;
             this.edits.deleteRow(rowId);
         });
     }

@@ -2,7 +2,7 @@
 // back, a built-in row back to the addon's, a row of the player's renamed (its look with it) and deleted
 // (by the X of its Actions column), and the notes.
 import { describe, expect, it, learnSpell, type FakeFrame } from "@wowkit/test-kit";
-import { findGear, findLabelOnTab, toggleTable } from "./table.helpers";
+import { findAddRowOf, findGear, findLabelOnTab, toggleTable } from "./table.helpers";
 import {
     answer,
     click,
@@ -147,6 +147,24 @@ describe("the rules window of a row of the player's", () => {
         expect(readRows(world).own).toEqual([]);
         expect(window.isShown).toBe(false);
         expect(findLabelOnTab(world, MINE)).toBeUndefined();
+        toggleTable();
+    });
+});
+
+describe("a row of the player's deleted by the X", () => {
+    it("leaves no Undo of its rule sets to a new row that takes its place", () => {
+        const world = openProcs();
+        const window = openWindow(world, MINE);
+        click(listLines(world, window)[0]!.bin);
+        expect(findButton(world, window, UNDO)).toBeDefined();
+        click(findRowX(world, MINE)!);
+        answer(world, DELETE_ROW, "GlowingBarsProcRowDelete");
+        const { box, add } = findAddRowOf(world, "Procs");
+        box.text = HOLY_STRIKE.name;
+        click(add);
+        expect(readRows(world).own.map((row) => row.id)).toEqual(["own.1"]);
+        expect(window.isShown).toBe(true);
+        expect(findButton(world, window, UNDO)).toBeUndefined();
         toggleTable();
     });
 });
