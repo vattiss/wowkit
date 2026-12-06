@@ -5,7 +5,7 @@ import type { OnAddonLoaded } from "@wowkit/core";
 import { getItemButtonKey, type SpellsService, type TooltipService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { ProcRulesService } from "../glows/proc-rules.service";
-import { OWN_ROW_PREFIX } from "../glows/proc-rows.interface";
+import { isOwnRowId } from "../glows/proc-rows.interface";
 import type { EngineRow } from "../glows/proc-rows-engine";
 import { describeRuleSet } from "./proc-rule-words";
 import { describeRowSpell } from "../glows/proc-look-row";
@@ -14,8 +14,7 @@ import { describeRowSpell } from "../glows/proc-look-row";
 export function describeRow(row: EngineRow, locale: AddonLocale, spells: SpellsService): string {
     const label = describeRowSpell(spells, row.spellId) ?? string.format("%d", row.spellId);
     const named = row.name !== undefined ? `${label} (${row.name})` : label;
-    const isOwn = string.sub(row.id, 1, OWN_ROW_PREFIX.length) === OWN_ROW_PREFIX;
-    return isOwn ? named : string.format(locale.getText("ROW_BUILT_IN"), named);
+    return isOwnRowId(row.id) ? named : string.format(locale.getText("ROW_BUILT_IN"), named);
 }
 
 export class ProcGlowTooltipService implements OnAddonLoaded {

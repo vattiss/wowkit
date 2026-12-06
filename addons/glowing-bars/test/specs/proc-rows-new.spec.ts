@@ -74,6 +74,12 @@ function readRows(world: World): SavedRows {
     return world.getSavedSettings()!.procRows as SavedRows;
 }
 
+/** Where the two new spell rows stand (the rows on items: proc-rows-built-in-items.spec.ts). */
+function readSpellRows(world: World): Record<string, string | undefined> {
+    const newRows = readRows(world).newRows ?? {};
+    return { [EVOCATION_ROW]: newRows[EVOCATION_ROW], [FIRE_BLAST_ROW]: newRows[FIRE_BLAST_ROW] };
+}
+
 function readSwitches(world: World): Record<string, boolean | undefined> {
     return world.getSavedSettings()!.enabledSpells as Record<string, boolean | undefined>;
 }
@@ -106,13 +112,13 @@ describe("a new built-in row (Evocation at low mana)", () => {
     it("comes in off for a mage with a config, the Evocation cooldown's switch untouched, and one click switches it on", () => {
         const world = openMage();
         expect(world.glowAlphasOn(1)).toEqual([]);
-        expect(readRows(world).newRows).toEqual({ [EVOCATION_ROW]: "offered", [FIRE_BLAST_ROW]: "offered" });
+        expect(readSpellRows(world)).toEqual({ [EVOCATION_ROW]: "offered", [FIRE_BLAST_ROW]: "offered" });
         expect(readSwitches(world)[EVOCATION_SWITCH]).toBe(false);
         expect(readSwitches(world)[String(EVOCATION.id)]).toBeUndefined();
         openProcs(world);
         expect(findShownText(world, SUGGESTED)).toBe(SUGGESTED);
         click(findShownButton(world, OFFER)!);
-        expect(readRows(world).newRows).toEqual({ [EVOCATION_ROW]: "done", [FIRE_BLAST_ROW]: "offered" });
+        expect(readSpellRows(world)).toEqual({ [EVOCATION_ROW]: "done", [FIRE_BLAST_ROW]: "offered" });
         expect(readSwitches(world)[EVOCATION_SWITCH]).toBeUndefined();
         expect(findShownButton(world, OFFER)).toBeUndefined();
         expect(findShownButton(world, FIRE_BLAST_OFFER)).toBeDefined();
@@ -125,7 +131,7 @@ describe("a new built-in row (Evocation at low mana)", () => {
         const world = openMage();
         openProcs(world);
         click(findShownButton(world, DISMISS)!);
-        expect(readRows(world).newRows).toEqual({ [EVOCATION_ROW]: "done", [FIRE_BLAST_ROW]: "done" });
+        expect(readSpellRows(world)).toEqual({ [EVOCATION_ROW]: "done", [FIRE_BLAST_ROW]: "done" });
         expect(readSwitches(world)[EVOCATION_SWITCH]).toBe(false);
         expect(findShownButton(world, OFFER)).toBeUndefined();
         toggleTable();
@@ -140,7 +146,7 @@ describe("a new built-in row (Evocation at low mana)", () => {
     it("is on from the start for a new character, with no card", () => {
         const world = createWorld(setUpMage, undefined, { isNewCharacter: true });
         world.advance(1);
-        expect(readRows(world).newRows).toEqual({ [EVOCATION_ROW]: "done", [FIRE_BLAST_ROW]: "done" });
+        expect(readSpellRows(world)).toEqual({ [EVOCATION_ROW]: "done", [FIRE_BLAST_ROW]: "done" });
         expect(readSwitches(world)[EVOCATION_SWITCH]).toBeUndefined();
         openProcs(world);
         const holder = world.frames.find((frame) => frame.fontStrings.some((text) => text.text === "Use advanced proc rules (beta)"))!;
@@ -161,7 +167,7 @@ describe("a new built-in row (Evocation at low mana)", () => {
         importIntoMine(world, makeString(V4_8_MAGE_ADDED_PROCS));
         const loaded = reloadWorld(world);
         loaded.advance(1);
-        expect(readRows(loaded).newRows).toEqual({ [EVOCATION_ROW]: "offered", [FIRE_BLAST_ROW]: "offered" });
+        expect(readSpellRows(loaded)).toEqual({ [EVOCATION_ROW]: "offered", [FIRE_BLAST_ROW]: "offered" });
         expect(readSwitches(loaded)[EVOCATION_SWITCH]).toBe(false);
     });
 });
@@ -223,7 +229,7 @@ describe("the note on the converted rules", () => {
         const box = world.frames.find((frame) => frame.name === "GlowingBarsRestoreRules")!;
         click(world.frames.find((frame) => frame.parent === box && frame.text === RESTORE)!);
         expect(readRows(world).isNoteDone).toBe(true);
-        expect(readRows(world).newRows).toEqual({ [EVOCATION_ROW]: "done", [FIRE_BLAST_ROW]: "done" });
+        expect(readSpellRows(world)).toEqual({ [EVOCATION_ROW]: "done", [FIRE_BLAST_ROW]: "done" });
         expect(findShownText(world, CONVERTED)).toBeUndefined();
         expect(findShownButton(world, OFFER)).toBeUndefined();
         toggleTable();

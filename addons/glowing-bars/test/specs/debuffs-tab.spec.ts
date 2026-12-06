@@ -236,6 +236,7 @@ describe("the Debuffs tab (beta)", () => {
         showTab(world, "Debuffs");
         expect(countRows(world, pain.name)).toBe(1);
         switchInTable(world, pain.name, false);
-        expect(world.getSavedSettings()?.enabledSpells).toEqual({ "debuff:589": false });
+        const switches = world.getSavedSettings()!.enabledSpells as Record<string, boolean | undefined>;
+        expect([switches["debuff:589"], switches["589"]]).toEqual([false, undefined]);
     });
 });

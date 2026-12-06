@@ -1,14 +1,15 @@
 // What the Procs tab says under its switch while the proc rules are on (beta): a one-time note for a player whose own rules
 // were converted (with the spells marked to check), and the Suggested card of the class's new built-in rows: one click each
-// switches one on, Dismiss leaves them off for good.
+// switches one on, Dismiss leaves them off for good. An item's offer shows while the item is in the bags.
 import type { PlayerService, SpellsService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import type { ProcRulesService } from "../glows/proc-rules.service";
 import type { ProcRowsEdits } from "../glows/proc-rows-edits";
-import { BUILT_IN_PROC_ROWS } from "../glows/proc-rows.constants";
+import { listClassRows } from "../glows/proc-rows.constants";
 import type { ProcRow } from "../glows/proc-rows.interface";
 import { listOfferedRows } from "../glows/proc-rows-offers";
+import { describeRowSpell, isRowShown } from "../glows/proc-look-row";
 
 const NOTE_HEIGHT = 40;
 const CARD_HEIGHT = 30;
@@ -43,7 +44,7 @@ export class ProcsNotices {
         holder.ClearAllPoints();
         holder.SetPoint("TOPLEFT", content, "TOPLEFT", left, -top);
         const noteHeight = this.fillNote(width);
-        const cardHeight = this.fillCard(noteHeight);
+        const cardHeight = this.fillCard(noteHeight, width);
         holder.SetSize(width, math.max(1, noteHeight + cardHeight));
         holder.Show();
         return top + noteHeight + cardHeight;
@@ -67,9 +68,9 @@ export class ProcsNotices {
         return NOTE_HEIGHT;
     }
 
-    /** The card of the class's offered rows, under the note; returns its height. */
-    private fillCard(top: number): number {
-        const rows = this.listOffered();
+    /** The card of the class's offered rows, under the note, on as many lines as they need; returns its height. */
+    private fillCard(top: number, width: number): number {
+        const rows = this.listShownOffers();
         for (let i = rows.length; i < this.offers.length; i++) this.offers[i]!.Hide();
         const isShown = rows.length > 0;
         this.cardTitle!.SetShown(isShown);
@@ -79,20 +80,33 @@ export class ProcsNotices {
         this.cardTitle!.SetPoint("TOPLEFT", this.holder!, "TOPLEFT", 0, -(top + 4));
         this.cardTitle!.SetText(string.format(this.locale.getText("SUGGESTED_FOR"), className ?? ""));
         const titleWidth = (this.cardTitle!.GetStringWidth() as number | undefined) ?? 120;
+        // Dismiss takes the place after the last offer
+        const perLine = math.max(2, math.floor((width - titleWidth - 10) / (OFFER_WIDTH + 6)));
+        const setPlace = (button: Button, index: number) => {
+            const [line, column] = [math.floor(index / perLine), index % perLine];
+            button.SetPoint("TOPLEFT", this.holder!, "TOPLEFT", titleWidth + 10 + column * (OFFER_WIDTH + 6), -(top + line * CARD_HEIGHT));
+        };
         rows.forEach((row, index) => {
             const offer = this.offers[index] ?? this.createOffer(index);
-            offer.SetPoint("TOPLEFT", this.holder!, "TOPLEFT", titleWidth + 10 + index * (OFFER_WIDTH + 6), -top);
-            offer.SetText(string.format(this.locale.getText("BTN_OFFER"), this.spells.getSpellLabel(row.spellId) ?? row.id));
+            offer.ClearAllPoints();
+            setPlace(offer, index);
+            offer.SetText(string.format(this.locale.getText("BTN_OFFER"), describeRowSpell(this.spells, row.spellId) ?? row.id));
             offer.Show();
         });
-        this.dismiss!.SetPoint("TOPLEFT", this.holder!, "TOPLEFT", titleWidth + 10 + rows.length * (OFFER_WIDTH + 6), -top);
-        return CARD_HEIGHT;
+        this.dismiss!.ClearAllPoints();
+        setPlace(this.dismiss!, rows.length);
+        return math.ceil((rows.length + 1) / perLine) * CARD_HEIGHT;
     }
 
-    /** The class's new rows offered and still switched off. */
+    /** The offers on the card: an item's while it is in the bags. */
+    private listShownOffers(): ProcRow[] {
+        return this.listOffered().filter((row) => isRowShown(row));
+    }
+
+    /** The class's new rows offered and still switched off (Dismiss leaves off those not shown too). */
     private listOffered(): ProcRow[] {
         const switches = this.settings.get("enabledSpells");
-        const rows = BUILT_IN_PROC_ROWS[this.player.getClassToken() ?? ""] ?? [];
+        const rows = listClassRows(this.player.getClassToken());
         return listOfferedRows(this.settings.get("procRows"), rows, (row) => switches[this.procRules.findRowSwitchKey(row)] === false);
     }
 
@@ -118,7 +132,7 @@ export class ProcsNotices {
     /** A button of the card: it switches its row on. */
     private createOffer(index: number): Button {
         const offer = this.createButton(this.holder!, "", OFFER_WIDTH, () => {
-            const row = this.listOffered()[index];
+            const row = this.listShownOffers()[index];
             if (row !== undefined) this.edits.resolveOffers([row.id], [this.procRules.findRowSwitchKey(row)]);
         });
         this.offers[index] = offer;

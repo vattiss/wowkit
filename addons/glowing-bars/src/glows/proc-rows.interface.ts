@@ -64,6 +64,11 @@ export type NewRowState = "offered" | "done";
 /** The start of the ID of a row of the player's. */
 export const OWN_ROW_PREFIX = "own.";
 
+/** Is it the ID of a row of the player's (not one of the addon's)? */
+export function isOwnRowId(rowId: string): boolean {
+    return string.sub(rowId, 1, OWN_ROW_PREFIX.length) === OWN_ROW_PREFIX;
+}
+
 /** No rows of the player's, nothing of the addon's changed, not converted yet (a new table each time). */
 export function createProcRows(): SavedProcRows {
     return { own: [], changed: {}, deleted: {}, isConverted: false };

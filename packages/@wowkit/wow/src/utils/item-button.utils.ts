@@ -22,6 +22,12 @@ export function findItemByName(name: string): number | undefined {
     return didRead ? getReadableId(id) : undefined;
 }
 
+/** Are any of the item in the bags? Yes while the client keeps the count secret. */
+export function hasItemInBags(itemId: number): boolean {
+    const count = getReadable(attempt(C_Item.GetItemCount, itemId));
+    return count === undefined || count > 0;
+}
+
 /** Does the client know an item by this ID? */
 export function isKnownItem(itemId: number): boolean {
     const [didRead, id] = attemptMulti(() => C_Item.GetItemInfoInstant(itemId));

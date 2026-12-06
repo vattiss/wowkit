@@ -7,7 +7,7 @@ import type { AddonLocale } from "../locale/locale.interface";
 import type { ProcRulesService } from "../glows/proc-rules.service";
 import { OWN_LOOK_ROWS } from "../glows/proc-rows.constants";
 import type { EngineRow } from "../glows/proc-rows-engine";
-import { OWN_ROW_PREFIX } from "../glows/proc-rows.interface";
+import { isOwnRowId } from "../glows/proc-rows.interface";
 import { describeRuleSet } from "./proc-rule-words";
 import { ALERT_ICON, findCenteredX, GEAR_DIM_ALPHA, GEAR_SIZE, GEAR_TEXTURE, type Column } from "./style-table.constants";
 import type { StyleRow } from "./style-rows.service";
@@ -20,7 +20,7 @@ const ALERT_SIZE = 14;
 
 /** Is it the player's row, or a built-in one they changed? */
 function isChangedRow(row: EngineRow): boolean {
-    return row.isChanged === true || string.sub(row.id, 1, OWN_ROW_PREFIX.length) === OWN_ROW_PREFIX;
+    return row.isChanged === true || isOwnRowId(row.id);
 }
 
 export class ProcRowsGear {

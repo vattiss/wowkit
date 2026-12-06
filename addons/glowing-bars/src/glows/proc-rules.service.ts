@@ -14,13 +14,12 @@ import {
 } from "@wowkit/wow";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import { ProcConditionChecks } from "./proc-condition-checks";
-import { buildGroupSwitchKey } from "./proc-rules.interface";
 import type { ConvertContext } from "./proc-rows-convert";
 import type { ProcRow, SavedProcRows } from "./proc-rows.interface";
 import { decideNewRows } from "./proc-rows-offers";
-import { describeRowSpell } from "./proc-look-row";
+import { buildRowSwitchKey } from "./proc-look-row";
 import { convertOldRules, hasOldRules, type OldRuleSettings } from "./proc-rows-saved";
-import { BUILT_IN_PROC_ROWS } from "./proc-rows.constants";
+import { listClassRows } from "./proc-rows.constants";
 import { listEngineRows, type EngineCondition, type EngineRow } from "./proc-rows-engine";
 import { hasGates, isRuleSetLit } from "./proc-rows-evaluate";
 import type { StanceProcsService } from "./stance-procs.service";
@@ -98,7 +97,7 @@ export class ProcRulesService {
         // Rows looked at later, the same session, came with a config taken in: a profile copied or used, an import
         const isNewPlayer = this.settings.isFreshStart && !this.hasLookedAtNewRows;
         this.hasLookedAtNewRows = true;
-        const classRows = BUILT_IN_PROC_ROWS[this.player.getClassToken() ?? ""] ?? [];
+        const classRows = listClassRows(this.player.getClassToken());
         const offered = decideNewRows(this.settings.get("procRows"), classRows, isNewPlayer, (row) => this.findRowSwitchKey(row));
         if (offered === undefined) return;
         // The rows first: each change comes back here (setting.changed), and the rows say the new ones were looked at
@@ -230,9 +229,9 @@ export class ProcRulesService {
         return lit;
     }
 
-    /** The switch of a named row on the Procs tab, by its spell's name ("group:Revenge:dodge"). */
+    /** The switch of a named row on the Procs tab (see buildRowSwitchKey). */
     private findSwitchKey(row: ProcRow): string {
-        return buildGroupSwitchKey(describeRowSpell(this.spells, row.spellId) ?? string.format("%d", row.spellId), row.name ?? "");
+        return buildRowSwitchKey(this.spells, row.spellId, row.name ?? "");
     }
 
     /**
@@ -308,7 +307,7 @@ export class ProcRulesService {
 
     /** The rows of every spell by its key, and beside them the rows in order, the hidden ones and the spells of plain rows. */
     private buildRows(): LuaMap<string, EngineRow[]> {
-        const engineRows = listEngineRows(BUILT_IN_PROC_ROWS[this.player.getClassToken() ?? ""] ?? [], this.readSavedRows());
+        const engineRows = listEngineRows(listClassRows(this.player.getClassToken()), this.readSavedRows());
         const byName = new LuaMap<string, EngineRow[]>();
         // Only the spells with a rule set switched on, or added, have rows, as before: one whose rule sets are all off goes by the game
         for (const row of engineRows)
@@ -364,7 +363,6 @@ export class ProcRulesService {
 
     /** Is the row of the spell's group switched off on the Procs tab? */
     private isGroupOff(spellId: number, group: string): boolean {
-        const name = describeRowSpell(this.spells, spellId) ?? string.format("%d", spellId);
-        return this.settings.get("enabledSpells")[buildGroupSwitchKey(name, group)] === false;
+        return this.settings.get("enabledSpells")[buildRowSwitchKey(this.spells, spellId, group)] === false;
     }
 }

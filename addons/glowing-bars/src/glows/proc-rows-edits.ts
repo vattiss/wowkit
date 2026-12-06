@@ -4,10 +4,9 @@
 import type { SpellsService } from "@wowkit/wow";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
-import { buildGroupSwitchKey } from "./proc-rules.interface";
 import type { ProcRulesService } from "./proc-rules.service";
 import { findBuiltInRow } from "./proc-rows-saved";
-import { describeRowSpell } from "./proc-look-row";
+import { buildRowSwitchKey } from "./proc-look-row";
 import {
     buildOwnRowId,
     copyRuleSets,
@@ -184,10 +183,9 @@ export class ProcRowsEdits {
     /** The look and switch of the spell's row of the old name go to the row of the new one (none: the spell's own row). */
     private changeLookName(spellId: number, oldName: string | undefined, newName: string | undefined): void {
         const spellKey = this.styles.getSpellKey(spellId);
-        const label = describeRowSpell(this.spells, spellId) ?? string.format("%d", spellId);
         const buildLookKey = (name: string | undefined) => (name !== undefined ? `proc:${spellKey} (${name})` : `proc:${spellKey}`);
         const buildSwitchKey = (name: string | undefined) =>
-            name !== undefined ? buildGroupSwitchKey(label, name) : string.format("%d", spellId);
+            name !== undefined ? buildRowSwitchKey(this.spells, spellId, name) : string.format("%d", spellId);
         const looks = { ...this.settings.get("spellStyles") };
         looks[buildLookKey(newName)] = looks[buildLookKey(oldName)];
         looks[buildLookKey(oldName)] = undefined;

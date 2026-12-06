@@ -150,4 +150,5 @@ import "./proc-rows-new.spec";
 import "./proc-rows-lit-together.spec";
 import "./proc-rows-items.spec";
 import "./proc-rows-items-ui.spec";
+import "./proc-rows-built-in-items.spec";
 import "./old-exports-import.spec";

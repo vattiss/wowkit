@@ -399,6 +399,12 @@ between: a public beta has either the old proc rules whole or the new ones whole
      points and the editor's types grey with "needs a spell"; the item's tooltip has the glow line (by its key).
    - **C. The built-in item rows**, offered like the new spell rows: Mage: the mana gem at low mana (one row a gem:
      Agate, Jade, Citrine, Ruby); everyone: Healthstone at low health (its IDs checked on Wowhead Forever first).
+     Done 2026-12-06: the gems at 40% mana (before Evocation's 30%), named "low mana"; a row for each of the 15
+     Healthstones (5 ranks, each with Improved Healthstone's two) at 35% health, named "low health", in a list of every
+     class (`listClassRows`). Named, so their switches are their own, not the item's Low stock one or a row of the
+     player's on it. A named item row's switch is keyed by the item's ID ("group:item:8008:low mana"), as the game knows
+     an item's name only once it has seen it. A built-in item row shows on the Procs tab and the Suggested card only
+     while its item is in the bags; Dismiss leaves those not shown off too. The card's offers wrap to more lines.
    - **D.** Spell ready and combo points, if readable; else to a later beta.
 5. Texts (short), Help, README, release notes; the issues answered.
 

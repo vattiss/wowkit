@@ -2,7 +2,7 @@
 // can have a look of their own: the buffs, the weapon buffs, the seals, the gathering trackings, the cooldowns, the procs, the group buffs with a reagent, and
 // every spell of the book that has ranks. Plain lists; the window draws them.
 import { type PlayerService, type SpellsService, buildNameKey, findButtonKeyItem, getItemButtonKey, readItemLook } from "@wowkit/wow";
-import { describeRowSpell } from "../glows/proc-look-row";
+import { describeRowSpell, isRowShown } from "../glows/proc-look-row";
 import { Warrior } from "@wowkit/wow-data";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { GlowCuesService } from "../glows/glow-cues.service";
@@ -290,7 +290,8 @@ export class StyleRowsService {
         const rows: StyleRow[] = [];
         for (const procRow of this.procRules.listRows()) {
             const group = procRow.name;
-            if (group === undefined || OWN_LOOK_ROWS[procRow.id] !== undefined) continue;
+            // A built-in row on an item shows while the item is in the bags: a row for each Healthstone would crowd the tab
+            if (group === undefined || OWN_LOOK_ROWS[procRow.id] !== undefined || !isRowShown(procRow)) continue;
             const rowId = this.styles.findGroupRowId(procRow.spellId, group);
             if (rows.some((row) => row.spellId === rowId)) continue;
             rows.push({

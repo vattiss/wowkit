@@ -4,7 +4,7 @@
 import type { CooldownViewerService, SpellsService } from "@wowkit/wow";
 import type { TextKey } from "../locale/texts.constants";
 import { HIDDEN_TYPES, ITEM_CONDITION_TYPES, PERCENT_TYPES, type ProcConditionType } from "../glows/proc-rules.interface";
-import { BUILT_IN_PROC_ROWS } from "../glows/proc-rows.constants";
+import { listClassRows } from "../glows/proc-rows.constants";
 import type { ProcCondition, ProcRow } from "../glows/proc-rows.interface";
 
 /** The types the type box lists, in its order (a talent tree not: the row's Talent column does it). */
@@ -92,7 +92,7 @@ export function listBuffIds(
     viewer: CooldownViewerService,
     spells: SpellsService,
 ): number[] {
-    const ids = listAskedBuffs([...(BUILT_IN_PROC_ROWS[classToken ?? ""] ?? []), ...ownRows]);
+    const ids = listAskedBuffs([...listClassRows(classToken), ...ownRows]);
     for (const entry of viewer.listCatalog())
         if (CDM_BUFF_CATEGORIES.includes(entry.category) && entry.isKnown && entry.spellId !== undefined) ids.push(entry.spellId);
     return sortByName(ids, spells);

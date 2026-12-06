@@ -104,7 +104,13 @@ describe("what the proc rows keep beside them", () => {
             checkSpells: [FIRE_BLAST, "not a spell"],
             isNoteDone: "yes",
         });
-        expect(rows.newRows).toEqual({ "MAGE.evocation": "done", "MAGE.fireBlast": "done", "WARLOCK.later": "offered" });
+        const kept = (rows.newRows ?? {}) as Record<string, string | undefined>;
+        expect([kept["MAGE.evocation"], kept["MAGE.fireBlast"], kept["WARLOCK.later"], kept["MAGE.later"]]).toEqual([
+            "done",
+            "done",
+            "offered",
+            undefined,
+        ]);
         expect(rows.checkSpells).toEqual([FIRE_BLAST]);
         expect(rows.isNoteDone).toBeUndefined();
     });
