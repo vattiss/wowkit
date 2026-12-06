@@ -24,7 +24,7 @@ export class RowIdBox {
             box.SetText(id !== undefined ? string.format(ID_FORMAT, id) : "");
         };
         const apply = () => {
-            GameTooltip.Hide();
+            this.hideTip(box);
             const row = getRow();
             const spellId = tonumber(box.GetText());
             if (row !== undefined && this.isIdEditable(row) && spellId !== undefined && spellId !== this.getShownId(row)) {
@@ -35,7 +35,7 @@ export class RowIdBox {
         box.SetScript("OnEnterPressed", () => box.ClearFocus());
         box.SetScript("OnEditFocusLost", apply);
         box.SetScript("OnEscapePressed", () => {
-            GameTooltip.Hide();
+            this.hideTip(box);
             restore();
             box.ClearFocus();
         });
@@ -64,10 +64,15 @@ export class RowIdBox {
     /** The tip over the box: which spell the ID typed is, or that there is none; none while it is empty. */
     private showTip(box: EditBox): void {
         const text = strtrim(box.GetText() ?? "");
-        if (text === "") return GameTooltip.Hide();
+        if (text === "") return this.hideTip(box);
         GameTooltip.SetOwner(box, "ANCHOR_TOP");
         GameTooltip.SetText(this.preview.describeLine(text), 1, 1, 1, 1, true);
         GameTooltip.Show();
+    }
+
+    /** The tip over the box, only while it is its own (another frame may show the tooltip by then). */
+    private hideTip(box: EditBox): void {
+        if (GameTooltip.IsOwned(box)) GameTooltip.Hide();
     }
 
     /** A spell of the lists can be given another ID, and an added spell; a rank is the ID on the bar. */

@@ -243,6 +243,13 @@ describe("a row's Spell ID box", () => {
         expect(readTip(world)).toBe(NO_SPELL);
         box.scripts.OnEditFocusLost!(box);
         expect(readTip(world)).toBeUndefined();
+        // Another frame's tooltip by the time it is let go stays
+        typeIn(box, `${HOLY_STRIKE.id}`);
+        const tip = world.findFrame((frame) => frame.name === "GameTooltip") as FakeFrame & { SetOwner(owner: FakeFrame): void };
+        tip.SetOwner(findLabel(world, HAMMER.name)!);
+        tip.SetText(HAMMER.name);
+        box.scripts.OnEditFocusLost!(box);
+        expect(readTip(world)).toBe(HAMMER.name);
         toggleTable();
     });
 });

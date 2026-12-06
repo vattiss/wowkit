@@ -215,6 +215,8 @@ declare const ColorPickerFrame: Frame & {
 
 interface GameTooltip {
     SetOwner(owner: Frame, anchor: string): void;
+    /** Was it last shown for this frame? */
+    IsOwned(owner: Frame): boolean;
     AddLine(text: string, red?: number, green?: number, blue?: number, wrapText?: boolean): void;
 }
 
