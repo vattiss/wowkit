@@ -160,7 +160,13 @@ export class ConditionLine {
         return this.owner.listConditions()[this.index]!;
     }
 
+    /** Is there a condition at the line's place: a box may let go after its line's was deleted (the editor closing)? */
+    private hasCondition(): boolean {
+        return this.owner.listConditions()[this.index] !== undefined;
+    }
+
     private change(changes: Partial<ProcCondition>): void {
+        if (!this.hasCondition()) return;
         this.owner.changeCondition(this.index, { ...this.findCondition(), ...changes });
     }
 
@@ -258,6 +264,7 @@ export class ConditionLine {
 
     /** The stacks, the percent or the combo points typed in, kept within what makes sense. */
     private takeNumber(text: string): void {
+        if (!this.hasCondition()) return;
         const condition = this.findCondition();
         const number = tonumber(text);
         const isStacks = condition.type === "buffStacks";
@@ -292,6 +299,10 @@ export class ConditionLine {
         bin.SetSize(20, 20);
         bin.SetPoint("LEFT", this.frame, "TOPLEFT", 476, -BOX_HEIGHT / 2);
         bin.SetNormalTexture(BIN_TEXTURE);
-        bin.SetScript("OnClick", () => this.owner.changeCondition(this.index, undefined));
+        bin.SetScript("OnClick", () => {
+            // A click takes no box's focus: what is typed goes to this condition now, not to the one that takes its place
+            this.takeTyped();
+            this.owner.changeCondition(this.index, undefined);
+        });
     }
 }

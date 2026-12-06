@@ -77,6 +77,25 @@ describe("the editor of a new rule set", () => {
         toggleTable();
     });
 
+    it("gives a number still being typed to its condition when its bin is clicked, not to the one after it", () => {
+        const low = {
+            conditions: [
+                { type: "myHealth", value: 35 },
+                { type: "myMana", value: 50 },
+            ],
+        };
+        const world = openProcs([{ id: "own.1", spellId: HOLY_STRIKE.id, name: "mine", ruleSets: [low] }]);
+        const window = openWindow(world, MINE);
+        listLines(world, window)[0]!.frame.scripts.OnMouseUp!(listLines(world, window)[0]!.frame);
+        const number = listEditorLines(world)[0]!.number;
+        (number as FakeFrame & { SetFocus(): void }).SetFocus();
+        number.text = "5";
+        click(listEditorLines(world)[0]!.bin);
+        pressEditor(world, SAVE);
+        expect(readRows(world).own[0]!.ruleSets).toEqual([{ conditions: [{ type: "myMana", value: 50 }] }]);
+        toggleTable();
+    });
+
     it("writes a buff's stacks below a number with the numbers, the compare turning it round", () => {
         const world = openProcs(undefined, {}, (state) => learnSpell(state, SHIELD));
         const window = openWindow(world, MINE);
