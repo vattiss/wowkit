@@ -10,6 +10,9 @@ const RUBY_NAME = "Mana Ruby";
 const RUBY_ITEM = `${RUBY_NAME} (item)`;
 /** A spell with the Mana Ruby's ID. */
 const RUBY_TWIN = { id: MANA_RUBY, name: "Ruby Twin", rank: 1, icon: 135000 };
+/** A sharpening stone, and the Use spell a weapon buff takes of it. */
+const STONE = 2862;
+const SHARPEN = { id: 2828, name: "Sharpen Blade", rank: 1, icon: 135001 };
 const RUBY_LINK = "|cff1eff00|Hitem:8008::::::::60:::::|h[Mana Ruby]|h|r";
 const HOLY_STRIKE_HELD = { type: "spell", spellId: HOLY_STRIKE.id } as const;
 const RUBY_HELD = { type: "item", itemId: MANA_RUBY, link: RUBY_LINK } as const;
@@ -112,6 +115,18 @@ describe("what the table's add row would add, beside Add", () => {
         world.dropOnto(box, RUBY_HELD);
         typeIn(box, `${MANA_RUBY}`);
         expect(readPreview(box.parent!).text).toBe(`${RUBY_TWIN.name} (spell)`);
+        toggleTable();
+    });
+
+    it("does not take a weapon buff's Use spell, left by an item dropped, as the item on the Procs tab", () => {
+        const world = openProcs([], {}, (state) => {
+            state.itemUseSpells[STONE] = SHARPEN.id;
+            learnSpell(state, SHARPEN);
+        });
+        const box = findAddBox(world, "Buffs", "Weapon buff");
+        world.dropOnto(box, { type: "item", itemId: STONE });
+        showTab(world, "Procs");
+        expect([box.text, readPreview(box.parent!).text]).toEqual([`${SHARPEN.id}`, `${SHARPEN.name} (spell)`]);
         toggleTable();
     });
 });

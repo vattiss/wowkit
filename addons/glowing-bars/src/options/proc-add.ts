@@ -87,7 +87,8 @@ export class ProcAdd {
     /** What was dropped or shift-clicked into the ID box: the number an item left there is the item's. */
     takeHeld(held: HeldThing): void {
         const text = strtrim(this.idBox?.GetText() ?? "");
-        this.droppedItem = held.itemId !== undefined ? { text, itemId: held.itemId } : undefined;
+        // Only where it left the item's own ID (a weapon buff takes its Use spell's)
+        this.droppedItem = held.itemId !== undefined && tonumber(text) === held.itemId ? { text, itemId: held.itemId } : undefined;
     }
 
     /** Adds the row of what was typed and opens its window; else what is wrong, for the table to say. */
