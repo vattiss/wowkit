@@ -69,6 +69,12 @@ const COOLDOWN_SWITCHES = {
     areLowHealthRowsMoved: false,
 } as const;
 
+/**
+ * The debuffs' type, switched off once where the Debuffs tab's old beta switch was off (see convertDebuffSwitch); that
+ * switch kept as it was, for an older build.
+ */
+const DEBUFF_SWITCHES = { isMissingDebuffEnabled: true, isDebuffBetaOver: false, shouldUseDebuffs: false } as const;
+
 /** The shaman's totems: whether a totem gone glows, and the last dropped in each slot (none yet). */
 function createTotemSettings(): Pick<AddonSettings, "isTotemGoneEnabled" | "lastTotems"> {
     return { isTotemGoneEnabled: true, lastTotems: {} };
@@ -107,7 +113,6 @@ export function createDefaultSettings(): AddonSettings {
         cooldownManagerAccess: "full",
         ...HIDDEN_WINDOWS,
         isTrackedBarsSplit: false,
-        isDebuffBetaOver: false,
         isCooldownManagerSetUp: false,
         isCooldownManagerOurs: false,
         roundAnimation: "breathing",
@@ -135,7 +140,7 @@ export function createDefaultSettings(): AddonSettings {
         belowLimits: {},
         isMissingSealEnabled: true,
         isMissingTrackingEnabled: true,
-        isMissingDebuffEnabled: true,
+        ...DEBUFF_SWITCHES,
         ...createTotemSettings(),
         styles: {},
         spellStyles: {},

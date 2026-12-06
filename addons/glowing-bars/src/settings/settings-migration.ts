@@ -185,12 +185,11 @@ function convertBuffDurationKeys(settings: AddonSettings): void {
 
 /**
  * The Debuffs tab's beta switch is gone (4.10.0): where it was off, or never set (a new player too), the debuffs' type is
- * switched off instead, once; where it was on, the type stays as it was. Debuff reminders are off by default for now.
+ * switched off instead, once; where it was on, the type stays as it was. Debuff reminders are off by default for now. The
+ * switch stays as it was, for an older build.
  */
 export function convertDebuffSwitch(values: AddonSettings): void {
     if (values.isDebuffBetaOver) return;
     values.isDebuffBetaOver = true;
-    const old = values as AddonSettings & { shouldUseDebuffs?: boolean };
-    if (old.shouldUseDebuffs !== true) values.isMissingDebuffEnabled = false;
-    old.shouldUseDebuffs = undefined;
+    if (values.shouldUseDebuffs !== true) values.isMissingDebuffEnabled = false;
 }

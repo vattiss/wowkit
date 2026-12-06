@@ -161,6 +161,8 @@ export interface AddonSettings {
     isTrackedBarsSplit: boolean;
     /** Is the Debuffs tab's beta switch gone, its Off made the debuffs' type switched off (see repairSettings)? */
     isDebuffBetaOver: boolean;
+    /** That old beta switch: no longer read, kept as it was for an older build, which reads it. */
+    shouldUseDebuffs: boolean;
     essentialIcons: CooldownManagerIcons;
     utilityIcons: CooldownManagerIcons;
     /** Has the first choice for this character been made? */

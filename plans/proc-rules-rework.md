@@ -489,4 +489,5 @@ and a cap on masks a texture.
    type's Enabled (its Defaults row) as it was; whoever had it off gets it off, once (a saved mark), and so does a new
    player: debuff reminders are off by default for now, turned on by that Enabled. The tab can be changed like any other.
    An imported profile string goes through the same conversion: the import now hands the repair an older build's keys
-   too (as a load does), and drops what is left of them after it.
+   too (as a load does), and drops what is left of them after it. The old switch's value stays saved (no longer read),
+   like the old `procRules`, so an older build (4.8.2, 4.9) still finds the debuffs on where they were.

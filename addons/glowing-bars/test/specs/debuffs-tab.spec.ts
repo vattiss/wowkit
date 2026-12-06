@@ -45,11 +45,11 @@ describe("the Debuffs tab", () => {
         expect(world.glowsOn(1)).toBe(1);
     });
 
-    it("stays on where its old beta switch was on, the switch forgotten", () => {
+    it("stays on where its old beta switch was on, the switch kept for an older build", () => {
         const world = createHunter({ ...NOT_CONVERTED, shouldUseDebuffs: true });
         expect(world.glowsOn(1)).toBe(1);
         const saved = world.getSavedSettings()!;
-        expect([saved.isMissingDebuffEnabled, saved.shouldUseDebuffs]).toEqual([true, undefined]);
+        expect([saved.isMissingDebuffEnabled, saved.shouldUseDebuffs]).toEqual([true, true]);
     });
 
     it("is off where the old switch was off, or the type was switched off under it", () => {

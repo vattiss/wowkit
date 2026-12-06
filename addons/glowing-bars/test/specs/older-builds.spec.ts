@@ -10,6 +10,9 @@ type Table = Record<string, unknown>;
 const GUID = "Player-1-00000001";
 const OWN_PROFILE = "Me - Forever (Human Priest)";
 const BASH_ADDED = { id: 72, reminderType: "readyCooldown" };
+/** A priest's own proc rule of an older build (Smite in range), and a built-in one switched off, by its key. */
+const OLD_RULE = { spellId: 585, kind: "inRange", result: "glow", priority: 1 };
+const OLD_RULE_OFF = "20271:targetType:6";
 
 function login(saved: Table | undefined, accountSaved?: Table): World {
     const world = createWorld((state) => {
@@ -35,6 +38,19 @@ describe("a build from before profiles, after this one", () => {
         const saved = logOut(world);
         expect(saved.messageSize).toBe(150);
         expect(saved.addedSpells).toEqual([BASH_ADDED]);
+    });
+
+    it("finds the old proc rules and the Debuffs tab's beta switch as they were, after this one converted them", () => {
+        const oldRules = { procRules: [OLD_RULE], disabledProcRules: { [OLD_RULE_OFF]: true }, shouldUseDebuffs: true };
+        const world = login({ ...oldRules, shouldUseProcRules: true, isDebuffBetaOver: false });
+        const rows = world.getSavedSettings()!.procRows as { isConverted: boolean; own: unknown[] };
+        expect([rows.isConverted, rows.own.length]).toEqual([true, 1]);
+        const saved = logOut(world);
+        expect([saved.procRules, saved.disabledProcRules, saved.shouldUseDebuffs]).toEqual([
+            oldRules.procRules,
+            oldRules.disabledProcRules,
+            true,
+        ]);
     });
 
     it("finds a setting changed at the logout after the copy was made (an onLogout hook comes after it)", () => {
