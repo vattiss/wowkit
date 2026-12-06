@@ -81,7 +81,7 @@ export const PROC_RULES_TEXTS = {
     REASON_TALENT_COLUMN: "the row's Talent column does it",
     REASON_NEEDS_SPELL: "needs a spell",
     BTN_TURN_ON: "Turn on",
-    HDR_ADD_PROC_ROW: "Add a spell or item",
+    HDR_ADD_PROC_ROW: "Add Spell or Item by ID",
     TIP_ADD_PROC_ROW:
         "A spell or item by its ID, name or link, or drag it in. A name gives the spell another row: Fire Blast (Heating Up).",
     MSG_UNKNOWN_SPELL_NAME: "No spell or item found for '%s': give its ID, a link, or its name.",

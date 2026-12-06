@@ -6,6 +6,7 @@ import { findAddRowOf, findLabel, toggleTable } from "./table.helpers";
 import { click, findButton, findEditor, HAMMER, HOLY_STRIKE, openProcs, readRows, USABLE } from "./proc-row-window.helpers";
 
 const PROCS = "Procs";
+const ROW_HEADER = "Add Spell or Item by ID";
 const ROW_TIP = "A spell or item by its ID, name or link, or drag it in. A name gives the spell another row: Fire Blast (Heating Up).";
 
 /** The add row's Name box: the second box in it. */
@@ -49,7 +50,7 @@ describe("the add row of the Procs tab with the proc rules on", () => {
         expect(reminderType.isShown).toBe(false);
         expect(findNameBox(world, box).anchorX!).toBeGreaterThan(box.anchorX!);
         expect(add.anchorX!).toBeGreaterThan(findNameBox(world, box).anchorX!);
-        expect(hasShownText(world, "Add a spell or item")).toBe(true);
+        expect(hasShownText(world, ROW_HEADER)).toBe(true);
         expect(hasShownText(world, ROW_TIP)).toBe(true);
         expect(findAddRowOf(world, "Cooldowns").reminderType.isShown).toBe(true);
         expect(findAddRowOf(world, "Debuffs").reminderType.isShown).toBe(false);
@@ -96,7 +97,7 @@ describe("the add row of the Procs tab with the proc rules off", () => {
             true,
         );
         expect(findNameBox(world, findAddRowOf(world, PROCS).box).isShown).toBe(true);
-        expect(hasShownText(world, "Add a spell or item")).toBe(true);
+        expect(hasShownText(world, ROW_HEADER)).toBe(true);
         toggleTable();
     });
 });
