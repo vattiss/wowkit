@@ -221,7 +221,7 @@ export class StyleEditsService {
         return ROW_HEIGHT + ADD_TIP_HEIGHT;
     }
 
-    /** The row at the end of the list: an ID, the type (a click goes to the next one), and the button that adds it. */
+    /** The row at the end of the list: an ID, the type (a list, where the tab has more than one) or a proc row's Name, and Add (see fillAddRow). */
     createAddRow(content: Frame): Frame {
         const frame = CreateFrame("Frame", undefined, content);
         frame.SetSize(TABLE_WIDTH, ROW_HEIGHT);

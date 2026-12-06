@@ -3,7 +3,7 @@ export const HELP_TEXTS = {
     TAB_TABLE_HELP: "Help",
     HELP_WHERE_TITLE: "What to add where",
     HELP_WHERE_INTRO:
-        "Your class's spells and racials are listed already. For anything else, open the tab, pick the type in its add row, and enter the ID:",
+        "Your class's spells and racials are listed already. For anything else, open the tab, pick the type in its add row (where it has several), and enter the ID:",
     HELP_WHERE_BUFFS: "Food, drink, elixirs, flasks, scrolls, or a buff of yours the lists lack",
     HELP_WHERE_BUFFS_HOW: "Buffs tab, Missing buff, by the Use spell ID (a spell's own ID).",
     HELP_WHERE_WEAPON: "Sharpening stones, weightstones, oils",
@@ -19,7 +19,7 @@ export const HELP_TEXTS = {
     HELP_WHERE_TRAVEL: "A hearthstone, or another cooldown of between fights",
     HELP_WHERE_TRAVEL_HOW: "Cooldowns tab, Utility cooldown, by the Use spell ID (a spell's own ID).",
     HELP_WHERE_PROC: "A spell the game makes usable for a while",
-    HELP_WHERE_PROC_HOW: "Procs tab, Proc, by its Spell ID.",
+    HELP_WHERE_PROC_HOW: "Procs tab, by its Spell ID.",
     HELP_WHERE_PROC_RULE: "A spell or item to light by your own conditions (a buff, health or mana, range, combo points)",
     HELP_WHERE_PROC_RULE_HOW:
         "Procs tab (beta): switch on Use advanced proc rules, add the spell or item, then set what lights it with its gear.",
