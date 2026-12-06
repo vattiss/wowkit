@@ -3,7 +3,7 @@
 // whether a message says so, the sound and how often it repeats; a click or an entry changes it. Opened by /gb and by
 // the button on the Settings page. Like the Settings page, this folder may call the game.
 import { OnEvent } from "@wowkit/core";
-import type { MessagesService } from "@wowkit/ui";
+import { showInFront, type MessagesService } from "@wowkit/ui";
 import { ADDABLE_TYPES } from "../settings/settings.constants";
 import { TABLE_TABS, type TableTabInfo } from "./table-tabs.constants";
 import { isGlowOnIcons } from "../tick/glow-types";
@@ -129,7 +129,7 @@ export class StyleTableService {
             return;
         }
         this.showRows();
-        this.window.Show();
+        showInFront(this.window);
         // Measured again on the screen: the scroll area has its height once the window is shown
         this.windows.updateScrollBarFor(this.contentHeight);
     }

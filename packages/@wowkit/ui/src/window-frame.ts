@@ -30,6 +30,15 @@ export function createFrameWithBorder(name: string): Frame {
 }
 
 /**
+ * Shows the window in front of the addon's other windows. Its OnShow does that only when it was hidden: a window just made
+ * is shown already, and one open behind the window clicked last stays there.
+ */
+export function showInFront(window: Frame): void {
+    window.Show();
+    window.Raise();
+}
+
+/**
  * The X in the corner of a window. It closes the window itself: the template's own script goes through the game's panel
  * handling, which is blocked in a fight.
  */

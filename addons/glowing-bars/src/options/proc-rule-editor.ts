@@ -2,7 +2,7 @@
 // one. Save keeps the rule set (a new one goes at the end of the row's), Delete takes it out (the window's Undo brings it
 // back), Cancel leaves it as it was. Under each condition what to know of it: a choice still to make, fade only in a fight,
 // or one the game decides past the 3 a glow can take.
-import { connectEscape, createCloseButton, createFrameWithBorder } from "@wowkit/ui";
+import { connectEscape, createCloseButton, createFrameWithBorder, showInFront } from "@wowkit/ui";
 import type { TextKey } from "../locale/texts.constants";
 import { MAX_GATES } from "../glows/hidden-gates";
 import type { ProcRowsEdits } from "../glows/proc-rows-edits";
@@ -64,7 +64,7 @@ export class ProcRuleEditor implements LineOwner {
         this.cooldownIds = undefined;
         for (const line of this.lines) line.reset();
         parts.title.SetText(string.format(this.game.locale.getText("EDITOR_TITLE"), title));
-        parts.editor.Show();
+        showInFront(parts.editor);
         this.refresh();
     }
 

@@ -153,3 +153,4 @@ import "./proc-rows-items-ui.spec";
 import "./proc-rows-built-in-items.spec";
 import "./proc-rows-ready-combo.spec";
 import "./old-exports-import.spec";
+import "./windows-in-front.spec";

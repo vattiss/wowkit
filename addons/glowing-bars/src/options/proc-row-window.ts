@@ -8,6 +8,7 @@ import {
     createCloseButton,
     createFrameWithBorder,
     DefaultsQuestion,
+    showInFront,
     type MessagesService,
 } from "@wowkit/ui";
 import type { AddonLocale } from "../locale/locale.interface";
@@ -86,7 +87,7 @@ export class ProcRowWindow {
         const row = this.edits.findRow(rowId);
         if (row !== undefined) this.edits.clearCheckSpell(row.spellId);
         this.editor.hide();
-        parts.window.Show();
+        showInFront(parts.window);
         this.refresh();
     }
 

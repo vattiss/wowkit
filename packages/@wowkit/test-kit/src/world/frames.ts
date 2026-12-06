@@ -2,7 +2,7 @@
 // scripts on them. Only what the addon does is modelled; any other method of a frame does nothing.
 import { defineValues } from "./define";
 import { addFlipbookCoords } from "./flipbooks";
-import { addFocus } from "./focus";
+import { addFocus, addRaise } from "./focus";
 import { addRegions, addStatusBar, addTextureParts } from "./frame-parts";
 
 type Script = (...args: any[]) => void;
@@ -34,6 +34,8 @@ export interface FakeFrame {
     /** A scroll frame's content (SetScrollChild). */
     scrollChild?: FakeFrame;
     scale: number;
+    /** When it was last brought in front (Raise): the larger, the nearer the front; undefined, never. */
+    raisedAt?: number;
     /** A check button's state. */
     isChecked: boolean;
     /** A button's state (SetEnabled, Enable, Disable). */
@@ -297,6 +299,8 @@ export interface FrameRegistry {
     create(frameType: string, name?: string, parent?: FakeFrame, template?: string): FakeFrame;
     /** The edit box the player types in (SetFocus), until it is left (ClearFocus). */
     focused: FakeFrame | undefined;
+    /** How many times a frame was brought in front (Raise). */
+    raiseCount: number;
     /** Delivers a game event to every frame that registered for it. */
     fire(event: string, ...args: unknown[]): void;
 }
@@ -306,6 +310,7 @@ export function createFrameRegistry(): FrameRegistry {
     const registry: FrameRegistry = {
         all,
         focused: undefined,
+        raiseCount: 0,
         create(frameType, name, parent, template) {
             const frame = createFakeFrame({ frameType, name, parent, template });
             if (template === "ActionButtonSpellAlertTemplate") {
@@ -320,6 +325,7 @@ export function createFrameRegistry(): FrameRegistry {
             (frame as FakeFrame & { GetChildren(): LuaMultiReturn<FakeFrame[]> }).GetChildren = () =>
                 $multi(...all.filter((other) => other.parent === frame));
             if (frameType === "EditBox") addFocus(registry, frame);
+            addRaise(registry, frame);
             all.push(frame);
             if (name !== undefined) defineValues({ [name]: frame });
             return frame;

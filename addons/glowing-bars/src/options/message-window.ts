@@ -1,5 +1,5 @@
 // The small window of a message, opened by the gear of its row: what it says, the player's own words for it, and its color.
-import { connectChoiceMenu, connectEscape, createFrameWithBorder, createCloseButton } from "@wowkit/ui";
+import { connectChoiceMenu, connectEscape, createFrameWithBorder, createCloseButton, showInFront } from "@wowkit/ui";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { StyleService } from "../settings/style.service";
 import type { TextKey } from "../locale/texts.constants";
@@ -50,7 +50,7 @@ export class MessageWindow {
         const parts = this.parts ?? this.createParts();
         this.row = row;
         parts.title.SetText(row.label);
-        parts.window.Show();
+        showInFront(parts.window);
         this.refresh();
     }
 
