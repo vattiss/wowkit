@@ -410,7 +410,11 @@ between: a public beta has either the old proc rules whole or the new ones whole
      while ready anyway, so asking it would do nothing), the spell picked from the spellbook's spells with a cooldown or
      typed by its ID; "Combo points: N or more" (NOT: below N) takes a compare and a number like stacks, 1 to 5, first 5,
      but is not one of the 3 the game decides. An item's row may ask both.
-5. Texts (short), Help, README, release notes; the issues answered.
+5. Texts (short), Help, README, release notes; the issues answered. Done 2026-12-06 but the issues: the old tab's 29
+   unused texts gone; "priorities" out of the conversion note and "unknown" out of the Log (the Words); Help's Proc
+   rules section rewritten for the rows (Glowing when, the window, adding a row, what a fight hides, Talent and When,
+   items); README has a Proc rules bullet; release-notes/4.10.0.md written (the version bump stays for the release).
+   The issues (#103, #104, #110) are answered by the lead at the release, from the drafts in the step 5 report.
 
 **Later (4.11+):** "Pick the best of 2–4" (only readable glows hold others back; members opt in; never items,
 defensives or missing buffs; a short hold before switching), target casting (if readable), sharing one row as a
