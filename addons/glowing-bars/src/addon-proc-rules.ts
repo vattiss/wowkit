@@ -15,7 +15,6 @@ import type { CooldownTrackerService } from "./glows/cooldown-tracker.service";
 import { ProcsSwitch } from "./options/procs-switch";
 import { TabSwitches } from "./options/tab-switches";
 import type { BetaTabs } from "./options/style-table.service";
-import { DebuffsSwitch } from "./options/debuffs-switch";
 import { ProcRowsGear } from "./options/proc-rows-gear";
 import { ProcRowWindow } from "./options/proc-row-window";
 import { ProcRowsEdits } from "./glows/proc-rows-edits";
@@ -44,7 +43,7 @@ export function makeProcRules(
 
 /**
  * The parts of the beta features in the table: the switch over the Procs tab, the gear of a proc row and its window, the
- * add row's proc rows, the switch over the Debuffs tab; and why a proc glows (its tooltip, the Log).
+ * add row's proc rows; and why a proc glows (its tooltip, the Log).
  */
 export function makeProcRulesTab(
     addon: Addon,
@@ -63,7 +62,7 @@ export function makeProcRulesTab(
     addon.register(new ProcGlowTooltipService(game.tooltips, procRules, game.spells, locale));
     addon.register(new ProcRulesLogService(procRules, game.player, game.spells, messages, locale));
     const notices = new ProcsNotices(locale, settings, procRules, edits, game.spells, game.player);
-    const switches = new TabSwitches(new ProcsSwitch(locale, settings, procRules), new DebuffsSwitch(locale, settings), notices);
+    const switches = new TabSwitches(new ProcsSwitch(locale, settings, procRules), notices);
     return { switches, rulesGear };
 }
 

@@ -14,10 +14,6 @@ export const TABLE_TEXTS = {
     TIP_TALENT: "The talent tree it glows in: the one with the most of your points. Any: always.",
     TALENT_ANY: "Any",
     TALENT_TREE: "A talent tree",
-    OPT_USE_DEBUFFS: "Use debuff reminders (beta)",
-    TIP_DEBUFFS_OFF: "Switch on Use debuff reminders (beta) to change the debuffs.",
-    INFO_USE_DEBUFFS:
-        "Glows when the enemy you target lacks your debuff, or it is about to run out, and you can cast it. In a fight it is worked out from your casts. Debuffs on you are not covered.",
     TAB_TABLE_COOLDOWNS: "Cooldowns",
     TAB_TABLE_PROCS: "Procs",
     TAB_TABLE_CONSUMABLES: "Consumables",

@@ -36,7 +36,7 @@ const UNLEARNED_LABEL_WIDTH = 130;
 /** How often a redraw for newly learned spells looks again whether the player still types in a box, in seconds. */
 const TYPING_RECHECK = 1;
 
-/** The parts of the tabs of the beta features: the switches over the Procs and Debuffs tabs, and the gear of a proc row. */
+/** The parts of the tab of the beta feature: the switch over the Procs tab, and the gear of a proc row. */
 export interface BetaTabs {
     switches: TabSwitches;
     /** The gear of a proc row in the Rules column. */
@@ -168,7 +168,7 @@ export class StyleTableService {
             tab.key,
         );
         this.hideTabParts();
-        // The Debuffs and Procs tabs (betas) under their switches
+        // The Procs tab (beta) under its switch
         const switchBottom = this.switches.draw(content, tab.key, this.contentLeft, this.tableWidth);
         const y =
             tab.key === "sounds"
@@ -182,7 +182,6 @@ export class StyleTableService {
                         spellRows.filter((row) => isInTab(row)),
                         switchBottom,
                     );
-        this.switches.applyFade(content, tab.key, y);
         for (let i = this.usedHeaders; i < this.headers.length; i++) this.headers[i]!.Hide();
         for (let i = this.usedWidgets; i < this.widgets.length; i++) this.widgets[i]!.frame.Hide();
         content.SetHeight(math.max(10, y));

@@ -37,7 +37,7 @@ describe("exporting a profile", () => {
         const settings = data.settings as Record<string, unknown>;
         expect(data.kind).toBe("GlowingBarsProfile");
         expect(settings.messageSize).toBe(150);
-        expect(settings.shouldUseDebuffs).toBe(true);
+        expect([settings.isMissingDebuffEnabled, settings.shouldUseDebuffs]).toEqual([true, undefined]);
         expect(data.addedSpells).toEqual(ADDED);
         expect(settings.isDisabled).toBe(undefined);
         expect(settings.tableTab).toBe(undefined);
@@ -162,7 +162,8 @@ describe("what is wrong in a string", () => {
         const profile = readProfiles(world)["cffff0000Redr (imported)"]!;
         expect(profile.messageSize).toBe(100);
         expect(profile.procRules).toEqual([]);
-        expect(profile.shouldUseDebuffs).toBe(true);
+        // An older build's debuff switch, on: the debuffs stay on
+        expect([profile.isMissingDebuffEnabled, profile.shouldUseDebuffs]).toEqual([true, undefined]);
         expect(profile.madeUp).toBe(undefined);
         expect(profile.isDisabled).toBe(undefined);
         expect(profile.importedAddedSpells).toEqual(ADDED);

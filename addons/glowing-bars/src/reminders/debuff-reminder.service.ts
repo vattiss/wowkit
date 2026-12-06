@@ -1,5 +1,5 @@
-// The debuffs of the Debuffs tab (beta), the class's own and those the player added by their ID (Serpent Sting, Hunter's
-// Mark): with a living enemy targeted, in the spell's range (a shout has none: it reaches it anywhere) and the spell
+// The debuffs of the Debuffs tab (off by default: its Defaults row switches them on), the class's own and those the
+// player added by their ID (Serpent Sting, Hunter's Mark): with a living enemy targeted, in the spell's range (a shout has none: it reaches it anywhere) and the spell
 // castable, a debuff's button glows while the enemy lacks the player's own debuff of it, or all its stacks (Sunder Armor),
 // or it is about to run out (its row's Before); stacks other players added count where the game shows them. Its When says when that may show: with an enemy targeted by default. Where
 // the game shows the target's debuffs, they are read; where it hides them (in a fight), the debuff is foreseen from the
@@ -54,9 +54,9 @@ export class DebuffReminderService {
         return this.clock.getCurrentTime() - this.gatedAt <= 1 ? this.gated : [];
     }
 
-    /** The debuffs to put in the Cooldown Manager, where it can tell them in a fight: none while the tab is off. */
+    /** The debuffs to put in the Cooldown Manager, where it can tell them in a fight: none while their type is off. */
     listTrackedDebuffs(): number[] {
-        if (!this.settings.get("shouldUseDebuffs")) return [];
+        if (!this.settings.get("isMissingDebuffEnabled")) return [];
         return listDebuffs(this.player.getClassToken(), this.addedSpells).map((debuff) => debuff.spellId);
     }
 
@@ -73,14 +73,14 @@ export class DebuffReminderService {
 
     /**
      * The debuffs (the class's and the added ones), learned, switched on and on a button, that the living enemy targeted
-     * lacks; none while the Debuffs tab's switch (beta) is off.
+     * lacks; none while their type is off.
      */
     findMissingDebuffs(): number[] {
         const found = this.found;
         for (let index = found.length; index > 0; index--) found.pop();
         for (let index = this.gated.length; index > 0; index--) this.gated.pop();
         this.gatedAt = this.clock.getCurrentTime();
-        if (!this.settings.get("shouldUseDebuffs") || !this.settings.get("isMissingDebuffEnabled")) return found;
+        if (!this.settings.get("isMissingDebuffEnabled")) return found;
         const debuffs = listDebuffs(this.player.getClassToken(), this.addedSpells);
         if (debuffs.length === 0) return found;
         // A dead enemy's debuffs went with it

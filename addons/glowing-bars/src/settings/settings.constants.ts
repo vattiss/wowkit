@@ -1,7 +1,7 @@
 import { isSoundKey } from "@wowkit/ui";
 import { createProcRuleSettings, repairProcRuleSettings } from "./proc-rule-settings";
 import { tryCall, type GlowAnimation } from "@wowkit/wow";
-import { convertOldSettings } from "./settings-migration";
+import { convertDebuffSwitch, convertOldSettings } from "./settings-migration";
 import type {
     AddonSettings,
     ReminderType,
@@ -64,7 +64,6 @@ const COOLDOWN_SWITCHES = {
     isUtilityCooldownEnabled: true,
     isProcEnabled: true,
     shouldUseProcRules: false,
-    shouldUseDebuffs: false,
     areUtilityLooksMoved: false,
     areReagentRowsSplit: false,
     areLowHealthRowsMoved: false,
@@ -108,6 +107,7 @@ export function createDefaultSettings(): AddonSettings {
         cooldownManagerAccess: "full",
         ...HIDDEN_WINDOWS,
         isTrackedBarsSplit: false,
+        isDebuffBetaOver: false,
         isCooldownManagerSetUp: false,
         isCooldownManagerOurs: false,
         roundAnimation: "breathing",
@@ -327,6 +327,7 @@ export function repairSettings(values: AddonSettings): void {
     // Whatever goes wrong with old settings, the addon still loads: what was not converted is the default
     tryCall(() => convertOldSettings(values));
     splitTrackedBars(values);
+    convertDebuffSwitch(values);
     // A choice no longer known is the default again
     const defaults = createDefaultSettings();
     repairRoundGlow(values, defaults);

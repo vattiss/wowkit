@@ -334,18 +334,20 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
 
     /**
      * A profile's settings out of data from elsewhere: only the keys a profile has, each of its default's type, the rest
-     * the defaults; then put right as saved settings are (the repair runs on them as one set).
+     * the defaults; then put right as saved settings are (the repair runs on them as one set, old keys too, which it may
+     * move: an older build's string). An old key left after it is dropped.
      */
     private repairProfileValues(values: Record<string, unknown>): Record<string, unknown> {
         const all = this.createDefaults() as Record<string, unknown>;
-        for (const [key, byDefault] of pairs(this.createDefaults() as Record<string, unknown>)) {
-            const value = values[key as string];
-            if (!this.isOwnKey(key as string) && value !== undefined && type(value) === type(byDefault))
-                all[key as string] = copyValue(value);
+        const oldKeys = new LuaSet<string>();
+        for (const [key, value] of pairs(values)) {
+            const byDefault = all[key];
+            if (byDefault === undefined) oldKeys.add(key);
+            if (byDefault === undefined || type(value) === type(byDefault)) all[key] = copyValue(value);
         }
         this.repair?.(all as T);
         const clean: Record<string, unknown> = {};
-        for (const [key, value] of pairs(all)) if (!this.isOwnKey(key as string)) clean[key as string] = value;
+        for (const [key, value] of pairs(all)) if (!this.isOwnKey(key) && !oldKeys.has(key)) clean[key] = value;
         return clean;
     }
 

@@ -159,6 +159,8 @@ export interface AddonSettings {
     trackedBarsIcons: CooldownManagerIcons;
     /** Has Tracked Bars got its own setting, started from Tracked Buffs (see repairSettings)? */
     isTrackedBarsSplit: boolean;
+    /** Is the Debuffs tab's beta switch gone, its Off made the debuffs' type switched off (see repairSettings)? */
+    isDebuffBetaOver: boolean;
     essentialIcons: CooldownManagerIcons;
     utilityIcons: CooldownManagerIcons;
     /** Has the first choice for this character been made? */
@@ -221,8 +223,6 @@ export interface AddonSettings {
     isProcEnabled: boolean;
     /** The procs go by the proc rules (beta), a new engine, instead of the built-in one. */
     shouldUseProcRules: boolean;
-    /** The debuffs on the enemy targeted are reminded of (beta): the switch of the Debuffs tab. */
-    shouldUseDebuffs: boolean;
     /** The proc rules the player added. */
     procRules: ProcRule[];
     /** The built-in proc rules the player switched off, by their key ("20271:targetType:6"). */

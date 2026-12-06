@@ -15,7 +15,7 @@ Your Rotation.
 - **Gathering**: a miner or a herbalist with no tracking on sees Find Minerals or Find Herbs glow (turquoise), and a
   dwarf Find Treasure. Any tracking
   counts, so a hunter tracking beasts is left alone.
-- **Debuffs on your target** (beta, Debuffs tab: switch on Use debuff reminders): with a living enemy targeted (by
+- **Debuffs on your target** (Debuffs tab, off by default: switch it on in its Defaults row): with a living enemy targeted (by
   default), in the spell's range and the spell castable, a debuff of yours it lacks glows (purple). Hunters have Serpent
   Sting and Hunter's Mark there, priests Shadow Word: Pain, warlocks Corruption and Curse of Agony; add more by their Spell
   ID. Only the enemy is looked at, never you. The game hides a target's debuffs in combat, so a cast counts on that enemy

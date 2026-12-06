@@ -477,3 +477,11 @@ and a cap on masks a texture.
    is released just before it.
 3. **Built whole, tested by the lead first:** no beta of a half; 4.10.0-beta.1 is the whole rework, after the lead's
    test in the game.
+
+## Decided by the lead (2026-12-06)
+
+1. **Debuffs out of beta, in 4.10.0:** the Debuffs tab's beta switch goes. Whoever had it on keeps the Missing debuff
+   type's Enabled (its Defaults row) as it was; whoever had it off gets it off, once (a saved mark), and so does a new
+   player: debuff reminders are off by default for now, turned on by that Enabled. The tab can be changed like any other.
+   An imported profile string goes through the same conversion: the import now hands the repair an older build's keys
+   too (as a load does), and drops what is left of them after it.
