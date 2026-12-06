@@ -1,6 +1,6 @@
 // The engine of the proc rules (beta, "Use advanced proc rules"): the addon's built-in proc rows of the class and the
-// player's own (see proc-rows-engine.ts), made once from the old rules (see proc-rows-saved.ts): a spell glows while a rule set of one of its rows holds (see proc-rows-evaluate.ts), with the look
-// of the first such row (each condition asked as proc-condition-checks.ts says). The rule sets with conditions only the game
+// player's own (see proc-rows-engine.ts), made once from the old rules (see proc-rows-saved.ts): a spell glows while a rule set of one of its rows holds (see proc-rows-evaluate.ts), in the look
+// of each such row (each condition asked as proc-condition-checks.ts says). The rule sets with conditions only the game
 // knows in a fight (health, stacks) are left to HiddenRulesService.
 import { OnEvent } from "@wowkit/core";
 import {
@@ -35,11 +35,11 @@ export class ProcRulesService {
     private tableRows: EngineRow[] = [];
     /** The rows of the Procs tab by their spells' keys. */
     private tableRowsByName = new LuaMap<string, EngineRow[]>();
-    /** The group of the rule that lit each spell at the last look; none: the spell's own row. */
-    private readonly litGroups = new LuaMap<number, string>();
+    /** The spell each look row lit at the last look glows on (see markLookSpell): a group's row is no spell of its own. */
+    private readonly lookSpells = new LuaMap<number, number>();
     /**
-     * The rows a rule set the addon can read lit at the last look, with the place of that rule set (each row, though the
-     * spell's glow takes the first one's look): a rule set of the same row only the game can light then has nothing to add.
+     * The rows a rule set the addon can read lit at the last look, with the place of that rule set (each row glows in its
+     * own look): a rule set of the same row only the game can light then has nothing to add.
      */
     private readonly litRows = new LuaMap<string, number>();
     /** The rows a rule set only the game can light in a fight may glow by now (the place of that rule set), see HiddenRulesService. */
@@ -185,18 +185,32 @@ export class ProcRulesService {
     }
     /** A new look at the procs: what was lit at the last one is forgotten, a spell not looked at again is lit by nothing. */
     forgetLit(): void {
-        for (const [spellId] of this.litGroups) this.litGroups.delete(spellId);
+        for (const [lookRow] of this.lookSpells) this.lookSpells.delete(lookRow);
         for (const [rowId] of this.litRows) this.litRows.delete(rowId);
     }
 
-    /** Is the proc up by its rules? A spell with no rule (a proc added before the rules) goes by the game calling it usable. */
-    isProcUp(spellId: number): boolean {
-        this.litGroups.delete(spellId);
+    /**
+     * The spell's rows lit by their rules now, each marked lit; undefined for a spell with no rule (a proc added before the
+     * rules), which goes by the game calling it usable (isUsable).
+     */
+    listLitRows(spellId: number): EngineRow[] | undefined {
         const rows = this.findRowsOf(spellId);
-        if (rows === undefined) return this.checks.isUsable(spellId);
-        const lit = this.findLitRows(spellId, rows)[0];
-        if (lit?.name !== undefined && lit.name !== "") this.litGroups.set(spellId, lit.name);
-        return lit !== undefined;
+        return rows !== undefined ? this.findLitRows(spellId, rows) : undefined;
+    }
+
+    /** Does the game call the spell usable now? */
+    isUsable(spellId: number): boolean {
+        return this.checks.isUsable(spellId);
+    }
+
+    /** A lit row's look row glows on this spell (its rank on the bars) until the next look. */
+    markLookSpell(lookRow: number, spellId: number): void {
+        this.lookSpells.set(lookRow, spellId);
+    }
+
+    /** The spell a look row lit at the last look glows on; undefined for one not lit. */
+    findLookSpell(lookRow: number): number | undefined {
+        return this.lookSpells.get(lookRow);
     }
 
     /** The rows a rule set of which holds now, each marked lit; none: the spell stays dark. A row switched off lights nothing. */
@@ -276,11 +290,6 @@ export class ProcRulesService {
     /** What a readable condition says of the spell now (see ProcConditionChecks). */
     judgeCondition(spellId: number, condition: EngineCondition): boolean | undefined {
         return this.checks.judgeCondition(spellId, condition);
-    }
-
-    /** The group of the rule that lit the spell at the last look: its look is that row's. */
-    findLitGroup(spellId: number): string | undefined {
-        return this.litGroups.get(spellId);
     }
 
     /**

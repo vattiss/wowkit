@@ -310,8 +310,10 @@ export class ShowRemindersService {
                 const key = `${style.color.join(",")}|${style.glowPercent}|${style.animation}|${place}`;
                 const group = groups.find((candidate) => candidate.key === key);
                 const { color, glowPercent, animation } = style;
-                if (group === undefined) groups.push({ key, color, glowPercent, animation, targets, spells: [id] });
-                else if (!group.spells.includes(id)) group.spells.push(id);
+                // A proc lit by a named row of the proc rules is that row: it glows on its spell
+                const spellId = this.styles.findShownSpell(reminderType.category, id);
+                if (group === undefined) groups.push({ key, color, glowPercent, animation, targets, spells: [spellId] });
+                else if (!group.spells.includes(spellId)) group.spells.push(spellId);
             }
         }
         return groups;

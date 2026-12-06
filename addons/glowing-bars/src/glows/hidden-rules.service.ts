@@ -29,9 +29,9 @@ import { createWhenState, isTalentTreeOn, readWhenState } from "../tick/when-sta
 import type { GlowCuesService } from "./glow-cues.service";
 import { findGlowTargets } from "./glow-place";
 import { applyGates, MAX_GATES, type FrameGates, type GateSpec } from "./hidden-gates";
-import { buildGroupSwitchKey, PERCENT_TYPES } from "./proc-rules.interface";
+import { PERCENT_TYPES } from "./proc-rules.interface";
 import type { ProcRulesService } from "./proc-rules.service";
-import { OWN_LOOK_ROWS } from "./proc-rows.constants";
+import { findLookRow, type LookRowGame } from "./proc-look-row";
 import type { EngineCondition, EngineRow, EngineRuleSet } from "./proc-rows-engine";
 import { evaluateRuleSet, isGameDecided } from "./proc-rows-evaluate";
 
@@ -56,6 +56,8 @@ export class HiddenRulesService {
     private readonly frameGates: FrameGates = new LuaMap();
     private readonly whenState = createWhenState();
     private isTextShown = false;
+    /** What finding a row's look row asks (see findLookRow). */
+    private readonly lookGame: LookRowGame;
 
     constructor(
         private readonly procRules: ProcRulesService,
@@ -72,7 +74,9 @@ export class HiddenRulesService {
         private readonly locale: AddonLocale,
         private readonly idle: IdleService,
         private readonly barKeys: BarKeysService,
-    ) {}
+    ) {
+        this.lookGame = { procRules, settings, spells, styles };
+    }
 
     /** The hidden numbers change with each hit, and a gate is only true for a moment: asked again and again. */
     @Interval(200)
@@ -82,7 +86,7 @@ export class HiddenRulesService {
         let hasText = false;
         if (this.isAllowed()) {
             for (const row of this.procRules.listHiddenRows()) {
-                const rowId = this.findLookRow(row);
+                const rowId = findLookRow(row, row.spellId, this.lookGame);
                 if (rowId === undefined || this.procRules.isRowLitNow(row.id)) continue;
                 // An error leaves the rule set's glow unlit: it goes out below
                 row.ruleSets.forEach((_ruleSet, index) => {
@@ -99,21 +103,6 @@ export class HiddenRulesService {
     private isAllowed(): boolean {
         if (!this.procRules.isOn() || !this.settings.get("isProcEnabled") || this.settings.get("isDisabled")) return false;
         return !this.idle.shouldStayIdle(false);
-    }
-
-    /**
-     * The row of the table whose look and switch the row has: a built-in one's own (Templar's Bulwark), a named row's group,
-     * else its spell's; undefined while it is switched off.
-     */
-    private findLookRow(row: EngineRow): number | undefined {
-        const enabled = this.settings.get("enabledSpells");
-        const ownRow = OWN_LOOK_ROWS[row.id];
-        if (ownRow !== undefined) return enabled[string.format("%d", ownRow)] === false ? undefined : ownRow;
-        if (enabled[string.format("%d", row.spellId)] === false) return undefined;
-        if (row.name === undefined) return row.spellId;
-        const name = this.spells.getSpellLabel(row.spellId) ?? string.format("%d", row.spellId);
-        if (enabled[buildGroupSwitchKey(name, row.name)] === false) return undefined;
-        return this.styles.findGroupRowId(row.spellId, row.name);
     }
 
     /** Lights the rule set's glow when its spell may glow and its readable conditions hold; returns whether it put a message up. */

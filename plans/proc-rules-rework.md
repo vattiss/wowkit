@@ -381,7 +381,9 @@ between: a public beta has either the old proc rules whole or the new ones whole
      a config taken in later the same session (a profile, an import), count as a config. A class's new rows are looked
      at by the first character of that class. The Evocation row is named "low mana": a row of no name would share its
      switch with the Evocation cooldown. The marks come only from spells with rules of the player's.
-   - Then the part moved from step 2: two readable rows of a spell lit at once.
+   - Then the part moved from step 2: two readable rows of a spell lit at once. Done 2026-12-06: with the rules on, a
+     tick's procs are look rows (a spell's, a group's, a built-in one's own), each with its glow, sound, message, glow time
+     and repeat; the tests of NOT and 2–4 in-combat conditions were there already (proc-rows-gates.spec.ts).
 4. **Items (M):** #110 with the mana gem suggestion; spell ready; combo points if readable. If it holds up the test of
    the rest, it goes to a later beta whole.
 5. Texts (short), Help, README, release notes; the issues answered.

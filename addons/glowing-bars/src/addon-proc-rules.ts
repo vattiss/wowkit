@@ -36,7 +36,7 @@ export function makeProcRules(
     const procRules = addon.register(
         new ProcRulesService(texts.settings, spells, player, units, spellDetails, stanceProcs, cooldownViewer, auras, buffState),
     );
-    texts.styles.useProcGroups((spellId) => (procRules.isOn() ? procRules.findLitGroup(spellId) : undefined));
+    texts.styles.useProcLooks((lookRow) => (procRules.isOn() ? procRules.findLookSpell(lookRow) : undefined));
     return procRules;
 }
 

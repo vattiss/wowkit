@@ -47,8 +47,8 @@ export class StyleService {
     private findTotemRow: (this: void, spellId: number) => number = (spellId) => spellId;
     /** The looks worked out, by type and spell, kept until a setting or the spells change: a tick asks for them often. */
     private kept = new LuaMap<ReminderType, LuaMap<number, Style>>();
-    /** The group of the proc rule that lit a spell (see useProcGroups), and the looks of the groups' rows, kept as the others. */
-    private findLitGroup: (this: void, spellId: number) => string | undefined = () => undefined;
+    /** The spell a proc's look row lit at the last look glows on (see useProcLooks). */
+    private findLookSpell: (this: void, lookRow: number) => number | undefined = () => undefined;
     /** Does a look of the spell put its glow on the icons alone (see isGlowOnIconsAlone)? Kept as the looks are. */
     private iconsAlone = new LuaMap<number, boolean>();
     /** The rows of the groups of the proc rules, by IDs made up for them. */
@@ -74,9 +74,9 @@ export class StyleService {
         this.findTotemRow = findTotemRow;
     }
 
-    /** A proc lit by a proc rule of a group shows that group's row's look ("Revenge (dodge)"), not the spell's own. */
-    useProcGroups(findLitGroup: (this: void, spellId: number) => string | undefined): void {
-        this.findLitGroup = findLitGroup;
+    /** A proc lit by a row of the proc rules is that row's look row ("Revenge (dodge)"): this says the spell it glows on. */
+    useProcLooks(findLookSpell: (this: void, lookRow: number) => number | undefined): void {
+        this.findLookSpell = findLookSpell;
     }
 
     /** A setting (a look, a food learned) or the spells (their names) changed: the looks are worked out anew. */
@@ -99,18 +99,15 @@ export class StyleService {
         return isAlone;
     }
 
-    /** The look a glow shows now: the one of its row, or for a proc lit by a rule of a group, the group's row's. */
+    /** The look a glow shows now: the one of its row (for a proc lit by a named row of the proc rules, that row's own). */
     getShownStyle(reminderType: ReminderType, spellId: number): Style {
-        const group = reminderType === "proc" ? this.findLitGroup(spellId) : undefined;
-        return group === undefined ? this.getStyle(reminderType, spellId) : this.getGroupStyle(spellId, group);
+        return this.getStyle(reminderType, spellId);
     }
 
-    /**
-     * The look of a group's row of a proc: what the player set for "proc:<spell> (<group>)", else the Proc type's. A row of
-     * its own, as the spell's: it does not take what the player set for the spell.
-     */
-    getGroupStyle(spellId: number, group: string): Style {
-        return this.getStyle("proc", this.findGroupRowId(spellId, group));
+    /** The spell a shown reminder glows on and names: a proc's look row's (a group's row is no spell), else itself. */
+    findShownSpell(reminderType: ReminderType, id: number): number {
+        if (reminderType !== "proc") return id;
+        return this.findLookSpell(id) ?? this.groupRows.findGroup(id)?.spellId ?? id;
     }
 
     /** The row of a spell's group of the proc rules: one for every rank of the spell (by its name). */

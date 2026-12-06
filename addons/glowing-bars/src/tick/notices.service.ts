@@ -236,7 +236,13 @@ export class NoticesService {
             const style = this.styles.getShownStyle(reminderType, id);
             if (!style.isMessageOn) continue;
             const color = style.messageColor ?? style.color;
-            const words = this.findWords(reminderType, id, style, text, this.spells.getSpellLabel(id));
+            const words = this.findWords(
+                reminderType,
+                id,
+                style,
+                text,
+                this.spells.getSpellLabel(this.styles.findShownSpell(reminderType, id)),
+            );
             const same = added.find((line) => line.words === words.words && line.color.join(",") === color.join(","));
             if (same === undefined) {
                 added.push({

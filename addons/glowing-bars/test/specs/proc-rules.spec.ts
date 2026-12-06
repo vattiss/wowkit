@@ -184,13 +184,13 @@ describe("Arcane Missiles by the proc rules", () => {
             spellStyles: { "proc:Arcane Missiles (clearcasting)": { glowPercent: 40 } },
         };
         expect(createMage(saved, [[CLEARCASTING, "Clearcasting"]]).glowAlphasOn(1)).toEqual([0.4]);
-        // Missile Barrage first: its rule is of a lower number, the spell's own look
+        // Both lit: two rows, each in its own look; no rule ranks them
         expect(
             createMage(saved, [
                 [BARRAGE, MISSILE_BARRAGE],
                 [CLEARCASTING, "Clearcasting"],
             ]).glowAlphasOn(1),
-        ).toEqual([1]);
+        ).toEqual([1, 0.4]);
     });
 });
 
