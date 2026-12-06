@@ -17,9 +17,10 @@ import type { ProcRuleSet } from "../glows/proc-rows.interface";
 import { describeRuleSet } from "./proc-rule-words";
 import { findRuleSetNote, type NoteGame } from "./proc-row-notes";
 import { AT, createSetLine, fillSetLine, LINE_HEIGHT, type LineActions, type SetLine } from "./proc-row-set-line";
-import { STARTING_POINTS } from "./proc-condition-choices";
+import { isForItems, STARTING_POINTS } from "./proc-condition-choices";
 import { ProcRuleEditor } from "./proc-rule-editor";
 import type { EditorGame } from "./proc-condition-line";
+import { describeRowSpell } from "../glows/proc-look-row";
 
 const WINDOW_NAME = "GlowingBarsProcRow";
 const WIDTH = 620;
@@ -108,7 +109,11 @@ export class ProcRowWindow {
         for (let i = row.ruleSets.length; i < this.lines.length; i++) this.lines[i]!.frame.Hide();
         const isEmpty = row.ruleSets.length === 0;
         parts.none.SetShown(isEmpty);
-        for (const start of parts.starts) start.SetShown(isEmpty);
+        // A row on an item starts from what an item may ask alone
+        parts.starts.forEach((start, index) => {
+            start.SetShown(isEmpty);
+            start.SetEnabled(row.itemId === undefined || isForItems(STARTING_POINTS[index]!.conditions));
+        });
         parts.undo.SetShown(this.deleted?.rowId === row.id);
         parts.defaults.SetShown(!isOwn && this.edits.isChanged(row.id));
         parts.deleteRow.SetShown(isOwn);
@@ -120,7 +125,7 @@ export class ProcRowWindow {
     private findTitle(): string {
         const row = this.rowId !== undefined ? this.edits.findRow(this.rowId) : undefined;
         if (row === undefined) return "";
-        const label = this.editorGame.spells.getSpellLabel(row.spellId) ?? string.format("%d", row.spellId);
+        const label = describeRowSpell(this.editorGame.spells, row.spellId) ?? string.format("%d", row.spellId);
         return row.name !== undefined ? `${label} (${row.name})` : label;
     }
 
@@ -137,6 +142,10 @@ export class ProcRowWindow {
     }
 
     /** The editor on the rule set at this place (none: a new one of these conditions). */
+    private isItemRow(): boolean {
+        return this.rowId !== undefined && this.edits.findRow(this.rowId)?.itemId !== undefined;
+    }
+
     private openEditor(index: number | undefined, conditions?: ProcRuleSet["conditions"]): void {
         const row = this.rowId !== undefined ? this.edits.findRow(this.rowId) : undefined;
         if (row === undefined) return;
@@ -178,6 +187,8 @@ export class ProcRowWindow {
                 label: this.locale.getText(point.text),
                 isChosen: () => false,
                 choose: () => this.openEditor(undefined, point.conditions),
+                isDisabled: this.isItemRow() && !isForItems(point.conditions),
+                reason: this.locale.getText("REASON_NEEDS_SPELL"),
             })),
         );
         add.Show();

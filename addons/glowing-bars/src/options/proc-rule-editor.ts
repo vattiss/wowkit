@@ -48,6 +48,10 @@ export class ProcRuleEditor implements LineOwner {
     ) {}
 
     /** Opens on the rule set at this place of the row (none: a new one, of these conditions). */
+    isForItem(): boolean {
+        return this.rowId !== undefined && this.edits.findRow(this.rowId)?.itemId !== undefined;
+    }
+
     open(rowId: string, title: string, index: number | undefined, conditions: ProcCondition[]): void {
         const parts = this.parts ?? this.createParts();
         this.rowId = rowId;

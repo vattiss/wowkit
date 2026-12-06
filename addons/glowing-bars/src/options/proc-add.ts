@@ -1,8 +1,8 @@
 // The add row of the Procs tab while the proc rules are on (beta): a Name box beside the ID, and an ID box that also takes a
-// spell's name, a shift-clicked link (the chat's InsertLink, hooked) or a spell dropped from the spellbook. Adding makes a
-// row of the player's, saved in the proc rows only, and opens its rules window on the starting points. Off, the add row is
-// as it was.
-import type { SpellsService } from "@wowkit/wow";
+// spell's or an item's name, a shift-clicked link (the chat's InsertLink, hooked) or a spell or an item dropped from the
+// spellbook or the bags. A number is a spell's ID where a spell has it, else an item's. Adding makes a row of the player's,
+// saved in the proc rows only, and opens its rules window on the starting points. Off, the add row is as it was.
+import { findItemByName, getItemButtonKey, isKnownItem, type SpellsService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { ProcRulesService } from "../glows/proc-rules.service";
 import type { ProcRowsEdits } from "../glows/proc-rows-edits";
@@ -12,8 +12,15 @@ const NAME_WIDTH = 110;
 /** What the ID box takes: an ID, or a link or name for a proc row. */
 const ID_LETTERS = 7;
 const LINK_LETTERS = 255;
-/** A spell's ID in a link ("|Hspell:6343:0|h[Thunder Clap]|h"). */
+/** A spell's ID in a link ("|Hspell:6343:0|h[Thunder Clap]|h"), and an item's ("|Hitem:8008::::|h[Mana Ruby]|h"). */
 const LINK_PATTERN = "|Hspell:(%d+)";
+const ITEM_LINK_PATTERN = "|Hitem:(%d+)";
+
+/** What a row is added for: a spell, or an item (its button key, and the item). */
+interface AddTarget {
+    spellId: number;
+    itemId?: number;
+}
 /** A spell's name, its rank in brackets after it taken off ("Thunder Clap (Rank 2)"). */
 const RANKED_NAME_PATTERN = "^(.-)%s*%(.*%)$";
 
@@ -65,35 +72,54 @@ export class ProcAdd {
 
     /** Adds the row of what was typed and opens its window; else what is wrong, for the table to say. */
     add(text: string): string | undefined {
-        const spellId = this.findSpellId(strtrim(text));
-        if (spellId === undefined) return string.format(this.locale.getText("MSG_UNKNOWN_SPELL_NAME"), text);
+        const target = this.findTarget(strtrim(text));
+        if (target === undefined) return string.format(this.locale.getText("MSG_UNKNOWN_SPELL_NAME"), text);
         const typed = strtrim(this.nameBox?.GetText() ?? "");
-        const rowId = this.edits.addOwnRow(spellId, typed !== "" ? typed : undefined);
+        const rowId = this.edits.addOwnRow(target.spellId, typed !== "" ? typed : undefined, target.itemId);
         if (rowId === undefined) return this.locale.getText("MSG_ROW_NAME_TAKEN");
         this.nameBox?.SetText("");
         this.window.open(rowId);
         return undefined;
     }
 
-    /** The spell of an ID, a link or a name (the player's, any rank); none the game knows of. */
-    private findSpellId(text: string): number | undefined {
+    /** The spell or the item of an ID, a link or a name (a spell the player's, any rank); none the game knows of. */
+    private findTarget(text: string): AddTarget | undefined {
+        const [itemLinked] = string.match(text, ITEM_LINK_PATTERN);
+        if (itemLinked !== undefined) return this.findItem(tonumber(itemLinked));
         const [linked] = string.match(text, LINK_PATTERN);
         const typed = tonumber(linked ?? text);
-        if (typed !== undefined) return this.spells.getSpellName(typed) !== undefined ? typed : undefined;
+        if (typed !== undefined) {
+            if (this.spells.getSpellName(typed) !== undefined) return { spellId: typed };
+            return linked === undefined ? this.findItem(typed) : undefined;
+        }
         const [unranked] = string.match(text, RANKED_NAME_PATTERN);
-        return this.spells.resolveFromName(unranked ?? text);
+        const spellId = this.spells.resolveFromName(unranked ?? text);
+        return spellId !== undefined ? { spellId } : this.findItem(findItemByName(text));
     }
 
-    /** A shift-click on a spell while the ID box has the focus puts the spell's link in it. */
+    private findItem(itemId: number | undefined): AddTarget | undefined {
+        return itemId !== undefined && isKnownItem(itemId) ? { spellId: getItemButtonKey(itemId), itemId } : undefined;
+    }
+
+    /** A shift-click on a spell or an item while the ID box has the focus puts its link in it. */
     private takeLink(link: string): void {
-        if (this.idBox?.HasFocus() === true && string.match(link, LINK_PATTERN)[0] !== undefined) this.idBox.SetText(link);
+        const isLink = string.match(link, LINK_PATTERN)[0] !== undefined || string.match(link, ITEM_LINK_PATTERN)[0] !== undefined;
+        if (this.idBox?.HasFocus() === true && isLink) this.idBox.SetText(link);
     }
 
-    /** A spell dropped on the ID box from the spellbook: its ID goes in. */
+    /** A spell dropped on the ID box from the spellbook: its ID goes in; an item from the bags: its link (an ID could be a spell's). */
     private takeDrop(box: EditBox): void {
-        const [cursorType, , , spellId] = (GetCursorInfo as unknown as () => LuaMultiReturn<[string?, unknown?, unknown?, number?]>)();
-        if (cursorType !== "spell" || spellId === undefined) return;
+        const [cursorType, itemId, itemLink, spellId] = (
+            GetCursorInfo as unknown as () => LuaMultiReturn<[string?, number?, string?, number?]>
+        )();
+        const text =
+            cursorType === "spell" && spellId !== undefined
+                ? string.format("%d", spellId)
+                : cursorType === "item" && itemId !== undefined
+                  ? (itemLink ?? string.format("|Hitem:%d|h", itemId))
+                  : undefined;
+        if (text === undefined) return;
         ClearCursor();
-        box.SetText(string.format("%d", spellId));
+        box.SetText(text);
     }
 }

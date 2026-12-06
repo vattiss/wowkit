@@ -18,6 +18,7 @@ import { buildGroupSwitchKey } from "./proc-rules.interface";
 import type { ConvertContext } from "./proc-rows-convert";
 import type { ProcRow, SavedProcRows } from "./proc-rows.interface";
 import { decideNewRows } from "./proc-rows-offers";
+import { describeRowSpell } from "./proc-look-row";
 import { convertOldRules, hasOldRules, type OldRuleSettings } from "./proc-rows-saved";
 import { BUILT_IN_PROC_ROWS } from "./proc-rows.constants";
 import { listEngineRows, type EngineCondition, type EngineRow } from "./proc-rows-engine";
@@ -231,7 +232,7 @@ export class ProcRulesService {
 
     /** The switch of a named row on the Procs tab, by its spell's name ("group:Revenge:dodge"). */
     private findSwitchKey(row: ProcRow): string {
-        return buildGroupSwitchKey(this.spells.getSpellLabel(row.spellId) ?? string.format("%d", row.spellId), row.name ?? "");
+        return buildGroupSwitchKey(describeRowSpell(this.spells, row.spellId) ?? string.format("%d", row.spellId), row.name ?? "");
     }
 
     /**
@@ -363,7 +364,7 @@ export class ProcRulesService {
 
     /** Is the row of the spell's group switched off on the Procs tab? */
     private isGroupOff(spellId: number, group: string): boolean {
-        const name = this.spells.getSpellLabel(spellId) ?? string.format("%d", spellId);
+        const name = describeRowSpell(this.spells, spellId) ?? string.format("%d", spellId);
         return this.settings.get("enabledSpells")[buildGroupSwitchKey(name, group)] === false;
     }
 }

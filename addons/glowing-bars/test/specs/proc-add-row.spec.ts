@@ -40,7 +40,7 @@ describe("the add row of the Procs tab with the proc rules on", () => {
     it("takes a spell's link, and refuses a spell not found and a name the spell has already", () => {
         const world = openProcs([]);
         addRow(world, "Nonsense", "");
-        expect(world.notice()).toContain("No spell found for 'Nonsense'");
+        expect(world.notice()).toContain("No spell or item found for 'Nonsense'");
         const link = `|cff71d5ff|Hspell:${HAMMER.id}:0|h[${HAMMER.name}]|h|r`;
         addRow(world, link, "");
         expect(world.notice()).toContain("This spell has a row of that name already.");

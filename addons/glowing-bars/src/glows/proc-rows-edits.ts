@@ -7,6 +7,7 @@ import type { StyleService } from "../settings/style.service";
 import { buildGroupSwitchKey } from "./proc-rules.interface";
 import type { ProcRulesService } from "./proc-rules.service";
 import { findBuiltInRow } from "./proc-rows-saved";
+import { describeRowSpell } from "./proc-look-row";
 import {
     buildOwnRowId,
     copyRuleSets,
@@ -78,15 +79,18 @@ export class ProcRowsEdits {
         });
     }
 
-    /** A new row of the player's for the spell, of no rule set yet; its ID, or none when the spell has a row of that name. */
-    addOwnRow(spellId: number, name: string | undefined): string | undefined {
+    /**
+     * A new row of the player's for the spell (or the item: its key, and the item), of no rule set yet; its ID, or none when
+     * the spell has a row of that name.
+     */
+    addOwnRow(spellId: number, name: string | undefined, itemId?: number): string | undefined {
         const saved = this.copySaved();
         const isTaken = saved.own.some((row) => row.spellId === spellId && row.name === name);
         if (isTaken || this.procRules.findRow(spellId, name) !== undefined) return undefined;
         let next = 1;
         while (saved.own.some((row) => row.id === buildOwnRowId(next))) next++;
         const id = buildOwnRowId(next);
-        saved.own.push({ id, spellId, name, ruleSets: [] });
+        saved.own.push({ id, spellId, itemId, name, ruleSets: [] });
         this.settings.change("procRows", saved);
         return id;
     }
@@ -180,7 +184,7 @@ export class ProcRowsEdits {
     /** The look and switch of the spell's row of the old name go to the row of the new one (none: the spell's own row). */
     private changeLookName(spellId: number, oldName: string | undefined, newName: string | undefined): void {
         const spellKey = this.styles.getSpellKey(spellId);
-        const label = this.spells.getSpellLabel(spellId) ?? string.format("%d", spellId);
+        const label = describeRowSpell(this.spells, spellId) ?? string.format("%d", spellId);
         const buildLookKey = (name: string | undefined) => (name !== undefined ? `proc:${spellKey} (${name})` : `proc:${spellKey}`);
         const buildSwitchKey = (name: string | undefined) =>
             name !== undefined ? buildGroupSwitchKey(label, name) : string.format("%d", spellId);

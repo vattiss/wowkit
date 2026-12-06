@@ -1,7 +1,8 @@
 // The rows of the table of looks: the types of reminder (their default look), and the spells of the player's class that
 // can have a look of their own: the buffs, the weapon buffs, the seals, the gathering trackings, the cooldowns, the procs, the group buffs with a reagent, and
 // every spell of the book that has ranks. Plain lists; the window draws them.
-import { type PlayerService, type SpellsService, buildNameKey, getItemButtonKey, readItemLook } from "@wowkit/wow";
+import { type PlayerService, type SpellsService, buildNameKey, findButtonKeyItem, getItemButtonKey, readItemLook } from "@wowkit/wow";
+import { describeRowSpell } from "../glows/proc-look-row";
 import { Warrior } from "@wowkit/wow-data";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { GlowCuesService } from "../glows/glow-cues.service";
@@ -154,12 +155,22 @@ export class StyleRowsService {
                     added.push({ reminderType, id, extra: { isAdded: true, ...this.describeAddedReagentSpell(reminderType, id) } });
                     continue;
                 }
-                const { name, iconId } = readItemLook(id);
-                const extra = { isAdded: true, itemId: id, label: name ?? string.format("%d", id), iconId };
-                added.push({ reminderType, id: getItemButtonKey(id), extra });
+                added.push({ reminderType, id: getItemButtonKey(id), extra: { isAdded: true, ...this.describeItem(id) } });
             }
         }
         return added;
+    }
+
+    /** An item's row: the item, its name and icon (its learned state is none: an item is had, not learned). */
+    private describeItem(itemId: number): Partial<StyleRow> {
+        const { name, iconId } = readItemLook(itemId);
+        return { itemId, label: name ?? string.format("%d", itemId), iconId };
+    }
+
+    /** A named proc row's look row: the icon and learned state of its spell, or the icon of its item. */
+    private describeProcRowLook(itemId: number | undefined, spellId: number): { iconId: number | undefined; isLearned?: boolean } {
+        if (itemId !== undefined) return { iconId: readItemLook(itemId).iconId };
+        return { iconId: this.spells.getSpellInfo(spellId)?.iconID, isLearned: this.spells.isLearned(spellId) };
     }
 
     /** The spells of the class that can have a look of their own, by type, then by name. A spell is listed once. */
@@ -189,7 +200,11 @@ export class StyleRowsService {
             });
         };
         const addListed = (reminderType: ReminderType, listId: number | undefined, suffix?: string) => {
-            if (listId !== undefined) add(reminderType, this.addedSpells.getEffectiveId(listId), { listId }, suffix);
+            if (listId === undefined) return;
+            // A proc row on an item: the row goes by the item's key, under its name and icon
+            const itemId = findButtonKeyItem(listId);
+            if (itemId !== undefined) add(reminderType, listId, { listId, ...this.describeItem(itemId) });
+            else add(reminderType, this.addedSpells.getEffectiveId(listId), { listId }, suffix);
         };
         for (const [reminderType, ids] of this.listListedIds()) for (const id of ids) addListed(reminderType, id);
         for (const reminderType of ["readyCooldown", "utilityCooldown", "proc"] as const) {
@@ -281,9 +296,8 @@ export class StyleRowsService {
             rows.push({
                 reminderType: "proc",
                 spellId: rowId,
-                label: `${this.spells.getSpellLabel(procRow.spellId) ?? ""} (${group})`,
-                iconId: this.spells.getSpellInfo(procRow.spellId)?.iconID,
-                isLearned: this.spells.isLearned(procRow.spellId),
+                label: `${describeRowSpell(this.spells, procRow.spellId) ?? ""} (${group})`,
+                ...this.describeProcRowLook(procRow.itemId, procRow.spellId),
                 sharesIdOf: procRow.spellId,
                 isGroupRow: true,
                 group,

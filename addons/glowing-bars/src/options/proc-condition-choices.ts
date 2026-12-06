@@ -3,7 +3,7 @@
 // the Cooldown Manager lists for the spells the player knows).
 import type { CooldownViewerService, SpellsService } from "@wowkit/wow";
 import type { TextKey } from "../locale/texts.constants";
-import { HIDDEN_TYPES, PERCENT_TYPES, type ProcConditionType } from "../glows/proc-rules.interface";
+import { HIDDEN_TYPES, ITEM_CONDITION_TYPES, PERCENT_TYPES, type ProcConditionType } from "../glows/proc-rules.interface";
 import { BUILT_IN_PROC_ROWS } from "../glows/proc-rows.constants";
 import type { ProcCondition, ProcRow } from "../glows/proc-rows.interface";
 
@@ -31,6 +31,11 @@ export const OFFERED_TYPES: ProcConditionType[] = [
 export interface StartingPoint {
     text: TextKey;
     conditions: ProcCondition[];
+}
+
+/** Can a row on an item start from it: does it ask only what an item may (see ITEM_CONDITION_TYPES)? */
+export function isForItems(conditions: ProcCondition[]): boolean {
+    return conditions.every((condition) => ITEM_CONDITION_TYPES.includes(condition.type));
 }
 
 export const STARTING_POINTS: StartingPoint[] = [

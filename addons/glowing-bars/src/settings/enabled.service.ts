@@ -8,6 +8,7 @@ import type { StyleRow } from "../options/style-rows.service";
 import type { ClassBuffsService } from "../reminders/class-buffs.service";
 import { changeRankSwitch, isRankSwitchedOff } from "./rank-switches";
 import type { AddonSettingsService, ReminderType } from "./settings.interface";
+import { describeRowSpell } from "../glows/proc-look-row";
 
 /** The setting that switches a type of reminder on. */
 const TYPE_SWITCHES = {
@@ -70,7 +71,7 @@ export class EnabledService {
     private getGlowKey(row: StyleRow, spellId: number): string {
         // A group's row of the proc rules: by its spell and group, its ID is made up for the session
         if (row.group !== undefined && row.sharesIdOf !== undefined) {
-            return buildGroupSwitchKey(this.spells.getSpellLabel(row.sharesIdOf) ?? string.format("%d", row.sharesIdOf), row.group);
+            return buildGroupSwitchKey(describeRowSpell(this.spells, row.sharesIdOf) ?? string.format("%d", row.sharesIdOf), row.group);
         }
         // A debuff has a switch of its own: its spell may be a proc of the rules too (Shadow Word: Pain)
         if (row.reminderType === "missingDebuff") return buildDebuffSwitchKey(row.listId ?? spellId);

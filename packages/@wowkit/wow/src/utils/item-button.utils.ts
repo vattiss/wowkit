@@ -16,6 +16,12 @@ export function findButtonKeyItem(key: number): number | undefined {
     return key > ITEM_BUTTON_KEYS ? key - ITEM_BUTTON_KEYS : undefined;
 }
 
+/** The item of this name, of those the client has seen (in the bags, or met since the login); undefined for none. */
+export function findItemByName(name: string): number | undefined {
+    const [didRead, id] = attemptMulti(() => C_Item.GetItemInfoInstant(name));
+    return didRead ? getReadableId(id) : undefined;
+}
+
 /** Does the client know an item by this ID? */
 export function isKnownItem(itemId: number): boolean {
     const [didRead, id] = attemptMulti(() => C_Item.GetItemInfoInstant(itemId));

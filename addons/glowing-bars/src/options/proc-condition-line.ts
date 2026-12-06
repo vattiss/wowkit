@@ -5,7 +5,7 @@ import { connectChoiceMenu, type MenuChoice } from "@wowkit/ui";
 import type { CooldownViewerService, PlayerService, SpellsService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import { MAX_GATES } from "../glows/hidden-gates";
-import type { ProcConditionType } from "../glows/proc-rules.interface";
+import { ITEM_CONDITION_TYPES, type ProcConditionType } from "../glows/proc-rules.interface";
 import type { ProcCondition } from "../glows/proc-rows.interface";
 import { CHOSEN_TYPES, createCondition, isBuffType, isCompared, OFFERED_TYPES } from "./proc-condition-choices";
 import { CREATURE_TEXTS, describeType, describeValue, isAtLeast, ROLE_TEXTS } from "./proc-rule-words";
@@ -24,6 +24,8 @@ export interface LineOwner {
     listConditions(): ProcCondition[];
     changeCondition(index: number, condition: ProcCondition | undefined): void;
     listBuffIds(): number[];
+    /** Is the rule set of a row on an item (a condition of a spell lights nothing on it)? */
+    isForItem(): boolean;
 }
 
 export const CONDITION_HEIGHT = 44;
@@ -150,21 +152,26 @@ export class ConditionLine {
         ];
     }
 
-    /** Each type the editor offers; one the game decides greyed once 3 others are, a stance greyed with no stance bar. */
+    /**
+     * Each type the editor offers; one the game decides greyed once 3 others are, a stance greyed with no stance bar, one of a
+     * spell greyed on an item's row.
+     */
     private listTypeChoices(): MenuChoice[] {
         const condition = this.findCondition();
         const { locale, player } = this.owner.game;
         const others = this.owner.listConditions().filter((other, at) => at !== this.index && isCompared(other.type)).length;
         const hasForms = player.listShapeshiftForms().length > 0;
+        const isItem = this.owner.isForItem();
         const choices = OFFERED_TYPES.map((offered): MenuChoice => {
             const isFull = isCompared(offered) && others >= MAX_GATES;
             const isFormless = offered === "myStance" && !hasForms;
+            const isSpellOnly = isItem && !ITEM_CONDITION_TYPES.includes(offered);
             return {
                 label: describeType(offered, locale),
                 isChosen: () => condition.type === offered,
                 choose: () => this.changeType(offered),
-                isDisabled: isFull || isFormless,
-                reason: locale.getText(isFull ? "REASON_MAX_GATES" : "REASON_NO_FORMS"),
+                isDisabled: isFull || isFormless || isSpellOnly,
+                reason: locale.getText(isSpellOnly ? "REASON_NEEDS_SPELL" : isFull ? "REASON_MAX_GATES" : "REASON_NO_FORMS"),
             };
         });
         const tree = { label: describeType("myTree", locale), isChosen: () => condition.type === "myTree", choose: () => undefined };

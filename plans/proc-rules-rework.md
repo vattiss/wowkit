@@ -393,7 +393,10 @@ between: a public beta has either the old proc rules whole or the new ones whole
      lights nothing on an item. Both paths: the tick's (readable) and the game's in a fight (health, mana). Done 2026-12-06: the item's cooldown is read by its key
      (`CooldownsService.readCooldown`); an item none of which is left glows nowhere, on either path.
    - **B. The UI.** The add row takes an item (ID, link, a drop from the bags); the item's row on the Procs tab (its
-     name and icon); the editor greys what needs a spell ("needs a spell"); the tooltip line.
+     name and icon); the editor greys what needs a spell ("needs a spell"); the tooltip line. Done 2026-12-06: a number
+     is a spell's ID where a spell has it, else an item's; a name is a spell's first, else an item's the game has seen
+     (`findItemByName`); an item dropped from the bags puts its link in (its ID could be a spell's). The window's starting
+     points and the editor's types grey with "needs a spell"; the item's tooltip has the glow line (by its key).
    - **C. The built-in item rows**, offered like the new spell rows: Mage: the mana gem at low mana (one row a gem:
      Agate, Jade, Citrine, Ruby); everyone: Healthstone at low health (its IDs checked on Wowhead Forever first).
    - **D.** Spell ready and combo points, if readable; else to a later beta.
