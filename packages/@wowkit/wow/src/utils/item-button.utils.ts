@@ -11,6 +11,11 @@ export function getItemButtonKey(itemId: number): number {
     return ITEM_BUTTON_KEYS + itemId;
 }
 
+/** The item a button key is of (see getItemButtonKey); undefined for a spell's ID. */
+export function findButtonKeyItem(key: number): number | undefined {
+    return key > ITEM_BUTTON_KEYS ? key - ITEM_BUTTON_KEYS : undefined;
+}
+
 /** Does the client know an item by this ID? */
 export function isKnownItem(itemId: number): boolean {
     const [didRead, id] = attemptMulti(() => C_Item.GetItemInfoInstant(itemId));

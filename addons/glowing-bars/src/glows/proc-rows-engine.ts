@@ -1,5 +1,6 @@
 // The proc rows the engine reads: the addon's built-in rows of the class as the player left them (a deleted one gone, a
 // changed one with the player's rule sets), then the player's own. Plain logic, no game calls.
+import { ITEM_CONDITION_TYPES } from "./proc-rules.interface";
 import { RANGE_FALLBACK_SPELLS } from "./proc-rows.constants";
 import type { ProcCondition, ProcRow, ProcRuleSet, SavedProcRows } from "./proc-rows.interface";
 
@@ -23,6 +24,13 @@ export interface EngineRow extends ProcRow {
 
 function markRuleSets(ruleSets: ProcRuleSet[], mark: (this: void, condition: ProcCondition) => EngineCondition): EngineRuleSet[] {
     return ruleSets.map((ruleSet) => ({ ...ruleSet, conditions: ruleSet.conditions.map((condition) => mark(condition)) }));
+}
+
+/** A row on an item: a rule set that asks anything of a spell lights nothing (the engine's copy is off; the saved one stays). */
+function markItemRow(row: EngineRow): EngineRow {
+    if (row.itemId === undefined) return row;
+    const isForItem = (ruleSet: EngineRuleSet) => ruleSet.conditions.every((condition) => ITEM_CONDITION_TYPES.includes(condition.type));
+    return { ...row, ruleSets: row.ruleSets.map((ruleSet) => (isForItem(ruleSet) ? ruleSet : { ...ruleSet, isOff: true })) };
 }
 
 /** The buffs a built-in row asks for as the addon made it: short procs, which the memory must not keep up. */
@@ -50,9 +58,9 @@ export function listEngineRows(builtInRows: ProcRow[], saved: SavedProcRows): En
             if (condition.type === "buff" && !defaultBuffs.includes(condition.value ?? 0)) return { ...condition, isOwn: true };
             return isRangeFallback && condition.type === "targetType" ? { ...condition, isRangeFallback: true } : condition;
         });
-        rows.push({ ...row, ruleSets, isChanged: saved.changed[row.id] !== undefined ? true : undefined });
+        rows.push(markItemRow({ ...row, ruleSets, isChanged: saved.changed[row.id] !== undefined ? true : undefined }));
     }
     for (const row of saved.own)
-        rows.push({ ...row, ruleSets: markRuleSets(row.ruleSets, (condition) => ({ ...condition, isOwn: true })) });
+        rows.push(markItemRow({ ...row, ruleSets: markRuleSets(row.ruleSets, (condition) => ({ ...condition, isOwn: true })) }));
     return rows;
 }

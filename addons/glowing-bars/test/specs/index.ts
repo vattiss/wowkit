@@ -148,4 +148,5 @@ import "./proc-add-row.spec";
 import "./proc-glow-reasons.spec";
 import "./proc-rows-new.spec";
 import "./proc-rows-lit-together.spec";
+import "./proc-rows-items.spec";
 import "./old-exports-import.spec";

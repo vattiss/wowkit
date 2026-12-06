@@ -385,7 +385,18 @@ between: a public beta has either the old proc rules whole or the new ones whole
      tick's procs are look rows (a spell's, a group's, a built-in one's own), each with its glow, sound, message, glow time
      and repeat; the tests of NOT and 2–4 in-combat conditions were there already (proc-rows-gates.spec.ts).
 4. **Items (M):** #110 with the mana gem suggestion; spell ready; combo points if readable. If it holds up the test of
-   the rest, it goes to a later beta whole.
+   the rest, it goes to a later beta whole. In parts, each reviewed before the next (decided 2026-12-06):
+   - **A. The engine.** An item row is a row whose `spellId` is the item's button key (`getItemButtonKey`, as Low
+     stock's rows are) with its `itemId` beside it (the repair makes the key from the ID): its glows, looks, switches
+     and sounds then go as a spell row's. It may glow while the item is in the bags and on a bar, off its cooldown.
+     Its conditions: my health, my mana, buff up (and stacks), role, stance; a rule set asking anything of a spell
+     lights nothing on an item. Both paths: the tick's (readable) and the game's in a fight (health, mana). Done 2026-12-06: the item's cooldown is read by its key
+     (`CooldownsService.readCooldown`); an item none of which is left glows nowhere, on either path.
+   - **B. The UI.** The add row takes an item (ID, link, a drop from the bags); the item's row on the Procs tab (its
+     name and icon); the editor greys what needs a spell ("needs a spell"); the tooltip line.
+   - **C. The built-in item rows**, offered like the new spell rows: Mage: the mana gem at low mana (one row a gem:
+     Agate, Jade, Citrine, Ruby); everyone: Healthstone at low health (its IDs checked on Wowhead Forever first).
+   - **D.** Spell ready and combo points, if readable; else to a later beta.
 5. Texts (short), Help, README, release notes; the issues answered.
 
 **Later (4.11+):** "Pick the best of 2–4" (only readable glows hold others back; members opt in; never items,

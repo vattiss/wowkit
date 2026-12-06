@@ -7,6 +7,8 @@
 // faded as the glow by the percent.
 import { Interval } from "@wowkit/core";
 import {
+    findButtonKeyItem,
+    isOutOfItem,
     readPlayerAuraStacks,
     tryCall,
     type ActionBarsService,
@@ -31,7 +33,7 @@ import { findGlowTargets } from "./glow-place";
 import { applyGates, MAX_GATES, type FrameGates, type GateSpec } from "./hidden-gates";
 import { PERCENT_TYPES } from "./proc-rules.interface";
 import type { ProcRulesService } from "./proc-rules.service";
-import { findLookRow, type LookRowGame } from "./proc-look-row";
+import { describeRowSpell, findLookRow, type LookRowGame } from "./proc-look-row";
 import type { EngineCondition, EngineRow, EngineRuleSet } from "./proc-rows-engine";
 import { evaluateRuleSet, isGameDecided } from "./proc-rows-evaluate";
 
@@ -141,7 +143,9 @@ export class HiddenRulesService {
      * on a bar. One on stacks need not be on a bar: its icon in the Cooldown Manager glows too (a buff's own, Unsealed Wrath).
      */
     private findReadySpell(listId: number, isOnPercent: boolean): number | undefined {
-        const spellId = this.spells.resolve(listId) ?? (isOnPercent ? undefined : listId);
+        // An item's key (a row on an item) stands for the item: on its buttons, off its own cooldown
+        const itemKey = findButtonKeyItem(listId) !== undefined ? listId : undefined;
+        const spellId = this.spells.resolve(listId) ?? itemKey ?? (isOnPercent ? undefined : listId);
         if (spellId === undefined || (isOnPercent && !this.actionBars.isOnBars(spellId))) return undefined;
         return this.glowCues.isOnCooldown(spellId) ? undefined : spellId;
     }
@@ -214,7 +218,7 @@ export class HiddenRulesService {
               : this.curves.getHealthAlpha(percent.type === "targetHealth" ? "target" : "player", at, side);
         if (alpha === undefined) return false;
         const choice = this.styles.getMessageTextChoice("proc", rowId);
-        const { words } = findWords(choice, style.messageText, this.locale.getText("TEXT_PROC"), this.spells.getSpellLabel(spellId));
+        const { words } = findWords(choice, style.messageText, this.locale.getText("TEXT_PROC"), describeRowSpell(this.spells, spellId));
         const text = this.styles.applyTextColor(style.messageColor ?? style.color, words);
         const place = { scale: this.settings.get("messageSize") / 100, top: this.settings.get("messageTop") };
         this.notice.showFadedText(text, alpha, place, TEXT_OWNER);
@@ -245,6 +249,8 @@ export class HiddenRulesService {
 
     private isBarShown(button: ActionButton): boolean {
         if (!this.settings.get("shouldGlowOnMacros") && this.actionBars.isMacroButton(button)) return false;
+        // An item none of which is left in the bags glows nowhere
+        if (isOutOfItem(this.actionBars, button)) return false;
         const bar = this.barKeys.getBarKey(button);
         return bar === undefined || this.settings.get("barsThatGlow")[bar] !== false;
     }

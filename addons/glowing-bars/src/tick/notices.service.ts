@@ -10,6 +10,7 @@ import type { TextKey } from "../locale/texts.constants";
 import type { AddonSettingsService, ReminderType, Style } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
 import { NOTICE_SECONDS, type ActionBarsService, type ClockService, type NoticeService, type Rgb, type SpellsService } from "@wowkit/wow";
+import { describeRowSpell } from "../glows/proc-look-row";
 import { findWords, type Words } from "./message-words";
 import { OlderRankBuffNotes } from "./older-rank-buff-notes";
 import { MessagesService } from "@wowkit/ui";
@@ -241,7 +242,7 @@ export class NoticesService {
                 id,
                 style,
                 text,
-                this.spells.getSpellLabel(this.styles.findShownSpell(reminderType, id)),
+                describeRowSpell(this.spells, this.styles.findShownSpell(reminderType, id)),
             );
             const same = added.find((line) => line.words === words.words && line.color.join(",") === color.join(","));
             if (same === undefined) {

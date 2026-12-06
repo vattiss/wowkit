@@ -1,6 +1,8 @@
 // The proc rows (the reworked proc rules, behind the beta switch): a row is a spell and an optional name on the Procs tab,
 // lit by its rule sets. The row glows while any of its rule sets holds (OR); a rule set holds while all of its conditions
-// do (AND); any condition may be negated (NOT). Rows stand alone: no order and no logic between them.
+// do (AND); any condition may be negated (NOT). Rows stand alone: no order and no logic between them. A row may light an
+// item instead of a spell (a mana gem): its spellId is then the item's button key, its glows and looks go as a spell's.
+import { getItemButtonKey } from "@wowkit/wow";
 import { PROC_CONDITION_TYPES, type ProcConditionType } from "./proc-rules.interface";
 
 /** One condition of a rule set: what it asks (its type, the old rules' kinds), and whether its answer is turned round. */
@@ -27,7 +29,10 @@ export interface ProcRuleSet {
 export interface ProcRow {
     /** Stable: "WARLOCK.shadowBolt" for a built-in row, "own.3" for one of the player's. */
     id: string;
+    /** The spell; for a row on an item, the item's button key (see getItemButtonKey). */
     spellId: number;
+    /** A row on an item: the item. */
+    itemId?: number;
     name?: string;
     ruleSets: ProcRuleSet[];
 }
@@ -122,14 +127,23 @@ export function repairRuleSets(ruleSets: unknown): ProcRuleSet[] {
     return repaired;
 }
 
-/** The player's rows kept: each with a spell and a stable ID of its own (a missing or repeated one gets the next free). */
+/** What a saved row lights: its spell, or its item (the key made from it); undefined for neither. */
+function readRowSpell(row: ProcRow): { spellId: number; itemId?: number } | undefined {
+    const itemId = tonumber(row.itemId);
+    if (itemId !== undefined) return { spellId: getItemButtonKey(itemId), itemId };
+    const spellId = tonumber(row.spellId);
+    return spellId !== undefined ? { spellId } : undefined;
+}
+
+/** The player's rows kept: each with a spell or an item and a stable ID of its own (a missing or repeated one gets the next free). */
 function repairOwnRows(rows: unknown): ProcRow[] {
     if (type(rows) !== "table") return [];
     const kept: ProcRow[] = [];
     const ids = new LuaSet<string>();
     let next = 1;
     for (const row of rows as ProcRow[]) {
-        if (type(row) !== "table" || tonumber(row.spellId) === undefined) continue;
+        const lit = type(row) === "table" ? readRowSpell(row) : undefined;
+        if (lit === undefined) continue;
         let id = type(row.id) === "string" && string.sub(row.id, 1, OWN_ROW_PREFIX.length) === OWN_ROW_PREFIX ? row.id : undefined;
         if (id === undefined || ids.has(id)) {
             while (ids.has(buildOwnRowId(next))) next++;
@@ -137,7 +151,7 @@ function repairOwnRows(rows: unknown): ProcRow[] {
         }
         ids.add(id);
         const name = type(row.name) === "string" ? string.match(row.name as string, "^%s*(.-)%s*$")[0] : undefined;
-        kept.push({ id, spellId: tonumber(row.spellId)!, name: name !== "" ? name : undefined, ruleSets: repairRuleSets(row.ruleSets) });
+        kept.push({ id, ...lit, name: name !== "" ? name : undefined, ruleSets: repairRuleSets(row.ruleSets) });
     }
     return kept;
 }

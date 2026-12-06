@@ -2,7 +2,7 @@
 // A trinket's use spell has no cooldown of its own: the item has it, so the item's is read.
 import { OnGameEvent } from "@wowkit/core";
 import { USE_SPELL_ITEMS } from "@wowkit/wow-data";
-import { findItemUseSpell } from "./utils/item-button.utils";
+import { findButtonKeyItem, findItemUseSpell } from "./utils/item-button.utils";
 import { attempt, attemptMulti } from "./utils/protected-call.utils";
 import { getReadable, getReadableId, isReadable } from "./utils/secret-value.utils";
 import { readTooltipCooldown } from "./utils/tooltip-cooldown.utils";
@@ -60,7 +60,8 @@ export class CooldownsService {
 
     /** The spell's cooldown now; the global cooldown alone counts as none. */
     readCooldown(spellId: number): CooldownRead {
-        const itemId = this.findUseItem(spellId);
+        // An item's button key (a proc row on an item) is the item's own cooldown
+        const itemId = findButtonKeyItem(spellId) ?? this.findUseItem(spellId);
         if (itemId !== undefined) {
             const [didRead, itemStart, itemDuration] = attemptMulti(() => C_Container.GetItemCooldown(itemId));
             return didRead ? this.buildRead(itemStart, itemDuration) : HIDDEN;

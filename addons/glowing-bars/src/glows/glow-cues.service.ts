@@ -11,6 +11,7 @@ import {
     type SpellsService,
     type CooldownViewerService,
     type UnitsService,
+    findButtonKeyItem,
     isSameName,
 } from "@wowkit/wow";
 import type { AddonSettingsService, AddableType, CooldownType } from "../settings/settings.interface";
@@ -299,8 +300,9 @@ export class GlowCuesService {
         const enabledSpells = this.settings.get("enabledSpells");
         for (const id of ids) {
             const effectiveId = this.addedSpells.getEffectiveId(id);
-            // A trinket's use spell is never learned: the item it is the use of counts
-            const learned = this.spells.resolve(effectiveId) ?? (this.tracker.hasItemCooldown(effectiveId) ? effectiveId : undefined);
+            // A trinket's use spell is never learned: the item it is the use of counts; an item's key (a proc row on it) is its own
+            const isItem = this.tracker.hasItemCooldown(effectiveId) || findButtonKeyItem(effectiveId) !== undefined;
+            const learned = this.spells.resolve(effectiveId) ?? (isItem ? effectiveId : undefined);
             if (learned === undefined || this.isCueSwitchedOff(id, isProc, enabledSpells)) continue;
             if (isOnBarsOnly && !this.actionBars.isOnBars(learned)) continue;
             found.push(learned);

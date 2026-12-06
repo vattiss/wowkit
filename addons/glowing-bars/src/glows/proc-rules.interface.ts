@@ -108,6 +108,9 @@ export interface BuiltInProcRule extends ProcRule {
  */
 export const HIDDEN_TYPES: ProcConditionType[] = ["targetHealth", "myHealth", "myMana", "buffStacks"];
 
+/** What a row on an item may ask: nothing of a spell (its range, cost, cast time, being usable), nor of a fight's events. */
+export const ITEM_CONDITION_TYPES: ProcConditionType[] = ["myHealth", "myMana", "buff", "buffStacks", "myRole", "myStance", "myTree"];
+
 /** The kinds on the health or the mana: their value is a percent. */
 export const PERCENT_TYPES: ProcConditionType[] = ["targetHealth", "myHealth", "myMana"];
 
