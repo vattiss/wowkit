@@ -34,6 +34,15 @@ const SAVED_BY_1_9_1: Saved = {
     glowOn: { "1719": false },
 };
 
+/** The spells' switches but those of the built-in item rows offered on the Procs tab (see proc-rows-built-in-items.spec.ts). */
+function readSwitches(settings: Saved): Record<string, unknown> {
+    const switches: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(settings.enabledSpells as Record<string, unknown>)) {
+        if (!key.startsWith("group:item:")) switches[key] = value;
+    }
+    return switches;
+}
+
 function load(saved: Saved): { world: World; settings: Saved } {
     const world = createWorld((state) => playAs(state, PRIEST), saved);
     world.advance(1);
@@ -59,7 +68,7 @@ describe("the settings saved by 1.9.1", () => {
         expect(settings.enabledBuffs).toEqual({ Fortitude: false });
         // The Holy Candle switched off, then split to the row of its spell (Prayer of Fortitude 1) at the login
         expect(settings.enabledReagents).toEqual({});
-        expect(settings.enabledSpells).toEqual({ "1719": false, "21562": false });
+        expect(readSwitches(settings)).toEqual({ "1719": false, "21562": false });
         expect(settings.fadedBars).toEqual({ "3": true });
     });
 
@@ -179,7 +188,7 @@ describe("old settings that make no sense", () => {
         expect(settings.addedSpells).toEqual([{ id: 2512, reminderType: "lowStock" }]);
         expect(settings.enabledRanks).toEqual({});
         expect(settings.barsThatGlow).toEqual({ trackedBars: false });
-        expect(settings.enabledSpells).toEqual({});
+        expect(readSwitches(settings)).toEqual({});
     });
 
     it("leave a working addon, even with whole tables that are no tables", () => {
