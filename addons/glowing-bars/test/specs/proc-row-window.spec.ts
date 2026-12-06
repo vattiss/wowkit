@@ -138,6 +138,25 @@ describe("the rules window of a row of the player's", () => {
         toggleTable();
     });
 
+    it("keeps the spell's own switch, its cooldown's too, when a row is named or its name taken away", () => {
+        const spellOff = { enabledSpells: { [`${HOLY_STRIKE.id}`]: false } };
+        const readSwitches = (world: ReturnType<typeof openProcs>) => world.getSavedSettings()!.enabledSpells as Record<string, unknown>;
+        const readNamed = (world: ReturnType<typeof openProcs>) =>
+            Object.entries(readSwitches(world))
+                .filter(([key]) => key.startsWith("group:") && key.endsWith(":mine"))
+                .map(([, isOn]) => isOn);
+        // Named: the row takes the switch's off with it, the spell keeps it
+        const named = openProcs([{ id: "own.1", spellId: HOLY_STRIKE.id, ruleSets: [USABLE] }], spellOff);
+        enterName(named, openWindow(named, HOLY_STRIKE.name), "mine");
+        expect([readSwitches(named)[`${HOLY_STRIKE.id}`], readNamed(named)]).toEqual([false, [false]]);
+        toggleTable();
+        // Its name taken away: the row's switch, on, leaves the spell's off as it was
+        const unnamed = openProcs(undefined, spellOff);
+        enterName(unnamed, openWindow(unnamed, MINE), "");
+        expect(readSwitches(unnamed)[`${HOLY_STRIKE.id}`]).toBe(false);
+        toggleTable();
+    });
+
     it("has no Delete row: the X of the row's Actions column deletes it once asked, and the window closes", () => {
         const world = openProcs();
         const window = openWindow(world, MINE);

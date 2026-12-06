@@ -214,8 +214,9 @@ export class ProcRowsEdits {
         looks[buildLookKey(newName)] = looks[buildLookKey(oldName)];
         looks[buildLookKey(oldName)] = undefined;
         const switches = { ...this.settings.get("enabledSpells") };
-        switches[buildSwitchKey(newName)] = switches[buildSwitchKey(oldName)];
-        switches[buildSwitchKey(oldName)] = undefined;
+        // The spell's own switch is its switch on the other tabs too (its cooldown's): copied to a name, never cleared or overwritten
+        if (newName !== undefined) switches[buildSwitchKey(newName)] = switches[buildSwitchKey(oldName)];
+        if (oldName !== undefined) switches[buildSwitchKey(oldName)] = undefined;
         this.settings.change("spellStyles", looks);
         this.settings.change("enabledSpells", switches);
     }
