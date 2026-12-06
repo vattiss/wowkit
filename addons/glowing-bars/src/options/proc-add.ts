@@ -47,6 +47,11 @@ export class ProcAdd {
         return this.procRules.isOn() && reminderType === "proc";
     }
 
+    /** The X of a proc the player added by its ID, the rules on or off: the row made of it goes too (see removeAddedProc). */
+    removeAddedProc(spellId: number): void {
+        this.edits.removeAddedProc(spellId);
+    }
+
     /** The Name box goes into the add row (placed by show); the ID box takes names and links from now on. */
     attach(frame: Frame, idBox: EditBox): void {
         this.idBox = idBox;

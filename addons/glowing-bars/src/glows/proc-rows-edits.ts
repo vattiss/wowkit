@@ -20,6 +20,11 @@ import {
 /** What a rule set says of itself in the rules window's columns. */
 export type RuleSetFlag = "isOff" | "isLogged";
 
+/** A row of no name on a spell, not an item: the one a proc added by its ID was converted to. */
+function isPlainSpellRow(row: ProcRow): boolean {
+    return row.name === undefined && row.itemId === undefined;
+}
+
 export class ProcRowsEdits {
     constructor(
         private readonly settings: AddonSettingsService,
@@ -150,6 +155,25 @@ export class ProcRowsEdits {
         const saved = this.copySaved();
         saved.own = saved.own.filter((row) => row.id !== rowId);
         this.settings.change("procRows", saved);
+    }
+
+    /**
+     * A proc the player added by its ID goes (any rank), and the row of theirs of no name on its spell with it: the
+     * conversion made that row of it, and one without the other would still glow. Its row on the Procs tab is the added one.
+     */
+    removeAddedProc(spellId: number): void {
+        const key = this.styles.getSpellKey(spellId);
+        // Not converted yet: the rows are made of the added spells each time
+        if (this.settings.get("procRows").isConverted) {
+            const saved = this.copySaved();
+            const kept = saved.own.filter((row) => !isPlainSpellRow(row) || this.styles.getSpellKey(row.spellId) !== key);
+            if (kept.length < saved.own.length) this.settings.change("procRows", { ...saved, own: kept });
+        }
+        const added = this.settings.get("addedSpells");
+        this.settings.change(
+            "addedSpells",
+            added.filter((spell) => spell.reminderType !== "proc" || this.styles.getSpellKey(spell.id) !== key),
+        );
     }
 
     /** Changes the row's rule sets: a built-in row's are kept only while they differ from the addon's. */

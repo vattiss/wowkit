@@ -324,10 +324,17 @@ export class ProcRulesService {
     private buildRows(): LuaMap<string, EngineRow[]> {
         const engineRows = listEngineRows(listClassRows(this.player.getClassToken()), this.readSavedRows());
         const byName = new LuaMap<string, EngineRow[]>();
-        // Only the spells with a rule set switched on, or added, have rows, as before: one whose rule sets are all off goes by the game
-        for (const row of engineRows)
+        // Only the spells with a rule set switched on, or added with a row, have rows: one whose rule sets are all off goes by
+        // the game; a proc added with no row (after the rules were converted) glows while the game calls it usable, as before
+        const rowKeys = new LuaSet<string>();
+        for (const row of engineRows) {
+            rowKeys.add(this.findSpellKey(row.spellId));
             if (row.ruleSets.some((ruleSet) => ruleSet.isOff !== true)) byName.set(this.findSpellKey(row.spellId), []);
-        for (const spellId of this.listAddedProcs()) byName.set(this.findSpellKey(spellId), byName.get(this.findSpellKey(spellId)) ?? []);
+        }
+        for (const spellId of this.listAddedProcs()) {
+            const key = this.findSpellKey(spellId);
+            if (rowKeys.has(key)) byName.set(key, byName.get(key) ?? []);
+        }
         this.hiddenRows = [];
         this.tableRows = engineRows;
         this.tableRowsByName = new LuaMap<string, EngineRow[]>();

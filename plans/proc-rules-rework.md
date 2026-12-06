@@ -295,7 +295,9 @@ starting point fills a new editor; there is no "Start from" inside it.
 - **The added spells** travel beside the settings (the string's `addedSpells`, a character's own list), and "proc" is
   an addable type (`ADDABLE_TYPES`): a proc the player added by ID on today's Procs tab. Each becomes an own row of no
   name, with one rule set that does what an added proc does today (to read in the code first; most likely "Usable"),
-  its look and switch kept. The same conversion runs where an import adds spells (`ProfileShare.addSpells`, and the
+  its look and switch kept. One added after the conversion has no row and glows while usable, as before; the X of
+  an added proc takes out the added spell and that row together (branch review, 2026-12-06). The same conversion runs
+  where an import adds spells (`ProfileShare.addSpells`, and the
   spells an imported profile leaves for the character that copies it, `importedAddedSpells`).
 - **An imported old string counts as a config**: the new built-in rows come in off and are offered on the Suggested
   card, as for a player who updates.
