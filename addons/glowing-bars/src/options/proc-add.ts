@@ -10,6 +10,8 @@ import type { ProcRowWindow } from "./proc-row-window";
 import { ITEM_LINK_PATTERN, SPELL_LINK_PATTERN } from "./id-drop";
 
 const NAME_WIDTH = 110;
+/** The Name word before its box. */
+const NAME_LABEL_WIDTH = 44;
 /** What the ID box takes: an ID, or a link or name for a proc row. */
 const ID_LETTERS = 7;
 const LINK_LETTERS = 255;
@@ -26,6 +28,8 @@ export class ProcAdd {
     private nameLabel: FontString | undefined;
     private nameBox: EditBox | undefined;
     private idBox: EditBox | undefined;
+    /** The add row the Name box is in. */
+    private row: Frame | undefined;
 
     constructor(
         private readonly locale: AddonLocale,
@@ -40,15 +44,14 @@ export class ProcAdd {
         return this.procRules.isOn() && reminderType === "proc";
     }
 
-    /** The Name box goes into the add row at x; the ID box takes names and links from now on. */
-    attach(frame: Frame, idBox: EditBox, x: number): void {
+    /** The Name box goes into the add row (placed by show); the ID box takes names and links from now on. */
+    attach(frame: Frame, idBox: EditBox): void {
         this.idBox = idBox;
+        this.row = frame;
         const label = frame.CreateFontString(undefined, "OVERLAY", "GameFontHighlightSmall");
-        label.SetPoint("LEFT", frame, "LEFT", x, 0);
         label.SetText(this.locale.getText("RULES_NAME"));
         const box = CreateFrame("EditBox", undefined, frame, "InputBoxTemplate");
         box.SetSize(NAME_WIDTH, 20);
-        box.SetPoint("LEFT", label, "RIGHT", 8, 0);
         box.SetAutoFocus(false);
         box.SetMaxLetters(40);
         box.SetScript("OnEnterPressed", () => box.ClearFocus());
@@ -56,13 +59,23 @@ export class ProcAdd {
         this.nameBox = box;
     }
 
-    /** The Name box shows, and the ID box takes more than digits, while the add row adds a proc row. */
-    show(reminderType: string): void {
+    /**
+     * The Name box shows at x, and the ID box takes more than digits, while the add row adds a proc row. How much of the row
+     * it takes (none while hidden).
+     */
+    show(reminderType: string, x: number): number {
         const isUsed = this.isUsed(reminderType);
         this.nameLabel?.SetShown(isUsed);
         this.nameBox?.SetShown(isUsed);
         this.idBox?.SetNumeric(!isUsed);
         this.idBox?.SetMaxLetters(isUsed ? LINK_LETTERS : ID_LETTERS);
+        const parent = this.row;
+        if (!isUsed || parent === undefined) return 0;
+        this.nameLabel?.ClearAllPoints();
+        this.nameLabel?.SetPoint("LEFT", parent, "LEFT", x, 0);
+        this.nameBox?.ClearAllPoints();
+        this.nameBox?.SetPoint("LEFT", parent, "LEFT", x + NAME_LABEL_WIDTH, 0);
+        return NAME_LABEL_WIDTH + NAME_WIDTH + 14;
     }
 
     /** Adds the row of what was typed and opens its window; else what is wrong, for the table to say. */

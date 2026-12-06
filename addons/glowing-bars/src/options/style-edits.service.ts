@@ -39,6 +39,10 @@ const ADD_TIPS: { [reminderType in AddableType]: TextKey } = {
     missingDebuff: "TIP_ADD_MISSING_DEBUFF",
 };
 
+/** The add row's ID box with the gap after it, and its type button. */
+const ID_ROOM = 110;
+const TYPE_WIDTH = 136;
+
 export class StyleEditsService {
     /** The types the add row offers (the tab's), and the one picked. */
     private addTypes: AddableType[] = ADDABLE_TYPES;
@@ -231,16 +235,14 @@ export class StyleEditsService {
         // A spell or an item dragged onto it, or shift-clicked: the ID the type picked takes
         connectIdDrop(box, (held) => writeAddRowId(held, this.chosenType, this.procAdd?.isUsed(this.chosenType) === true));
         const typeButton = CreateFrame("Button", undefined, frame, "UIPanelButtonTemplate");
-        typeButton.SetSize(136, 24);
-        typeButton.SetPoint("LEFT", frame, "LEFT", COLUMN.name.x + 110, 0);
-        // The tip says which ID the type picked takes: an item's for the low stock, a spell's for the others
-        this.showChosenType = () => {
-            const isItem = this.chosenType === "lowStock";
-            typeButton.SetText(this.locale.getText(TYPE_TEXTS[this.chosenType]));
-            tip.SetText(`${this.locale.getText(ADD_TIPS[this.chosenType])} ${this.locale.getText("TIP_ADD_IDS")}`);
-            this.addHeader?.SetText(this.locale.getText(isItem ? "HDR_TABLE_ADD_ITEM" : "HDR_TABLE_ADD_SPELL"));
-            this.procAdd?.show(this.chosenType);
-        };
+        typeButton.SetSize(TYPE_WIDTH, 24);
+        typeButton.SetPoint("LEFT", frame, "LEFT", COLUMN.name.x + ID_ROOM, 0);
+        const addButton = CreateFrame("Button", undefined, frame, "UIPanelButtonTemplate");
+        addButton.SetSize(80, 24);
+        addButton.SetText(this.locale.getText("BTN_ADD"));
+        this.procAdd?.attach(frame, box);
+        const parts = { frame, tip, typeButton, addButton };
+        this.showChosenType = () => this.fillAddRow(parts);
         connectChoiceMenu(typeButton, () =>
             this.addTypes.map((reminderType) => ({
                 label: this.locale.getText(TYPE_TEXTS[reminderType]),
@@ -252,12 +254,6 @@ export class StyleEditsService {
             })),
         );
         this.showChosenType();
-        const addButton = CreateFrame("Button", undefined, frame, "UIPanelButtonTemplate");
-        addButton.SetSize(80, 24);
-        addButton.SetPoint("LEFT", frame, "LEFT", COLUMN.name.x + 262, 0);
-        addButton.SetText(this.locale.getText("BTN_ADD"));
-        this.procAdd?.attach(frame, box, COLUMN.name.x + 352);
-        this.procAdd?.show(this.chosenType);
         addButton.SetScript("OnClick", () => {
             if (this.procAdd?.isUsed(this.chosenType) === true) return this.addProcRow(box, this.procAdd);
             const spellId = tonumber(box.GetText());
@@ -265,6 +261,26 @@ export class StyleEditsService {
             box.ClearFocus();
         });
         return frame;
+    }
+
+    /**
+     * The add row for the type picked: the type button only where the tab has more than one, the Name box of a proc row (the
+     * rules on), Add after them. The header and the tip say what it takes: an item's ID for the low stock, a spell's for the
+     * others, and for a proc row a spell or an item by its ID, name or link.
+     */
+    private fillAddRow(row: { frame: Frame; tip: FontString; typeButton: Button; addButton: Button }): void {
+        const isProcRow = this.procAdd?.isUsed(this.chosenType) === true;
+        const hasTypes = this.addTypes.length > 1;
+        row.typeButton.SetText(this.locale.getText(TYPE_TEXTS[this.chosenType]));
+        row.typeButton.SetShown(hasTypes);
+        const nameX = COLUMN.name.x + ID_ROOM + (hasTypes ? TYPE_WIDTH + 16 : 0);
+        const addX = nameX + (this.procAdd?.show(this.chosenType, nameX) ?? 0);
+        row.addButton.ClearAllPoints();
+        row.addButton.SetPoint("LEFT", row.frame, "LEFT", addX, 0);
+        const tip = `${this.locale.getText(ADD_TIPS[this.chosenType])} ${this.locale.getText("TIP_ADD_IDS")}`;
+        row.tip.SetText(isProcRow ? this.locale.getText("TIP_ADD_PROC_ROW") : tip);
+        const header = isProcRow ? "HDR_ADD_PROC_ROW" : this.chosenType === "lowStock" ? "HDR_TABLE_ADD_ITEM" : "HDR_TABLE_ADD_SPELL";
+        this.addHeader?.SetText(this.locale.getText(header));
     }
 
     /** Adds a row of the player's for a proc (beta), or says why not. */

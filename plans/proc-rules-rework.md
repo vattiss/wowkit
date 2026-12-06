@@ -188,6 +188,9 @@ One row at a time, itself a small table:
 - A spell or an item dragged onto an ID box, or shift-clicked into it while it has the focus, goes in as the ID it wants
   (decided 2026-12-06): the table's add row on every tab (an item's ID for the low stock, its Use spell for a weapon
   buff, its link for a proc row), and the editor's "Other (ID)..." box (a spell's ID).
+- The add row has no type button on a tab of one type (Procs, Debuffs); with the rules on, the Name box takes its place
+  before Add, and the header and tip say it takes a spell or item by its ID, name or link (decided 2026-12-06; the word
+  stays Name: it names the row, not one rule set).
 - There is no live "now" view: the options close in a fight, where it would matter. The Log does that job.
 
 ## The editor
