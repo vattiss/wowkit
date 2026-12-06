@@ -13,7 +13,7 @@ import { ConditionLine, CONDITION_HEIGHT, type EditorGame, type LineOwner } from
 
 const EDITOR_NAME = "GlowingBarsRuleSet";
 const WIDTH = 560;
-/** Over the rules window it is opened from. */
+/** Its first level, above the rules window's; a click there brings that forward, so each opening brings it to the front (showInFront). */
 const EDITOR_LEVEL = 600;
 const LINES_TOP = 70;
 const LINES_LEFT = 24;

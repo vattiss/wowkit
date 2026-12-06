@@ -25,7 +25,7 @@ import { describeRowSpell } from "../glows/proc-look-row";
 
 const WINDOW_NAME = "GlowingBarsProcRow";
 const WIDTH = 620;
-/** Over the table it is opened from. */
+/** Its first level, above the table's; a click in the table brings that forward, so each opening brings it to the front (showInFront). */
 const WINDOW_LEVEL = 500;
 /** Where the rule sets start, under the name and the headers; the buttons take the bottom. */
 const LINES_TOP = 100;

@@ -13,7 +13,7 @@ const WINDOW_NAME = "GlowingBarsMessage";
 const WINDOW_WIDTH = 340;
 const WINDOW_HEIGHT = 222;
 const TEXT_LETTERS = 60;
-/** Over the table it is opened from. */
+/** Its first level, above the table's; a click in the table brings that forward, so each opening brings it to the front (showInFront). */
 const WINDOW_LEVEL = 500;
 /** What the Reset of this window puts back: nothing else of the row. */
 const MESSAGE_PARTS = ["messageTextChoice", "messageText", "messageColor", "messageShowFor"] as const;
