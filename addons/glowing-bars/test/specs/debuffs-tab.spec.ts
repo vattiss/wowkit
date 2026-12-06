@@ -64,6 +64,11 @@ describe("the Debuffs tab", () => {
         expect(again.glowsOn(1)).toBe(1);
     });
 
+    it("is the tab the table opens on after a login, when it was the last one shown", () => {
+        const world = createHunter({ tableTab: "debuffs" });
+        expect(world.getSavedSettings()?.tableTab).toBe("debuffs");
+    });
+
     it("has a hunter's Serpent Sting and Hunter's Mark without adding them", () => {
         const world = createHunter({ addedSpells: [] });
         expect(world.glowsOn(1)).toBe(1);
