@@ -250,7 +250,7 @@ export const TEXTS = {
     TIP_ADD_MISSING_SEAL: "A seal of yours the lists lack. Enter its Spell ID.",
     TIP_ADD_MISSING_TRACKING: "A tracking of yours the lists lack. Enter its Spell ID.",
     TIP_ADD_MISSING_DEBUFF: "A debuff to keep on your enemy (Serpent Sting, Hunter's Mark). Enter its Spell ID.",
-    TIP_ADD_IDS: "IDs show in tooltips once turned on in Settings / General.",
+    TIP_ADD_IDS: "Or drag the spell or item in. IDs show in tooltips once turned on in Settings / General.",
     HDR_TABLE_ADD_SPELL: "Add Spell by ID",
     HDR_TABLE_ADD_ITEM: "Add Item by ID",
     OPT_TOOLTIP_IDS: "Show spell and item IDs in tooltips",
@@ -285,7 +285,7 @@ export const TEXTS = {
     COL_WHEN: "When",
     COL_ACTIONS: "Actions",
     TIP_ACTIONS:
-        "Reset: undoes your changes on this row. X: removes a spell or item you added. Each one only shows on the rows where it can be used.",
+        "Reset: undoes your changes on this row. X: removes a spell, item or proc row you added. Each one only shows on the rows where it can be used.",
     BTN_ADVANCED: "Advanced",
     TEXT_BUFF: "Missing buff",
     TEXT_WEAPON: "Weapon buff",

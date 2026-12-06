@@ -1,4 +1,5 @@
-// English only: the words of the table of looks: its tabs, the choices of its When column, and the types of reminder.
+// English only: the words of the table of looks: its tabs, the choices of its When column, the types of reminder, and what
+// its add row would add.
 export const TABLE_TEXTS = {
     TAB_TABLE_BUFFS: "Buffs",
     TAB_TABLE_DEBUFFS: "Debuffs",
@@ -13,10 +14,6 @@ export const TABLE_TEXTS = {
     TIP_TALENT: "The talent tree it glows in: the one with the most of your points. Any: always.",
     TALENT_ANY: "Any",
     TALENT_TREE: "A talent tree",
-    OPT_USE_DEBUFFS: "Use debuff reminders (beta)",
-    TIP_DEBUFFS_OFF: "Switch on Use debuff reminders (beta) to change the debuffs.",
-    INFO_USE_DEBUFFS:
-        "Glows when the enemy you target lacks your debuff, or it is about to run out, and you can cast it. In a fight it is worked out from your casts. Debuffs on you are not covered.",
     TAB_TABLE_COOLDOWNS: "Cooldowns",
     TAB_TABLE_PROCS: "Procs",
     TAB_TABLE_CONSUMABLES: "Consumables",
@@ -51,4 +48,10 @@ export const TABLE_TEXTS = {
     TYPE_OLD_RANK: "Old rank",
     TYPE_LOW_REAGENT: "Low reagent",
     TYPE_LOW_STOCK: "Low stock",
+    PREVIEW_NO_SPELL: "No spell with this ID",
+    PREVIEW_NO_ITEM: "No item with this ID",
+    PREVIEW_NOT_FOUND: "Not found",
+    PREVIEW_ITEM: "Item %d",
+    PREVIEW_IS_SPELL: "%s (spell)",
+    PREVIEW_IS_ITEM: "%s (item)",
 };

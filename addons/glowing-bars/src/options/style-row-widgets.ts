@@ -11,6 +11,7 @@ import { applyRowView, createIcon, createStripe, createText, createSwatch } from
 import type { StyleWindowService } from "./style-window.service";
 import type { ChoiceButtons, StyleChoicesService } from "./style-choices.service";
 import type { StyleEditsService } from "./style-edits.service";
+import type { ProcRowsGear } from "./proc-rows-gear";
 import { TYPE_TEXTS, type StyleRow } from "./style-rows.service";
 
 export /** The widgets of one row; the table has as many as its longest list and reuses them. */
@@ -33,6 +34,8 @@ interface RowWidgets {
     /** The other buttons that open a list of choices: how often it repeats, when it may show, for how long, how it moves. */
     choices: ChoiceButtons;
     belowBox: EditBox;
+    /** On the Procs tab while the proc rules are on, in the Below column: what lights the row. */
+    rulesGear: Button;
     reset: Button;
     /** Takes out a spell the player added. */
     remove: Button;
@@ -49,6 +52,7 @@ export class StyleRowWidgets {
         private readonly choices: StyleChoicesService,
         private readonly windows: StyleWindowService,
         private readonly edits: StyleEditsService,
+        private readonly rulesGear: ProcRowsGear,
     ) {}
 
     /** What a row shows: the look of its type or spell, and whether it is the player's own. */
@@ -70,13 +74,14 @@ export class StyleRowWidgets {
         this.choices.fillChoices(widgets.choices, row);
         setFadeOnly(this.listFadeOnlyControls(widgets), row.isFadeOnly === true, this.locale.getText("TIP_FADE_ONLY"));
         widgets.reset.SetShown(isOverridden);
-        widgets.remove.SetShown(row.isAdded === true);
+        widgets.remove.SetShown(row.isAdded === true || this.rulesGear.isOwnRow(row));
         this.edits.fillEnabled(widgets.enabled, widgets.frame, row, [widgets.icon, widgets.name]);
         this.edits.fillIdBox(widgets.spellIdBox, row);
         this.edits.fillBelowBox(widgets.belowBox, row);
         applyRowView(widgets, this.windows.getColumns(), this.windows.isAdvanced());
         this.choices.showGlowOn(widgets.choices.glowOn, row, this.windows.isAdvanced());
         this.choices.fillMessageGear(widgets.messageGear, row, this.windows.isAdvanced());
+        this.rulesGear.fillGear(widgets.rulesGear, widgets.frame, row, this.windows.getColumns().belowLimits);
     }
 
     createWidgets(content: Frame): RowWidgets {
@@ -100,6 +105,7 @@ export class StyleRowWidgets {
             choices: this.choices.createChoiceButtons(frame, () => widgets.row),
             spellIdBox: this.edits.createIdBox(frame, () => widgets.row),
             belowBox: this.edits.createBelowBox(frame, () => widgets.row),
+            rulesGear: this.rulesGear.createGear(frame, () => widgets.row),
             row: undefined,
         };
         this.connectSwatch(widgets);
@@ -107,7 +113,11 @@ export class StyleRowWidgets {
         this.connectMessage(widgets);
         this.connectSound(widgets);
         this.connectReset(widgets);
-        this.edits.connectRemove(widgets.remove, () => widgets.row);
+        this.edits.connectRemove(
+            widgets.remove,
+            () => widgets.row,
+            (row) => this.rulesGear.deleteOwnRow(row, widgets.frame),
+        );
         this.edits.connectEnabled(widgets.enabled, () => widgets.row);
         return widgets;
     }

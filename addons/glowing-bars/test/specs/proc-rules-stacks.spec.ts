@@ -221,60 +221,31 @@ describe("the glow on Unsealed Wrath's own icon in the Cooldown Manager", () => 
 });
 
 describe("a rule of the player's on a buff's stacks", () => {
-    function createPaladinWithRules(): World {
-        const world = createWorld((state) => {
-            playAs(state, PALADIN);
-            learnSpell(state, HOLY_STRIKE);
-            learnSpell(state, UNSEALED_WRATH);
-            state.bars[1] = HOLY_STRIKE.id;
-        }, RULES_ON);
+    it("glows only at its stacks, and has a row of its own on the Procs tab", () => {
+        const world = createWorld(
+            (state) => {
+                playAs(state, PALADIN);
+                learnSpell(state, HOLY_STRIKE);
+                learnSpell(state, UNSEALED_WRATH);
+                state.bars[1] = HOLY_STRIKE.id;
+            },
+            {
+                ...RULES_ON,
+                procRules: [
+                    { spellId: HOLY_STRIKE.id, kind: "buffStacks", value: UNSEALED_WRATH.id, stacks: 2, result: "glow", priority: 1 },
+                ],
+            },
+        );
         world.advance(1);
-        return world;
-    }
-
-    function findFrameOf(world: World, words: string): FakeFrame | undefined {
-        const isShown = (frame: FakeFrame | undefined): boolean => frame === undefined || (frame.isShown && isShown(frame.parent));
-        return world.frames.find((frame) => isShown(frame) && frame.fontStrings.some((text) => text.text === words));
-    }
-
-    function listParts(world: World, frame: FakeFrame, frameType: string): FakeFrame[] {
-        return world.frames.filter((other) => other.parent === frame && other.frameType === frameType);
-    }
-
-    /** Adds Holy Strike at these stacks of Unsealed Wrath by the add row of the Proc rules tab. */
-    function addStackRule(world: World, stacks: string): void {
         toggleTable();
-        showTab(world, "Proc rules");
-        const addRow = findFrameOf(world, "Add a rule")!;
-        const [spell, buff, , , stacksBox] = listParts(world, addRow, "EditBox");
-        const [conditionButton, , addButton] = listParts(world, addRow, "Button");
-        world.pickFromMenu(conditionButton!, "Buff at stacks");
-        spell!.text = `${HOLY_STRIKE.id}`;
-        buff!.text = `${UNSEALED_WRATH.id}`;
-        stacksBox!.text = stacks;
-        addButton!.scripts.OnClick!(addButton!);
-    }
-
-    it("is added with its stacks, glows only at them, and has a row of its own on the Procs tab", () => {
-        const world = createPaladinWithRules();
-        addStackRule(world, "2");
-        expect(world.getSavedSettings()!.procRules).toEqual([
-            { spellId: HOLY_STRIKE.id, kind: "buffStacks", value: UNSEALED_WRATH.id, stacks: 2, result: "glow", priority: 1 },
-        ]);
         showTab(world, "Procs");
         expect(findRow(world, "Holy Strike (2 stacks)")).toBeDefined();
+        toggleTable();
         world.state.auras.push({ name: UNSEALED_WRATH.name, spellId: UNSEALED_WRATH.id, expirationTime: 1015, stacks: 1 });
         world.advance(1);
         expect(listGlows(world).length).toBe(0);
         world.state.auras[0]!.stacks = 2;
         world.advance(1);
         expect(isGlowSeen(world)).toBe(true);
-    });
-
-    it("is refused without its stacks, and the chat says why", () => {
-        const world = createPaladinWithRules();
-        addStackRule(world, "");
-        expect(world.getSavedSettings()!.procRules).toEqual([]);
-        expect(world.chat[world.chat.length - 1]).toContain("Enter the stacks");
     });
 });

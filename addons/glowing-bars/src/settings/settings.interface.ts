@@ -1,5 +1,6 @@
 import type { CustomSoundFolder, ProfiledSettingsService, SoundKey } from "@wowkit/ui";
 import type { ProcRule } from "../glows/proc-rules.interface";
+import type { SavedProcRows } from "../glows/proc-rows.interface";
 import type { GlowAnimation, Rgb } from "@wowkit/wow";
 import type { SavedBuffMemory } from "../character/buff-memory.snapshot";
 
@@ -95,7 +96,7 @@ export type AddableType =
     | "lowStock";
 
 /** The tabs of the table of looks (TABLE_TABS). */
-export type TableTab = "buffs" | "debuffs" | "cooldowns" | "procRules" | "procs" | "consumables" | "oldRanks" | "sounds" | "help";
+export type TableTab = "buffs" | "debuffs" | "cooldowns" | "procs" | "consumables" | "oldRanks" | "sounds" | "help";
 
 /** The types of a cooldown that glows as it is ready: the ones of a fight, and the ones of between fights (a herb, a fall). */
 export type CooldownType = "readyCooldown" | "utilityCooldown";
@@ -158,6 +159,10 @@ export interface AddonSettings {
     trackedBarsIcons: CooldownManagerIcons;
     /** Has Tracked Bars got its own setting, started from Tracked Buffs (see repairSettings)? */
     isTrackedBarsSplit: boolean;
+    /** Is the Debuffs tab's beta switch gone, its Off made the debuffs' type switched off (see repairSettings)? */
+    isDebuffBetaOver: boolean;
+    /** That old beta switch: no longer read, kept as it was for an older build, which reads it. */
+    shouldUseDebuffs: boolean;
     essentialIcons: CooldownManagerIcons;
     utilityIcons: CooldownManagerIcons;
     /** Has the first choice for this character been made? */
@@ -220,12 +225,12 @@ export interface AddonSettings {
     isProcEnabled: boolean;
     /** The procs go by the proc rules (beta), a new engine, instead of the built-in one. */
     shouldUseProcRules: boolean;
-    /** The debuffs on the enemy targeted are reminded of (beta): the switch of the Debuffs tab. */
-    shouldUseDebuffs: boolean;
     /** The proc rules the player added. */
     procRules: ProcRule[];
     /** The built-in proc rules the player switched off, by their key ("20271:targetType:6"). */
     disabledProcRules: { [ruleKey: string]: boolean | undefined };
+    /** The proc rows of the reworked rules (see proc-rows.interface.ts): the player's, and what they changed of the addon's. */
+    procRows: SavedProcRows;
     /** A paladin in a fight with no seal up. */
     isMissingSealEnabled: boolean;
     /** A miner or a herbalist with no tracking on. */

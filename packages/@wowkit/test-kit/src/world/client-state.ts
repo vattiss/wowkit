@@ -223,6 +223,8 @@ export interface ClientState {
     tooltipCooldowns: { [spellId: number]: string | undefined };
     /** Item IDs by name, for an item the addon counts by its name. */
     itemIds: { [name: string]: number | undefined };
+    /** What the player drags: a spell from the spellbook, or an item from the bags (with its link); none, undefined. */
+    cursor?: { type: "spell"; spellId: number } | { type: "item"; itemId: number; link?: string };
     /** The spell an item casts when it is used (an elixir's use spell), by item ID. */
     itemUseSpells: { [itemId: number]: number | undefined };
     /** The cooldowns of the items (a trinket's), by item ID: when they started and how long they are. */

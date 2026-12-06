@@ -5,7 +5,8 @@ import { COMMAND } from "./table-command";
 import { applyScrollBarTint, connectEscape, createFrameWithBorder, createCloseButton, TabBar, updateScrollBar } from "@wowkit/ui";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
-import type { AddonSettingsService, TableTab } from "../settings/settings.interface";
+import type { AddonSettingsService, ReminderType, TableTab } from "../settings/settings.interface";
+import { hasBefore } from "./before-time";
 import { TABLE_TABS } from "./table-tabs.constants";
 import { CustomSoundsSection } from "./custom-sounds-section";
 import {
@@ -30,6 +31,22 @@ const HEADERS_TOP = 78;
 const ROWS_TOP = 96;
 /** The least room the tabs leave at the window's sides. */
 const TABS_SIDE = 22;
+
+/** What the Below column holds on a tab: limits, how long before a buff runs out, or the proc rows' rules. */
+export type LastColumn = "below" | "before" | "rules";
+
+const LAST_COLUMN_TEXTS: { [type in LastColumn]: TextKey } = { below: "COL_BELOW", before: "COL_BEFORE", rules: "COL_RULES" };
+const LAST_COLUMN_TIPS: { [type in LastColumn]: TextKey } = { below: "TIP_BELOW", before: "TIP_BEFORE", rules: "TIP_RULES" };
+
+/**
+ * What the Below column holds on a tab with these type rows: Below while one has a limit, Before while one runs out (a
+ * buff), Rules where the proc rows' gears are (the Procs tab while the proc rules are on); else nothing.
+ */
+export function findLastColumn(typeRows: { reminderType: ReminderType }[], hasRules: boolean): LastColumn | undefined {
+    if (typeRows.some((row) => row.reminderType === "lowReagent" || row.reminderType === "lowStock")) return "below";
+    if (typeRows.some((row) => hasBefore(row.reminderType))) return "before";
+    return hasRules ? "rules" : undefined;
+}
 
 /** The headers that explain their column as the mouse comes over them. */
 const HEADER_TIPS: { [name in keyof typeof COLUMN]?: TextKey } = {
@@ -66,7 +83,7 @@ export class StyleWindowService {
     private isGlowOnShown = true;
     private customSounds: CustomSoundsSection | undefined;
     /** What the Below column holds on the tab shown (see setLastColumn). */
-    private lastColumn: "below" | "before" | undefined;
+    private lastColumn: LastColumn | undefined;
 
     constructor(
         private readonly locale: AddonLocale,
@@ -97,8 +114,7 @@ export class StyleWindowService {
 
     /** Does this tab list the spells not learned yet too? */
     isUnlearnedShown(tab: TableTab): boolean {
-        // The Proc rules list every spell's rules by default: the class's rules are worth reading before the spell is learned
-        return this.settings.get("shownUnlearned")[tab] ?? tab === "procRules";
+        return this.settings.get("shownUnlearned")[tab] ?? false;
     }
 
     /** This tab lists the spells not learned yet too, or leaves them out (saved for the character). */
@@ -131,8 +147,8 @@ export class StyleWindowService {
      * What the Below column holds on the tab shown: limits (Below), or how long before a buff runs out it is asked for
      * (Before). With neither it has no header (it keeps its place).
      */
-    setLastColumn(kind: "below" | "before" | undefined): void {
-        this.lastColumn = kind;
+    setLastColumn(type: LastColumn | undefined): void {
+        this.lastColumn = type;
     }
 
     /** The folders with sounds of the player's own; returns where the next thing goes. */
@@ -174,7 +190,7 @@ export class StyleWindowService {
     private applyHeaderText(header: FontString, column: keyof typeof COLUMN): void {
         if (column === "name") header.SetText(this.locale.getText(this.isItemsShown ? "COL_SPELL_ITEM" : "COL_SPELL"));
         else if (column === "id") header.SetText(this.locale.getText(this.isItemsShown ? "COL_SPELL_ITEM_ID" : "COL_SPELL_ID"));
-        else if (column === "belowLimits") header.SetText(this.locale.getText(this.lastColumn === "before" ? "COL_BEFORE" : "COL_BELOW"));
+        else if (column === "belowLimits") header.SetText(this.locale.getText(LAST_COLUMN_TEXTS[this.lastColumn ?? "below"]));
     }
 
     private applyHeaderPosition(window: Frame, header: FontString, hover: Frame | undefined, column: Column): void {
@@ -305,7 +321,7 @@ export class StyleWindowService {
             header.SetText(this.locale.getText(text));
             const tip = HEADER_TIPS[name];
             // The Below column explains what it holds on the tab shown
-            const getTip = () => (name === "belowLimits" && this.lastColumn === "before" ? "TIP_BEFORE" : tip!);
+            const getTip = () => (name === "belowLimits" ? LAST_COLUMN_TIPS[this.lastColumn ?? "below"] : tip!);
             const hover = tip !== undefined ? this.addHeaderTooltip(window, column, getTip) : undefined;
             this.headers.push({ header, hover, column: name });
         }

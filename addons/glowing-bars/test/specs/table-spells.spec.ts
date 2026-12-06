@@ -40,14 +40,18 @@ describe("the spells of the table, fixed and added by the player", () => {
     }
 
     beforeEach(() => {
-        world = createWorld((state) => {
-            playAs(state, WARRIOR);
-            learnSpell(state, RECKLESSNESS);
-            learnSpell(state, SHIELD_BASH);
-            state.spells[RECKLESSNESS_ELSEWHERE.id] = RECKLESSNESS_ELSEWHERE;
-            state.bars[2] = RECKLESSNESS.id;
-            state.bars[4] = SHIELD_BASH.id;
-        });
+        world = createWorld(
+            (state) => {
+                playAs(state, WARRIOR);
+                learnSpell(state, RECKLESSNESS);
+                learnSpell(state, SHIELD_BASH);
+                state.spells[RECKLESSNESS_ELSEWHERE.id] = RECKLESSNESS_ELSEWHERE;
+                state.bars[2] = RECKLESSNESS.id;
+                state.bars[4] = SHIELD_BASH.id;
+                // The add row as it is without the proc rules: with them, a proc is added as a row of the player's (see proc-add-row)
+            },
+            { shouldUseProcRules: false },
+        );
         world.advance(1);
         toggleTable();
     });

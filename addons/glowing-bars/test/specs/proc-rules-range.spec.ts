@@ -1,7 +1,6 @@
 // The proc rule "In range" (beta): a spell lit while the game says the target is in its range, as Feral Charge out of its
 // dead zone (8 to 25 yards). No target, or no answer from the game, is out of range, so it never glows by a guess.
-import { createWorld, describe, DRUID, expect, it, learnSpell, playAs, targetEnemy, type FakeFrame, type World } from "@wowkit/test-kit";
-import { showTab, toggleTable } from "./table.helpers";
+import { createWorld, describe, DRUID, expect, it, learnSpell, playAs, targetEnemy, type World } from "@wowkit/test-kit";
 
 const FERAL_CHARGE = { id: 16979, name: "Feral Charge", rank: 1, icon: 132183, minRange: 8, maxRange: 25, isHarmful: true };
 /** A spell the game cannot range: it gives no answer for it. */
@@ -60,34 +59,5 @@ describe("the proc rule In range", () => {
         expect(world.glowsOn(1)).toBe(1);
         moveTarget(world, 15);
         expect(world.glowsOn(1)).toBe(0);
-    });
-});
-
-describe("the In range rule on the Proc rules tab", () => {
-    function findFrameOf(world: World, words: string): FakeFrame | undefined {
-        const isShown = (frame: FakeFrame | undefined): boolean => frame === undefined || (frame.isShown && isShown(frame.parent));
-        return world.frames.find((frame) => isShown(frame) && frame.fontStrings.some((text) => text.text === words));
-    }
-
-    function listParts(world: World, frame: FakeFrame, frameType: string): FakeFrame[] {
-        return world.frames.filter((other) => other.parent === frame && other.frameType === frameType);
-    }
-
-    it("is added from the list of conditions, and its row says what counts as in range", () => {
-        const world = createDruid({});
-        toggleTable();
-        showTab(world, "Proc rules");
-        const addRow = findFrameOf(world, "Add a rule")!;
-        const [spell] = listParts(world, addRow, "EditBox");
-        const [conditionButton, , addButton] = listParts(world, addRow, "Button");
-        world.pickFromMenu(conditionButton!, "In range");
-        spell!.text = String(FERAL_CHARGE.id);
-        addButton!.scripts.OnClick!(addButton!);
-        expect((world.getSavedSettings()!.procRules as { kind: string }[])[0]!.kind).toBe("inRange");
-        const row = findFrameOf(world, "In range")!;
-        row.scripts.OnEnter!(row);
-        expect(world.findFrame((frame) => frame.name === "GameTooltip")?.text).toBe(
-            "Glows while the game says the target is in the spell's range. No target, or no answer: no glow.",
-        );
     });
 });

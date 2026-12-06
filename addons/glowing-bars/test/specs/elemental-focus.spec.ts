@@ -55,8 +55,8 @@ describe("Lightning Bolt by Elemental Focus's Clearcasting", () => {
             expect(createShaman({ saved: LOOKS }).glowsOn(1)).toBe(0);
         });
 
-        it("asks its buff before its being free", () => {
-            expect(createShaman({ cost: 0, hasClearcasting: true, saved: LOOKS }).glowAlphasOn(1)).toEqual([0.4]);
+        it("glows by its buff and its being free at once, each row in its own look", () => {
+            expect(createShaman({ cost: 0, hasClearcasting: true, saved: LOOKS }).glowAlphasOn(1)).toEqual([0.4, 0.6]);
         });
 
         it("still glows when Maelstrom Weapon makes it instant, in its own look", () => {

@@ -3,7 +3,7 @@
 // whether a message says so, the sound and how often it repeats; a click or an entry changes it. Opened by /gb and by
 // the button on the Settings page. Like the Settings page, this folder may call the game.
 import { OnEvent } from "@wowkit/core";
-import type { MessagesService } from "@wowkit/ui";
+import { showInFront, type MessagesService } from "@wowkit/ui";
 import { ADDABLE_TYPES } from "../settings/settings.constants";
 import { TABLE_TABS, type TableTabInfo } from "./table-tabs.constants";
 import { isGlowOnIcons } from "../tick/glow-types";
@@ -21,26 +21,26 @@ import {
     TYPE_HEADING_HEIGHT,
 } from "./style-table.constants";
 import { hideHeaderTip, showHeaderTip } from "./header-tip";
-import type { StyleWindowService } from "./style-window.service";
+import { findLastColumn, type StyleWindowService } from "./style-window.service";
 import type { StyleChoicesService } from "./style-choices.service";
 import type { StyleEditsService } from "./style-edits.service";
 import { TYPE_TEXTS, type StyleRow, type StyleRowsService } from "./style-rows.service";
 import { StyleRowWidgets, type RowWidgets } from "./style-row-widgets";
 import { TakenOverNotice } from "./taken-over-notice";
 import { TableHelp } from "./table-help";
-import { hasBefore } from "./before-time";
-import type { ProcRulesTab } from "./proc-rules-tab";
-import type { DebuffsSwitch } from "./debuffs-switch";
+import type { TabSwitches } from "./tab-switches";
+import type { ProcRowsGear } from "./proc-rows-gear";
 
 /** The words beside the switch of the spells not learned yet. */
 const UNLEARNED_LABEL_WIDTH = 130;
 /** How often a redraw for newly learned spells looks again whether the player still types in a box, in seconds. */
 const TYPING_RECHECK = 1;
 
-/** The parts of the tabs of the beta features: the Proc rules tab, and the switch over the Debuffs tab. */
+/** The parts of the tab of the beta feature: the switch over the Procs tab, and the gear of a proc row. */
 export interface BetaTabs {
-    procRules: ProcRulesTab;
-    debuffs: DebuffsSwitch;
+    switches: TabSwitches;
+    /** The gear of a proc row in the Rules column. */
+    rulesGear: ProcRowsGear;
 }
 
 export class StyleTableService {
@@ -68,8 +68,8 @@ export class StyleTableService {
     private readonly takenOver: TakenOverNotice;
     /** The help on the columns, on its own tab. */
     private readonly help: TableHelp;
-    private readonly procRulesTab: ProcRulesTab;
-    private readonly debuffsSwitch: DebuffsSwitch;
+    private readonly switches: TabSwitches;
+    private readonly rulesGear: ProcRowsGear;
 
     constructor(
         private readonly locale: AddonLocale,
@@ -81,9 +81,9 @@ export class StyleTableService {
         private readonly edits: StyleEditsService,
         betaTabs: BetaTabs,
     ) {
-        this.procRulesTab = betaTabs.procRules;
-        this.debuffsSwitch = betaTabs.debuffs;
-        this.rowWidgets = new StyleRowWidgets(locale, styles, choices, windows, edits);
+        this.switches = betaTabs.switches;
+        this.rowWidgets = new StyleRowWidgets(locale, styles, choices, windows, edits, betaTabs.rulesGear);
+        this.rulesGear = betaTabs.rulesGear;
         this.takenOver = new TakenOverNotice(locale);
         this.help = new TableHelp(locale, choices);
     }
@@ -129,7 +129,7 @@ export class StyleTableService {
             return;
         }
         this.showRows();
-        this.window.Show();
+        showInFront(this.window);
         // Measured again on the screen: the scroll area has its height once the window is shown
         this.windows.updateScrollBarFor(this.contentHeight);
     }
@@ -155,11 +155,8 @@ export class StyleTableService {
         );
         const tab = shownTabs.find((each) => each.key === this.windows.getTab()) ?? shownTabs[0]!;
         const isInTab = (row: StyleRow) => tab.types.includes(row.reminderType);
-        // The Below column says Below while a row of the tab has a limit, Before while one runs out (a buff); else nothing
-        const hasLimit = typeRows.some((row) => isInTab(row) && (row.reminderType === "lowReagent" || row.reminderType === "lowStock"));
-        this.windows.setLastColumn(
-            hasLimit ? "below" : typeRows.some((row) => isInTab(row) && hasBefore(row.reminderType)) ? "before" : undefined,
-        );
+        const tabTypeRows = typeRows.filter((row) => isInTab(row));
+        this.windows.setLastColumn(findLastColumn(tabTypeRows, tab.key === "procs" && this.rulesGear.isShown()));
         // The sounds and the help have no table: no column headers over them
         this.windows.setTableShown(tab.types.length > 0);
         // Only the low stock is of items: the other tabs name their spells alone in the headers
@@ -171,22 +168,20 @@ export class StyleTableService {
             tab.key,
         );
         this.hideTabParts();
+        // The Procs tab (beta) under its switch
+        const switchBottom = this.switches.draw(content, tab.key, this.contentLeft, this.tableWidth);
         const y =
             tab.key === "sounds"
                 ? this.drawCustomSounds(content, 0)
                 : tab.key === "help"
                   ? this.help.draw(content, 0, this.tableWidth, this.windows.isAdvanced(), this.contentLeft)
-                  : tab.key === "procRules"
-                    ? this.procRulesTab.draw(content, 0, this.tableWidth, this.contentLeft)
-                    : this.drawTypeTab(
-                          content,
-                          tab,
-                          typeRows.filter((row) => isInTab(row)),
-                          spellRows.filter((row) => isInTab(row)),
-                          // The Debuffs tab (beta) under its switch
-                          tab.key === "debuffs" ? this.debuffsSwitch.draw(content, 0, this.contentLeft, this.tableWidth) : 0,
-                      );
-        if (tab.key === "debuffs") this.debuffsSwitch.applyFade(content, y);
+                  : this.drawTypeTab(
+                        content,
+                        tab,
+                        tabTypeRows,
+                        spellRows.filter((row) => isInTab(row)),
+                        switchBottom,
+                    );
         for (let i = this.usedHeaders; i < this.headers.length; i++) this.headers[i]!.Hide();
         for (let i = this.usedWidgets; i < this.widgets.length; i++) this.widgets[i]!.frame.Hide();
         content.SetHeight(math.max(10, y));
@@ -263,12 +258,12 @@ export class StyleTableService {
     }
 
     /** What only some tabs show, out of sight: the tab drawn shows its own again (another tab must not keep them). */
+
     private hideTabParts(): void {
         if (this.content !== undefined) hideHeaderTip(this.content);
         this.windows.hideCustomSounds();
         this.help.hide();
-        this.procRulesTab.hide();
-        this.debuffsSwitch.hide();
+        this.switches.hide();
         this.takenOver.hide();
         this.addRow?.Hide();
         this.edits.useAddHeader(undefined);

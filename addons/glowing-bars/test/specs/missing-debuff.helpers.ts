@@ -33,7 +33,7 @@ export function createHunter(saved: Record<string, unknown> = {}, isHidden = tru
             if (isHidden) hideDebuffs(state);
             targetEnemy(state);
         },
-        { addedSpells: ADDED, shouldUseDebuffs: true, ...saved },
+        { addedSpells: ADDED, isDebuffBetaOver: true, ...saved },
     );
     world.advance(1);
     return world;

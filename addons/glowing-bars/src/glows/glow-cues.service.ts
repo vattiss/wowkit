@@ -11,6 +11,7 @@ import {
     type SpellsService,
     type CooldownViewerService,
     type UnitsService,
+    findButtonKeyItem,
     isSameName,
 } from "@wowkit/wow";
 import type { AddonSettingsService, AddableType, CooldownType } from "../settings/settings.interface";
@@ -29,6 +30,7 @@ import {
 import { READY_MARGIN, type CooldownTrackerService } from "./cooldown-tracker.service";
 import type { StanceProcsService } from "./stance-procs.service";
 import type { ProcRulesService } from "./proc-rules.service";
+import { findLookRow, type LookRowGame } from "./proc-look-row";
 import type { StyleService } from "../settings/style.service";
 
 /** The list emptied, the same table: a tick makes as few new tables as it can. */
@@ -52,6 +54,8 @@ export class GlowCuesService {
     private readonly readyFound: { [cooldownType in CooldownType]: number[] } = { readyCooldown: [], utilityCooldown: [] };
     private readonly procsFound: number[] = [];
     private readonly cuesFound: number[] = [];
+    /** What finding a lit row's look row asks (see findLookRow). */
+    private readonly lookGame: LookRowGame;
 
     constructor(
         private readonly player: PlayerService,
@@ -67,7 +71,9 @@ export class GlowCuesService {
         private readonly auras: AurasService,
         private readonly units: UnitsService,
         private readonly procRules: ProcRulesService,
-    ) {}
+    ) {
+        this.lookGame = { procRules, settings, spells, styles };
+    }
 
     /**
      * A new fight: what was used in the last one is forgotten, and a cooldown that is running as it starts counts as used
@@ -157,14 +163,35 @@ export class GlowCuesService {
     /** The procs of the class that the game says are usable now (Overpower and Revenge in any stance), and on a button. */
     findProcs(): number[] {
         const procs = clearList(this.procsFound);
-        if (this.procRules.isOn()) this.procRules.forgetLit();
+        const isByRules = this.procRules.isOn();
+        if (isByRules) this.procRules.forgetLit();
         if (!this.settings.get("isProcEnabled")) return procs;
         for (const id of this.listCues(this.listCueIds("proc"), true, clearList(this.cuesFound), true)) {
+            const isReady = this.tracker.getRemaining(id) <= READY_MARGIN;
             // The proc rules (beta) when the player switched them on, else the built-in checks
-            const isUp = this.procRules.isOn() ? this.procRules.isProcUp(id) : this.isProcUp(id);
-            if (isUp && this.tracker.getRemaining(id) <= READY_MARGIN) procs.push(id);
+            if (isByRules) this.pushRuleProcs(id, procs, isReady);
+            else if (this.isProcUp(id) && isReady) procs.push(id);
         }
         return procs;
+    }
+
+    /**
+     * The spell's rows its rules light, each as its look row (see findLookRow): two rows lit at once are two glows, sounds
+     * and messages, each its row's. A spell with no rule glows as itself while the game calls it usable.
+     */
+    private pushRuleProcs(id: number, procs: number[], isReady: boolean): void {
+        const rows = this.procRules.listLitRows(id);
+        if (rows === undefined) {
+            if (this.procRules.isUsable(id) && isReady) procs.push(id);
+            return;
+        }
+        if (!isReady) return;
+        for (const row of rows) {
+            const lookRow = findLookRow(row, id, this.lookGame);
+            if (lookRow === undefined || procs.includes(lookRow)) continue;
+            this.procRules.markLookSpell(lookRow, id, row.id);
+            procs.push(lookRow);
+        }
     }
 
     /** The class's last-resort defensives that glow at low health (their own service lights them, not the procs' look). */
@@ -273,8 +300,9 @@ export class GlowCuesService {
         const enabledSpells = this.settings.get("enabledSpells");
         for (const id of ids) {
             const effectiveId = this.addedSpells.getEffectiveId(id);
-            // A trinket's use spell is never learned: the item it is the use of counts
-            const learned = this.spells.resolve(effectiveId) ?? (this.tracker.hasItemCooldown(effectiveId) ? effectiveId : undefined);
+            // A trinket's use spell is never learned: the item it is the use of counts; an item's key (a proc row on it) is its own
+            const isItem = this.tracker.hasItemCooldown(effectiveId) || findButtonKeyItem(effectiveId) !== undefined;
+            const learned = this.spells.resolve(effectiveId) ?? (isItem ? effectiveId : undefined);
             if (learned === undefined || this.isCueSwitchedOff(id, isProc, enabledSpells)) continue;
             if (isOnBarsOnly && !this.actionBars.isOnBars(learned)) continue;
             found.push(learned);

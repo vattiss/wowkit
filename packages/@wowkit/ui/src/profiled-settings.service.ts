@@ -56,6 +56,8 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
     private account: AccountTable = {};
     private accountCharacter: Record<string, unknown> = {};
     private player: CharacterInfo = UNKNOWN_CHARACTER;
+    /** Did this character start with no config: nothing saved, on a new profile of its own (not a copy of another's)? */
+    isFreshStart = false;
     private readonly characterKeys = new LuaSet<string>();
     private readonly accountCharacterKeys = new LuaSet<string>();
     private readonly repair: ((values: T) => void) | undefined;
@@ -92,7 +94,7 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         const isOwn = oldName !== undefined && account.profiles[oldName] !== undefined;
         // A new character (nothing saved yet) starts on the profile chosen for new characters, if there is one
         const startOn = saved === undefined ? this.findNewCharacterProfile(account) : undefined;
-        const profileName = isOwn ? oldName : (startOn ?? this.createOwnProfile(account));
+        const profileName = isOwn ? oldName : (startOn ?? this.createOwnProfile(account, saved === undefined));
         // A copy of the profile as it was before another character changed it is out of date; of a new one, it is the settings
         const isCopyTaken = !isOwn || isCopyCurrent(account, profileName, character[COPY_REVISION_KEY]);
         character[COPY_REVISION_KEY] = undefined;
@@ -332,18 +334,20 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
 
     /**
      * A profile's settings out of data from elsewhere: only the keys a profile has, each of its default's type, the rest
-     * the defaults; then put right as saved settings are (the repair runs on them as one set).
+     * the defaults; then put right as saved settings are (the repair runs on them as one set, old keys too, which it may
+     * move: an older build's string). An old key left after it is dropped.
      */
     private repairProfileValues(values: Record<string, unknown>): Record<string, unknown> {
         const all = this.createDefaults() as Record<string, unknown>;
-        for (const [key, byDefault] of pairs(this.createDefaults() as Record<string, unknown>)) {
-            const value = values[key as string];
-            if (!this.isOwnKey(key as string) && value !== undefined && type(value) === type(byDefault))
-                all[key as string] = copyValue(value);
+        const oldKeys = new LuaSet<string>();
+        for (const [key, value] of pairs(values)) {
+            const byDefault = all[key];
+            if (byDefault === undefined) oldKeys.add(key);
+            if (byDefault === undefined || type(value) === type(byDefault)) all[key] = copyValue(value);
         }
         this.repair?.(all as T);
         const clean: Record<string, unknown> = {};
-        for (const [key, value] of pairs(all)) if (!this.isOwnKey(key as string)) clean[key as string] = value;
+        for (const [key, value] of pairs(all)) if (!this.isOwnKey(key) && !oldKeys.has(key)) clean[key] = value;
         return clean;
     }
 
@@ -364,7 +368,9 @@ export class ProfiledSettingsService<T extends object> implements OnAddonLoaded,
         return name !== undefined && account.profiles?.[name] !== undefined ? name : undefined;
     }
 
-    private createOwnProfile(account: AccountTable): string {
+    /** A new profile of the character's own; of a character with nothing saved, a fresh start (see isFreshStart). */
+    private createOwnProfile(account: AccountTable, isNothingSaved = false): string {
+        this.isFreshStart = isNothingSaved;
         const profiles = account.profiles!;
         const name = pickProfileName((taken) => profiles[taken] !== undefined, this.player);
         profiles[name] = {};

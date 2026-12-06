@@ -1,12 +1,14 @@
 // The rows of the table of looks: the types of reminder (their default look), and the spells of the player's class that
 // can have a look of their own: the buffs, the weapon buffs, the seals, the gathering trackings, the cooldowns, the procs, the group buffs with a reagent, and
 // every spell of the book that has ranks. Plain lists; the window draws them.
-import { type PlayerService, type SpellsService, buildNameKey, getItemButtonKey, readItemLook } from "@wowkit/wow";
+import { type PlayerService, type SpellsService, buildNameKey, findButtonKeyItem, getItemButtonKey, readItemLook } from "@wowkit/wow";
+import { describeRowSpell, isRowShown } from "../glows/proc-look-row";
 import { Warrior } from "@wowkit/wow-data";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { GlowCuesService } from "../glows/glow-cues.service";
 import { listClassDebuffs } from "../reminders/debuffs.constants";
-import { findGlowOnlyGroup, PERCENT_KINDS, HIDDEN_KINDS } from "../glows/proc-rules.interface";
+import { OWN_LOOK_ROWS } from "../glows/proc-rows.constants";
+import { hasGates } from "../glows/proc-rows-evaluate";
 import type { ProcRulesService } from "../glows/proc-rules.service";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
@@ -153,12 +155,22 @@ export class StyleRowsService {
                     added.push({ reminderType, id, extra: { isAdded: true, ...this.describeAddedReagentSpell(reminderType, id) } });
                     continue;
                 }
-                const { name, iconId } = readItemLook(id);
-                const extra = { isAdded: true, itemId: id, label: name ?? string.format("%d", id), iconId };
-                added.push({ reminderType, id: getItemButtonKey(id), extra });
+                added.push({ reminderType, id: getItemButtonKey(id), extra: { isAdded: true, ...this.describeItem(id) } });
             }
         }
         return added;
+    }
+
+    /** An item's row: the item, its name and icon (its learned state is none: an item is had, not learned). */
+    private describeItem(itemId: number): Partial<StyleRow> {
+        const { name, iconId } = readItemLook(itemId);
+        return { itemId, label: name ?? string.format("%d", itemId), iconId };
+    }
+
+    /** A named proc row's look row: the icon and learned state of its spell, or the icon of its item. */
+    private describeProcRowLook(itemId: number | undefined, spellId: number): { iconId: number | undefined; isLearned?: boolean } {
+        if (itemId !== undefined) return { iconId: readItemLook(itemId).iconId };
+        return { iconId: this.spells.getSpellInfo(spellId)?.iconID, isLearned: this.spells.isLearned(spellId) };
     }
 
     /** The spells of the class that can have a look of their own, by type, then by name. A spell is listed once. */
@@ -188,12 +200,18 @@ export class StyleRowsService {
             });
         };
         const addListed = (reminderType: ReminderType, listId: number | undefined, suffix?: string) => {
-            if (listId !== undefined) add(reminderType, this.addedSpells.getEffectiveId(listId), { listId }, suffix);
+            if (listId === undefined) return;
+            // A proc row on an item: the row goes by the item's key, under its name and icon
+            const itemId = findButtonKeyItem(listId);
+            if (itemId !== undefined) add(reminderType, listId, { listId, ...this.describeItem(itemId) });
+            else add(reminderType, this.addedSpells.getEffectiveId(listId), { listId }, suffix);
         };
         for (const [reminderType, ids] of this.listListedIds()) for (const id of ids) addListed(reminderType, id);
         for (const reminderType of ["readyCooldown", "utilityCooldown", "proc"] as const) {
-            // A proc of the rules whose rules all have a group: the rows of its groups alone
-            const ids = this.glowCues.listBuiltInIds(reminderType).filter((id) => reminderType !== "proc" || this.procRules.hasOwnRow(id));
+            // With the rules, a proc's own row shows while it has a row of no name (switched off too, to switch back on); the
+            // rows of its groups do the rest
+            const isRuled = reminderType === "proc" && this.procRules.isOn();
+            const ids = isRuled ? this.procRules.listPlainSpellIds() : this.glowCues.listBuiltInIds(reminderType);
             for (const id of ids) addListed(reminderType, id);
         }
         // A defensive at low health: the game lights it by itself, so no sound or glow time can follow it
@@ -262,30 +280,29 @@ export class StyleRowsService {
         };
     }
 
-    /** While the proc rules are on, a row for each group of a spell's rules ("Revenge (dodge)"): the look of the glows they light. */
+    /**
+     * While the proc rules are on, a row for each named proc row ("Revenge (dodge)"): the look of the glows it lights. The
+     * built-in rows with a look of their own (Templar's Bulwark at low health) have their rows already. A row only the game
+     * can light has nothing that needs to know when the glow starts.
+     */
     private listGroupRows(): StyleRow[] {
         if (!this.procRules.isOn()) return [];
         const rows: StyleRow[] = [];
-        // The addon's rules on the health have rows of their own already; the player's glow faded, as theirs do. A rule of a
-        // hidden kind can only light: its row has nothing that needs to know when the glow starts
-        const healthRules = this.procRules.listOwnHealthRules();
-        for (const rule of [...this.procRules.listRules(), ...healthRules]) {
-            if (PERCENT_KINDS.includes(rule.kind) && !healthRules.includes(rule)) continue;
-            const isHidden = HIDDEN_KINDS.includes(rule.kind);
-            const group = isHidden ? findGlowOnlyGroup(rule) : rule.group;
-            if (group === undefined) continue;
-            const rowId = this.styles.findGroupRowId(rule.spellId, group);
+        for (const procRow of this.procRules.listRows()) {
+            const group = procRow.name;
+            // A built-in row on an item shows while the item is in the bags: a row for each Healthstone would crowd the tab
+            if (group === undefined || OWN_LOOK_ROWS[procRow.id] !== undefined || !isRowShown(procRow)) continue;
+            const rowId = this.styles.findGroupRowId(procRow.spellId, group);
             if (rows.some((row) => row.spellId === rowId)) continue;
             rows.push({
                 reminderType: "proc",
                 spellId: rowId,
-                label: `${this.spells.getSpellLabel(rule.spellId) ?? ""} (${group})`,
-                iconId: this.spells.getSpellInfo(rule.spellId)?.iconID,
-                isLearned: this.spells.isLearned(rule.spellId),
-                sharesIdOf: rule.spellId,
+                label: `${describeRowSpell(this.spells, procRow.spellId) ?? ""} (${group})`,
+                ...this.describeProcRowLook(procRow.itemId, procRow.spellId),
+                sharesIdOf: procRow.spellId,
                 isGroupRow: true,
                 group,
-                isFadeOnly: isHidden,
+                isFadeOnly: procRow.ruleSets.length > 0 && procRow.ruleSets.every((ruleSet) => hasGates(ruleSet)),
             });
         }
         return rows;

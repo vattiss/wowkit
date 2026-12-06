@@ -1,4 +1,4 @@
-// The Debuffs tab (beta): its switch (off by default, everything under it faded and locked while off), the class's own
+// The Debuffs tab: off by default (its type, switched on in its Defaults row; on where the old beta switch was), the class's own
 // debuffs listed without adding them (a hunter's stings and mark, a priest's Shadow Word: Pain, a warrior's Sunder Armor and
 // Demoralizing Shout), and its purple look.
 import {
@@ -15,10 +15,15 @@ import {
     type SpellDefinition,
     type World,
 } from "@wowkit/test-kit";
-import { findLabel, showTab, switchInTable, toggleTable } from "./table.helpers";
+import { showTab, switchInTable, toggleTable } from "./table.helpers";
 import { cast, createHunter, hideDebuffs, HUNTERS_MARK, SERPENT_STING } from "./missing-debuff.helpers";
 
-describe("the Debuffs tab (beta)", () => {
+const OLD_SWITCH = "Use debuff reminders (beta)";
+const MISSING_DEBUFF = "Missing debuff";
+/** Saved by a build before the Debuffs tab lost its beta switch, or nothing saved yet (a new player). */
+const NOT_CONVERTED = { isDebuffBetaOver: false };
+
+describe("the Debuffs tab", () => {
     /** The rows of the tab shown that name this spell. */
     const countRows = (world: World, label: string) =>
         world.frames.filter(
@@ -28,55 +33,40 @@ describe("the Debuffs tab (beta)", () => {
                 world.frames.some((other) => other.parent === frame && other.frameType === "CheckButton"),
         ).length;
 
-    it("reminds of nothing while its switch is off, as it is by default", () => {
-        expect(createHunter({ shouldUseDebuffs: false }).glowsOn(1)).toBe(0);
-    });
-
-    it("is switched on by its switch at the top of the tab", () => {
-        const world = createHunter({ shouldUseDebuffs: false });
+    it("is off for a new player: no switch over the tab, its type switched on in its Defaults row", () => {
+        const world = createHunter(NOT_CONVERTED);
+        expect(world.glowsOn(1)).toBe(0);
+        expect(world.getSavedSettings()?.isMissingDebuffEnabled).toBe(false);
         toggleTable();
         showTab(world, "Debuffs");
-        const holder = world.frames.find(
-            (frame) => frame.isShown && frame.fontStrings.some((text) => text.text === "Use debuff reminders (beta)"),
-        )!;
-        const box = world.frames.find((frame) => frame.parent === holder && frame.frameType === "CheckButton")!;
-        box.isChecked = true;
-        box.scripts.OnClick!(box);
-        expect(world.getSavedSettings()?.shouldUseDebuffs).toBe(true);
+        expect(world.frames.some((frame) => frame.isShown && frame.fontStrings.some((text) => text.text === OLD_SWITCH))).toBe(false);
+        switchInTable(world, MISSING_DEBUFF, true);
         world.advance(1);
         expect(world.glowsOn(1)).toBe(1);
     });
 
-    it("is faded under its switch while it is off, a cover over the rows saying why; full again once on", () => {
-        const world = createHunter({ shouldUseDebuffs: false });
-        toggleTable();
-        showTab(world, "Debuffs");
-        const findRowFrame = () => findLabel(world, SERPENT_STING.name)!.parent!;
-        const findSwitch = () =>
-            world.frames.find((frame) => frame.isShown && frame.fontStrings.some((text) => text.text === "Use debuff reminders (beta)"))!;
-        expect(findRowFrame().alpha).toBe(0.45);
-        expect(findSwitch().alpha).toBe(1);
-        const cover = world.frames.find(
-            // Under the switch, anchored to it
-            (frame) => frame.isShown && frame.anchor === findSwitch() && frame.scripts.OnEnter !== undefined,
-        )!;
-        cover.scripts.OnEnter!(cover);
-        expect(world.findFrame((frame) => frame.name === "GameTooltip")?.text).toBe(
-            "Switch on Use debuff reminders (beta) to change the debuffs.",
-        );
-        const box = world.frames.find((frame) => frame.parent === findSwitch() && frame.frameType === "CheckButton")!;
-        box.isChecked = true;
-        box.scripts.OnClick!(box);
-        expect(findRowFrame().alpha).toBe(1);
-        expect(cover.isShown).toBe(false);
+    it("stays on where its old beta switch was on, the switch kept for an older build", () => {
+        const world = createHunter({ ...NOT_CONVERTED, shouldUseDebuffs: true });
+        expect(world.glowsOn(1)).toBe(1);
+        const saved = world.getSavedSettings()!;
+        expect([saved.isMissingDebuffEnabled, saved.shouldUseDebuffs]).toEqual([true, true]);
     });
 
-    it("leaves the other tabs unfaded after it was shown faded", () => {
-        const world = createHunter({ shouldUseDebuffs: false });
-        toggleTable();
-        showTab(world, "Debuffs");
-        showTab(world, "Cooldowns");
-        expect(world.frames.filter((frame) => frame.isShown && frame.alpha === 0.45).length).toBe(0);
+    it("is off where the old switch was off, or the type was switched off under it", () => {
+        expect(createHunter({ ...NOT_CONVERTED, shouldUseDebuffs: false }).glowsOn(1)).toBe(0);
+        expect(createHunter({ ...NOT_CONVERTED, shouldUseDebuffs: true, isMissingDebuffEnabled: false }).glowsOn(1)).toBe(0);
+    });
+
+    it("stays on once switched on, whatever the old switch says", () => {
+        const world = createHunter({ ...NOT_CONVERTED, shouldUseDebuffs: false });
+        switchInTable(world, MISSING_DEBUFF, true);
+        const again = createHunter({ ...NOT_CONVERTED, ...world.getSavedSettings(), shouldUseDebuffs: false });
+        expect(again.glowsOn(1)).toBe(1);
+    });
+
+    it("is the tab the table opens on after a login, when it was the last one shown", () => {
+        const world = createHunter({ tableTab: "debuffs" });
+        expect(world.getSavedSettings()?.tableTab).toBe("debuffs");
     });
 
     it("has a hunter's Serpent Sting and Hunter's Mark without adding them", () => {
@@ -236,6 +226,7 @@ describe("the Debuffs tab (beta)", () => {
         showTab(world, "Debuffs");
         expect(countRows(world, pain.name)).toBe(1);
         switchInTable(world, pain.name, false);
-        expect(world.getSavedSettings()?.enabledSpells).toEqual({ "debuff:589": false });
+        const switches = world.getSavedSettings()!.enabledSpells as Record<string, boolean | undefined>;
+        expect([switches["debuff:589"], switches["589"]]).toEqual([false, undefined]);
     });
 });

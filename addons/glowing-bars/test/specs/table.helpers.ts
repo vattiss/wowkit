@@ -98,6 +98,22 @@ export function findRow(world: World, label: string): Row {
     };
 }
 
+/** The gear of the rules of the row with this label (the Procs tab, the proc rules on): its button with a tooltip and no template. */
+export function findGear(world: World, label: string): FakeFrame {
+    const row = findLabel(world, label)!.parent;
+    return world.frames.find(
+        (frame) =>
+            frame.parent === row && frame.frameType === "Button" && frame.template === undefined && frame.scripts.OnEnter !== undefined,
+    )!;
+}
+
+/** What the tooltip of the gear of the rules of the row with this label says. */
+export function readGearTip(world: World, label: string): string | undefined {
+    const gear = findGear(world, label);
+    gear.scripts.OnEnter!(gear);
+    return world.findFrame((frame) => frame.name === "GameTooltip")?.text;
+}
+
 /** Shows the open table's tab with these words (Buffs, Cooldowns, Procs, Consumables, Old ranks, Sounds). */
 export function showTab(world: World, label: string): void {
     const tab = world.frames.find((frame) => frame.frameType === "Button" && frame.text === label && isOnScreen(frame));

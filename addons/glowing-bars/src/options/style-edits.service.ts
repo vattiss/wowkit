@@ -1,7 +1,7 @@
 // The parts of the table of looks that change which spells there are: the Spell ID box of a cooldown or proc row (to fix
 // the ID the addon uses for it), and the row at the end that adds a spell by its ID. Like the table, it may call the game.
 import { connectChoiceMenu } from "@wowkit/ui";
-import { type NoticeService, type Rgb, isSameName } from "@wowkit/wow";
+import { type NoticeService, type Rgb, type SpellsService, isSameName } from "@wowkit/wow";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { EnabledService } from "../settings/enabled.service";
 import type { AddonLocale } from "../locale/locale.interface";
@@ -14,6 +14,11 @@ import { findReagentRowEntry } from "../reagents/reagents.service";
 import type { BelowLimitsService } from "../reminders/below-limits.service";
 import type { AddableType } from "../settings/settings.interface";
 import { formatBefore, hasBefore, parseBefore } from "./before-time";
+import type { ProcAdd } from "./proc-add";
+import { AddRowPreview } from "./add-row-preview";
+import { IdPreview } from "./id-preview";
+import { RowIdBox } from "./row-id-box";
+import { connectIdDrop, writeAddRowId } from "./id-drop";
 
 /** How faded the spell rows of a type that is switched off are. */
 const TYPE_OFF_ALPHA = 0.4;
@@ -37,14 +42,24 @@ const ADD_TIPS: { [reminderType in AddableType]: TextKey } = {
     missingDebuff: "TIP_ADD_MISSING_DEBUFF",
 };
 
+/** The add row's ID box with the gap after it, and its type button. */
+const ID_ROOM = 110;
+const TYPE_WIDTH = 136;
+const ADD_WIDTH = 80;
+
 export class StyleEditsService {
     /** The types the add row offers (the tab's), and the one picked. */
     private addTypes: AddableType[] = ADDABLE_TYPES;
     private chosenType: AddableType = ADDABLE_TYPES[0]!;
     /** The add row's type button says the type picked. */
     private showChosenType: (this: void) => void = () => undefined;
+    /** The add row's way for a proc while the proc rules are on (beta): a row of the player's, with a name. */
+    private procAdd: ProcAdd | undefined;
     /** The header over the add row, drawn this time: it says which ID the type picked takes. */
     private addHeader: FontString | undefined;
+    /** What the add row would add, beside Add. */
+    private readonly preview: AddRowPreview;
+    private readonly idBoxes: RowIdBox;
 
     constructor(
         private readonly locale: AddonLocale,
@@ -55,7 +70,11 @@ export class StyleEditsService {
         private readonly rows: StyleRowsService,
         private readonly styles: StyleService,
         private readonly limits: BelowLimitsService,
-    ) {}
+        spells: SpellsService,
+    ) {
+        this.preview = new AddRowPreview(locale, spells);
+        this.idBoxes = new RowIdBox(addedSpells, new IdPreview(locale, spells), (row, spellId) => this.changeId(row, spellId));
+    }
 
     /** The Enabled box of a row: it switches the type (on a type's row) or the spell; its tooltip says which. */
     connectEnabled(box: CheckButton, getRow: (this: void) => StyleRow | undefined): void {
@@ -67,13 +86,16 @@ export class StyleEditsService {
         });
     }
 
-    /** The X button of a spell the player added: it takes the spell out. */
-    connectRemove(button: Button, getRow: (this: void) => StyleRow | undefined): void {
+    /** The X of a spell the player added: it takes it out (a proc with its row); on a proc row of the player's, deleteProcRow. */
+    connectRemove(button: Button, getRow: (this: void) => StyleRow | undefined, deleteProcRow: (this: void, row: StyleRow) => void): void {
         button.SetSize(22, 22);
         button.SetPoint("LEFT", button.GetParent() as Frame, "LEFT", COLUMN.actions.x + 50, 0);
         button.SetText("X");
         button.SetScript("OnClick", () => {
             const row = getRow();
+            if (row !== undefined && row.isAdded !== true) return deleteProcRow(row);
+            if (row?.reminderType === "proc" && row.spellId !== undefined && this.procAdd !== undefined)
+                return this.procAdd.removeAddedProc(row.spellId);
             const id = row?.itemId ?? row?.spellId;
             if (id !== undefined) this.addedSpells.removeAdded(id, row?.reminderType as AddableType);
         });
@@ -91,40 +113,13 @@ export class StyleEditsService {
         for (const part of nameParts) part.SetAlpha(row.isLearned === false ? NOT_LEARNED_ALPHA : 1);
     }
 
-    /** The Spell ID box of a row; `getRow` tells which row it shows now (the rows are reused). */
+    /** The Spell ID box of a row (see RowIdBox); `getRow` tells which row it shows now (the rows are reused). */
     createIdBox(frame: Frame, getRow: (this: void) => StyleRow | undefined): EditBox {
-        const box = this.createNumberBox(frame, findCenteredX(COLUMN.id, 58), 58, 7);
-        const restore = () => {
-            const row = getRow();
-            const id = row !== undefined ? this.getShownId(row) : undefined;
-            box.SetText(id !== undefined ? string.format("%d", id) : "");
-        };
-        const apply = () => {
-            const row = getRow();
-            const spellId = tonumber(box.GetText());
-            if (row !== undefined && this.isIdEditable(row) && spellId !== undefined && spellId !== this.getShownId(row)) {
-                this.changeId(row, spellId);
-            }
-            restore();
-        };
-        box.SetScript("OnEnterPressed", () => box.ClearFocus());
-        box.SetScript("OnEditFocusLost", apply);
-        box.SetScript("OnEscapePressed", () => {
-            restore();
-            box.ClearFocus();
-        });
-        return box;
+        return this.idBoxes.connect(this.createNumberBox(frame, findCenteredX(COLUMN.id, 58), 58, 7), getRow);
     }
 
-    /** Shows the ID of a spell's row (a type's row has none); grayed where it cannot be changed (the ranks). */
     fillIdBox(box: EditBox, row: StyleRow): void {
-        box.SetShown(row.spellId !== undefined);
-        const id = this.getShownId(row);
-        if (id !== undefined) box.SetText(string.format("%d", id));
-        const isEditable = this.isIdEditable(row);
-        box.SetEnabled(isEditable);
-        const shade = isEditable ? 1 : 0.5;
-        box.SetTextColor(shade, shade, shade);
+        this.idBoxes.fill(box, row);
     }
 
     /**
@@ -169,21 +164,16 @@ export class StyleEditsService {
         return findReagentRowEntry(row.isAdded === true ? row.spellId : (row.listId ?? row.spellId));
     }
 
-    /** A spell of the lists can be given another ID, and an added spell; a rank is the ID on the bar. */
-    private isIdEditable(row: StyleRow): boolean {
-        return row.itemId === undefined && (row.listId !== undefined || row.isAdded === true || row.sharesIdOf !== undefined);
-    }
-
-    /** The ID a row shows: its item's, the one of the spell it shares its ID with, else its spell's. */
-    private getShownId(row: StyleRow): number | undefined {
-        return row.itemId ?? (row.sharesIdOf !== undefined ? this.addedSpells.getEffectiveId(row.sharesIdOf) : row.spellId);
-    }
-
     /** Is this row the one being changed, or the row of the spell whose ID it shares? */
     private isSameSpellRow(row: StyleRow, except: StyleRow | undefined): boolean {
         if (except === undefined) return false;
         if (except.sharesIdOf !== undefined && row.listId === except.sharesIdOf) return true;
         return row.reminderType === except.reminderType && row.listId === except.listId && row.spellId === except.spellId;
+    }
+
+    /** The add row's proc rows (the proc rules, beta). */
+    useProcAdd(procAdd: ProcAdd): void {
+        this.procAdd = procAdd;
     }
 
     /** The add row offers these types (the ones of the tab shown, in the order of ADDABLE_TYPES); the first is picked anew. */
@@ -207,7 +197,7 @@ export class StyleEditsService {
         return ROW_HEIGHT + ADD_TIP_HEIGHT;
     }
 
-    /** The row at the end of the list: an ID, the type (a click goes to the next one), and the button that adds it. */
+    /** The row at the end of the list: an ID, the type (a list, where the tab has more than one) or a proc row's Name, and Add (see fillAddRow). */
     createAddRow(content: Frame): Frame {
         const frame = CreateFrame("Frame", undefined, content);
         frame.SetSize(TABLE_WIDTH, ROW_HEIGHT);
@@ -218,16 +208,25 @@ export class StyleEditsService {
         tip.SetJustifyH("LEFT");
 
         const box = this.createNumberBox(frame, COLUMN.name.x, 90, 7);
+        // A spell or an item dragged onto it, or shift-clicked: the ID the type picked takes
+        connectIdDrop(
+            box,
+            (held) => writeAddRowId(held, this.chosenType, this.procAdd?.isUsed(this.chosenType) === true),
+            (held) => {
+                this.procAdd?.takeHeld(held);
+                this.preview.refresh();
+            },
+        );
         const typeButton = CreateFrame("Button", undefined, frame, "UIPanelButtonTemplate");
-        typeButton.SetSize(136, 24);
-        typeButton.SetPoint("LEFT", frame, "LEFT", COLUMN.name.x + 110, 0);
-        // The tip says which ID the type picked takes: an item's for the low stock, a spell's for the others
-        this.showChosenType = () => {
-            const isItem = this.chosenType === "lowStock";
-            typeButton.SetText(this.locale.getText(TYPE_TEXTS[this.chosenType]));
-            tip.SetText(`${this.locale.getText(ADD_TIPS[this.chosenType])} ${this.locale.getText("TIP_ADD_IDS")}`);
-            this.addHeader?.SetText(this.locale.getText(isItem ? "HDR_TABLE_ADD_ITEM" : "HDR_TABLE_ADD_SPELL"));
-        };
+        typeButton.SetSize(TYPE_WIDTH, 24);
+        typeButton.SetPoint("LEFT", frame, "LEFT", COLUMN.name.x + ID_ROOM, 0);
+        const addButton = CreateFrame("Button", undefined, frame, "UIPanelButtonTemplate");
+        addButton.SetSize(ADD_WIDTH, 24);
+        addButton.SetText(this.locale.getText("BTN_ADD"));
+        this.procAdd?.attach(frame, box);
+        this.preview.attach(frame, box);
+        const parts = { frame, tip, typeButton, addButton };
+        this.showChosenType = () => this.fillAddRow(parts);
         connectChoiceMenu(typeButton, () =>
             this.addTypes.map((reminderType) => ({
                 label: this.locale.getText(TYPE_TEXTS[reminderType]),
@@ -239,16 +238,42 @@ export class StyleEditsService {
             })),
         );
         this.showChosenType();
-        const addButton = CreateFrame("Button", undefined, frame, "UIPanelButtonTemplate");
-        addButton.SetSize(80, 24);
-        addButton.SetPoint("LEFT", frame, "LEFT", COLUMN.name.x + 262, 0);
-        addButton.SetText(this.locale.getText("BTN_ADD"));
         addButton.SetScript("OnClick", () => {
+            if (this.procAdd?.isUsed(this.chosenType) === true) return this.addProcRow(box, this.procAdd);
             const spellId = tonumber(box.GetText());
             if (spellId !== undefined && this.addSpell(spellId, this.chosenType)) box.SetText("");
             box.ClearFocus();
         });
         return frame;
+    }
+
+    /**
+     * The add row for the type picked: the type button only where the tab has more than one, the Name box of a proc row (the
+     * rules on), Add after them. The header and the tip say what it takes: an item's ID for the low stock, a spell's for the
+     * others, and for a proc row a spell or an item by its ID, name or link.
+     */
+    private fillAddRow(row: { frame: Frame; tip: FontString; typeButton: Button; addButton: Button }): void {
+        const isProcRow = this.procAdd?.isUsed(this.chosenType) === true;
+        const hasTypes = this.addTypes.length > 1;
+        row.typeButton.SetText(this.locale.getText(TYPE_TEXTS[this.chosenType]));
+        row.typeButton.SetShown(hasTypes);
+        const nameX = COLUMN.name.x + ID_ROOM + (hasTypes ? TYPE_WIDTH + 16 : 0);
+        const addX = nameX + (this.procAdd?.show(this.chosenType, nameX) ?? 0);
+        row.addButton.ClearAllPoints();
+        row.addButton.SetPoint("LEFT", row.frame, "LEFT", addX, 0);
+        this.preview.show(this.chosenType, isProcRow ? this.procAdd : undefined, addX + ADD_WIDTH + 8);
+        const tip = `${this.locale.getText(ADD_TIPS[this.chosenType])} ${this.locale.getText("TIP_ADD_IDS")}`;
+        row.tip.SetText(isProcRow ? this.locale.getText("TIP_ADD_PROC_ROW") : tip);
+        const header = isProcRow ? "HDR_ADD_PROC_ROW" : this.chosenType === "lowStock" ? "HDR_TABLE_ADD_ITEM" : "HDR_TABLE_ADD_SPELL";
+        this.addHeader?.SetText(this.locale.getText(header));
+    }
+
+    /** Adds a row of the player's for a proc (beta), or says why not. */
+    private addProcRow(box: EditBox, procAdd: ProcAdd): void {
+        const problem = procAdd.add(box.GetText() ?? "");
+        if (problem === undefined) box.SetText("");
+        else this.showProblem(problem, ERROR_COLOR);
+        box.ClearFocus();
     }
 
     /** Adds a spell or item as the type picked, or says why not (unknown ID, listed already, surely wrong type). */

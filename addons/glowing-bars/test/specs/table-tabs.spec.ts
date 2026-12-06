@@ -248,11 +248,11 @@ describe("the Help tab of the table", () => {
         expect(stones).toContain("Buffs tab, Weapon buff");
         expect(texts.find((text) => text.includes("Trinkets"))).toContain("Cooldowns tab, Ready cooldown");
         expect(texts.find((text) => text.includes("paladin seal"))).toContain("Buffs tab, Missing seal");
-        expect(texts.find((text) => text.includes("creature type"))).toContain("Proc rules tab (beta)");
+        expect(texts.find((text) => text.includes("your own conditions"))).toContain("Procs tab (beta): switch on Use advanced proc rules");
         expect(texts.includes("Proc rules (beta)")).toBe(true);
-        expect(texts.find((text) => text.includes("Prio|r:"))).toContain("the lowest number is checked first");
-        expect(texts.find((text) => text.includes("My role|r:"))).toContain("the group finder or the raid gave you");
-        expect(texts.find((text) => text.includes("My talent tree|r:"))).toContain("the most of your talent points");
+        expect(texts.find((text) => text.includes("Glowing when|r:"))).toContain("one of its rule sets holds");
+        expect(texts.find((text) => text.includes("My role, My stance or form|r:"))).toContain("the group finder or the raid gave you");
+        expect(texts.find((text) => text.includes("Talent, When|r:"))).toContain("(Advanced view)");
         toggleTable();
     });
 
@@ -310,8 +310,9 @@ describe("the Help tab of the table", () => {
     it("leaves nothing of the other tabs on the screen, nor the column headers", () => {
         const world = openWarrior();
         showTab(world, "Procs");
-        // The add row itself: the tip under it
-        const isAddRowShown = () => listShownTexts(world).some((text) => text.includes("Overpower after a dodge"));
+        // The add row itself: the tip under it (of a proc row, with the proc rules on)
+        const isTip = (text: string) => text.includes("Overpower after a dodge") || text.includes("by its ID, name or link");
+        const isAddRowShown = () => listShownTexts(world).some((text) => isTip(text));
         expect(isAddRowShown()).toBe(true);
         for (const tab of ["Sounds", "Help"]) {
             showTab(world, tab);

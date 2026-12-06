@@ -70,10 +70,10 @@ describe("Execute in Defensive Stance", () => {
 });
 
 describe("the row of Execute in Defensive Stance", () => {
-    /** The controls of a row that say why they cannot be used. */
+    /** The controls of a row that say why they cannot be used (its buttons with words; not the gear of its rules). */
     function listTips(world: World, label: string): FakeFrame[] {
         const row = findLabel(world, label)!.parent;
-        return world.frames.filter((frame) => frame.parent === row && frame.scripts.OnEnter !== undefined);
+        return world.frames.filter((frame) => frame.parent === row && frame.template !== undefined && frame.scripts.OnEnter !== undefined);
     }
 
     function openWorld(): World {

@@ -1,7 +1,7 @@
 // The addon's own proc rules, one class at a time: what the built-in procs did, as rules (see proc-rules.interface.ts). The
 // player can switch each off, and add rules of their own beside them.
 import { Hunter, Mage, Paladin, Rogue, Shaman, Warlock, Warrior } from "@wowkit/wow-data";
-import type { BuiltInProcRule, ProcConditionKind } from "./proc-rules.interface";
+import type { BuiltInProcRule, ProcConditionType } from "./proc-rules.interface";
 
 /** The creature types of the game, by their IDs (UnitCreatureType's second answer): the same in every client language. */
 export const CREATURE_TYPES = {
@@ -28,17 +28,28 @@ export const GROUP_ROLE_TOKENS: { [role: number]: string } = {
 };
 
 /**
- * The groups of the rules of a spell told two ways (Shadow Bolt): by its buff's icon in the Cooldown Manager, or, where it
- * has no say, by a backup check. Each has its own row and look on the Procs tab, so the player sees which way lit it. A rule with no CDM way
- * at all (Revenge after a dodge, Maelstrom Weapon) needs no group.
+ * The groups of the built-in rules, each a row of its own on the Procs tab with its look and switch. A spell told two ways
+ * (Shadow Bolt) has a group for its buff's icon in the Cooldown Manager and one for the backup check where it has no say, so
+ * the player sees which way lit it; a proc of a spell with another proc too (Lightning Bolt) is named by its buff. A rule
+ * with no CDM way at all (Revenge after a dodge, Maelstrom Weapon) needs no group.
  */
-const CDM = "CDM";
-const BACKUP = "backup";
-/** The groups of a proc's rules on a spell with another proc too (Lightning Bolt), named by its buff. */
-const CLEARCASTING = "Clearcasting";
+export const BUILT_IN_GROUPS = {
+    cdm: "CDM",
+    backup: "backup",
+    clearcasting: "Clearcasting",
+    clearcastingBackup: "Clearcasting backup",
+    lowHealth: "low health",
+    /** Evocation at low mana: named, so its switch is not the Evocation cooldown's on the Cooldowns tab. */
+    lowMana: "low mana",
+    /** Fire Blast below 3 stacks of Heating Up: named, so its switch is not that of a Fire Blast row of the player's. */
+    heatingUp: "Heating Up",
+    defensiveStance: "Defensive Stance",
+    /** Unsealed Wrath's rule has no group: its row is named by its condition (see findGlowOnlyGroup). */
+    unsealedWrathStacks: "3 stacks",
+};
 
 /** A rule that lights its spell, asked first, with no group. */
-function describeGlow(spellId: number, kind: ProcConditionKind, value?: number): BuiltInProcRule {
+function describeGlow(spellId: number, kind: ProcConditionType, value?: number): BuiltInProcRule {
     return { spellId, kind, value, result: "glow", priority: 1 };
 }
 
@@ -69,17 +80,23 @@ const ARCANE_MISSILES: BuiltInProcRule[] = [describeGlow(Mage.ArcaneMissiles, "b
  */
 const LIGHTNING_BOLT: BuiltInProcRule[] = [
     describeGlow(Shaman.LightningBolt, "instant"),
-    { ...describeGlow(Shaman.LightningBolt, "buff", Shaman.ElementalFocusClearcasting), group: CLEARCASTING },
-    { spellId: Shaman.LightningBolt, kind: "free", result: "glow", priority: 2, group: `${CLEARCASTING} ${BACKUP}` },
+    { ...describeGlow(Shaman.LightningBolt, "buff", Shaman.ElementalFocusClearcasting), group: BUILT_IN_GROUPS.clearcasting },
+    { spellId: Shaman.LightningBolt, kind: "free", result: "glow", priority: 2, group: BUILT_IN_GROUPS.clearcastingBackup },
 ];
 
-/** The two rules on the health the addon lights by services of their own (and rows of their own on the Procs tab). */
-export const EXECUTE_HEALTH_RULE: BuiltInProcRule = { ...describeGlow(Warrior.Execute, "targetHealth", 20), group: "Defensive Stance" };
-export const BULWARK_HEALTH_RULE: BuiltInProcRule = { ...describeGlow(Paladin.TemplarsBulwark, "myHealth", 10), group: "low health" };
+/** The two built-in rules on the health: each with a row of its own on the Procs tab. */
+const EXECUTE_HEALTH_RULE: BuiltInProcRule = {
+    ...describeGlow(Warrior.Execute, "targetHealth", 20),
+    group: BUILT_IN_GROUPS.defensiveStance,
+};
+const BULWARK_HEALTH_RULE: BuiltInProcRule = {
+    ...describeGlow(Paladin.TemplarsBulwark, "myHealth", 10),
+    group: BUILT_IN_GROUPS.lowHealth,
+};
 
 /**
  * Unsealed Wrath at its most stacks, 3: its own icon in the Cooldown Manager glows (a Seal swap spends them). In a fight the
- * game hides the number, and only lets the glow through at 3 (see StackRulesService).
+ * game hides the number, and only lets the glow through at 3 (see HiddenRulesService).
  */
 const UNSEALED_WRATH: BuiltInProcRule = { ...describeGlow(Paladin.UnsealedWrath, "buffStacks", Paladin.UnsealedWrath), stacks: 3 };
 
@@ -90,8 +107,8 @@ export const BUILT_IN_PROC_RULES: { [classToken: string]: BuiltInProcRule[] | un
     ROGUE: [describeGlow(Rogue.Riposte, "usable")],
     SHAMAN: LIGHTNING_BOLT,
     WARLOCK: [
-        { ...describeGlow(Warlock.ShadowBolt, "buff", Warlock.ShadowTrance), group: CDM },
-        { spellId: Warlock.ShadowBolt, kind: "instant", result: "glow", priority: 2, group: BACKUP },
+        { ...describeGlow(Warlock.ShadowBolt, "buff", Warlock.ShadowTrance), group: BUILT_IN_GROUPS.cdm },
+        { spellId: Warlock.ShadowBolt, kind: "instant", result: "glow", priority: 2, group: BUILT_IN_GROUPS.backup },
     ],
     WARRIOR: [
         describeGlow(Warrior.Overpower, "usable"),

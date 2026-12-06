@@ -1,7 +1,7 @@
 import { isSoundKey } from "@wowkit/ui";
-import { repairProcRules } from "../glows/proc-rules.interface";
+import { createProcRuleSettings, repairProcRuleSettings } from "./proc-rule-settings";
 import { tryCall, type GlowAnimation } from "@wowkit/wow";
-import { convertOldSettings } from "./settings-migration";
+import { convertDebuffSwitch, convertOldSettings } from "./settings-migration";
 import type {
     AddonSettings,
     ReminderType,
@@ -41,7 +41,7 @@ const CHAT_LINES = {
 } as const;
 
 /** The tabs of the table of looks, which a saved tab has to be one of. */
-const TABLE_TAB_KEYS: TableTab[] = ["buffs", "cooldowns", "procRules", "procs", "consumables", "oldRanks", "sounds", "help"];
+const TABLE_TAB_KEYS: TableTab[] = ["buffs", "debuffs", "cooldowns", "procs", "consumables", "oldRanks", "sounds", "help"];
 
 /** The table of looks opens in its Basic view, on its first tab, the spells not learned yet left out (a new table each time). */
 function createTableView(): Pick<AddonSettings, "isTableAdvanced" | "tableTab" | "shownUnlearned"> {
@@ -64,11 +64,16 @@ const COOLDOWN_SWITCHES = {
     isUtilityCooldownEnabled: true,
     isProcEnabled: true,
     shouldUseProcRules: false,
-    shouldUseDebuffs: false,
     areUtilityLooksMoved: false,
     areReagentRowsSplit: false,
     areLowHealthRowsMoved: false,
 } as const;
+
+/**
+ * The debuffs' type, switched off once where the Debuffs tab's old beta switch was off (see convertDebuffSwitch); that
+ * switch kept as it was, for an older build.
+ */
+const DEBUFF_SWITCHES = { isMissingDebuffEnabled: true, isDebuffBetaOver: false, shouldUseDebuffs: false } as const;
 
 /** The shaman's totems: whether a totem gone glows, and the last dropped in each slot (none yet). */
 function createTotemSettings(): Pick<AddonSettings, "isTotemGoneEnabled" | "lastTotems"> {
@@ -93,11 +98,6 @@ function createLearnedSettings(): Pick<
         movedUtilityCooldowns: {},
         buffMemory: undefined,
     };
-}
-
-/** The proc rules: none of the player's, none of the built-in ones switched off (new tables each time). */
-function createProcRuleSettings(): Pick<AddonSettings, "procRules" | "disabledProcRules"> {
-    return { procRules: [], disabledProcRules: {} };
 }
 
 export function createDefaultSettings(): AddonSettings {
@@ -140,7 +140,7 @@ export function createDefaultSettings(): AddonSettings {
         belowLimits: {},
         isMissingSealEnabled: true,
         isMissingTrackingEnabled: true,
-        isMissingDebuffEnabled: true,
+        ...DEBUFF_SWITCHES,
         ...createTotemSettings(),
         styles: {},
         spellStyles: {},
@@ -332,6 +332,7 @@ export function repairSettings(values: AddonSettings): void {
     // Whatever goes wrong with old settings, the addon still loads: what was not converted is the default
     tryCall(() => convertOldSettings(values));
     splitTrackedBars(values);
+    convertDebuffSwitch(values);
     // A choice no longer known is the default again
     const defaults = createDefaultSettings();
     repairRoundGlow(values, defaults);
@@ -346,8 +347,8 @@ export function repairSettings(values: AddonSettings): void {
     values.inCombatUpdateMs = findUpdateMs(values.inCombatUpdateMs, UPDATE_RATES.inCombatUpdateMs);
     values.outOfCombatUpdateMs = findUpdateMs(values.outOfCombatUpdateMs, UPDATE_RATES.outOfCombatUpdateMs);
     values.customSoundFolders = repairSoundFolders(values.customSoundFolders, defaults.customSoundFolders);
-    values.procRules = repairProcRules(values.procRules);
-    for (const key of ["disabledProcRules", "debuffDurations", "cooldownLengths"] as const) {
+    repairProcRuleSettings(values);
+    for (const key of ["debuffDurations", "cooldownLengths"] as const) {
         if (type(values[key]) !== "table") values[key] = {};
     }
     // The old switch of a Greater Blessing for one member of a class in a party is a party group version from one

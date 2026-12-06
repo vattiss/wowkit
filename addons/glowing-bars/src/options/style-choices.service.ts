@@ -18,7 +18,7 @@ import { isGlowOnIcons } from "../tick/glow-types";
 import { findTalentChoiceName, trimLabel } from "./talent-tree-names";
 import type { StyleService } from "../settings/style.service";
 import type { TextKey } from "../locale/texts.constants";
-import { COLUMN, findCenteredX, type Column } from "./style-table.constants";
+import { COLUMN, findCenteredX, GEAR_DIM_ALPHA, GEAR_SIZE, GEAR_TEXTURE, type Column } from "./style-table.constants";
 import type { StyleRow } from "./style-rows.service";
 
 /** The parts of a look picked from a list. */
@@ -63,11 +63,6 @@ const WHEN_SHORT_TEXTS: { [when in When]?: TextKey } = {
     inCombatStart: "WHEN_IN_COMBAT_START_SHORT",
     outOfCombatStart: "WHEN_OUT_OF_COMBAT_START_SHORT",
 };
-
-/** The gear of the message of a row, the game's own art; dim until the player changed something in it. */
-const GEAR_TEXTURE = "Interface\\Buttons\\UI-OptionsButton";
-const GEAR_SIZE = 20;
-const GEAR_DIM_ALPHA = 0.45;
 
 export class StyleChoicesService {
     private readonly messageWindow: MessageWindow;

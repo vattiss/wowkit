@@ -1,7 +1,8 @@
 // Going back to a build before profiles (4.4.0), and forward again: each logout leaves a copy of the profile's settings,
 // and of the spells the character added, in its own saved data, where an older build reads them. At the next login that
 // copy goes back into the profile, with what the older build changed; not into the account's lists, which another
-// character may have changed meanwhile; nor the profile's copy, when another character changed the profile since.
+// character may have changed meanwhile; nor the profile's copy, when another character changed the profile since. A build
+// of the old proc rules (4.9 or before) still finds them, and the Debuffs tab's beta switch, after this one converted them.
 import { createWorld, describe, expect, it, playAs, PRIEST, type World } from "@wowkit/test-kit";
 
 type Table = Record<string, unknown>;
@@ -10,6 +11,9 @@ type Table = Record<string, unknown>;
 const GUID = "Player-1-00000001";
 const OWN_PROFILE = "Me - Forever (Human Priest)";
 const BASH_ADDED = { id: 72, reminderType: "readyCooldown" };
+/** A priest's own proc rule of an older build (Smite in range), and a built-in one switched off, by its key. */
+const OLD_RULE = { spellId: 585, kind: "inRange", result: "glow", priority: 1 };
+const OLD_RULE_OFF = "20271:targetType:6";
 
 function login(saved: Table | undefined, accountSaved?: Table): World {
     const world = createWorld((state) => {
@@ -42,6 +46,21 @@ describe("a build from before profiles, after this one", () => {
         const saved = logOut(world);
         world.setOption("showTooltipIds", true);
         expect(saved.showTooltipIds).toBe(true);
+    });
+});
+
+describe("a build of the old proc rules and the Debuffs tab's beta switch (4.9 or before), after this one", () => {
+    const OLD_SETTINGS = { procRules: [OLD_RULE], disabledProcRules: { [OLD_RULE_OFF]: true }, shouldUseDebuffs: true };
+    const readOld = (settings: Table | undefined) => [settings?.procRules, settings?.disabledProcRules, settings?.shouldUseDebuffs];
+
+    it("finds them as they were, once this one converted them: in the profile, and in the character's copy", () => {
+        const world = login({ ...OLD_SETTINGS, shouldUseProcRules: true, isDebuffBetaOver: false });
+        const rows = world.getSavedSettings()!.procRows as { isConverted: boolean; own: unknown[] };
+        expect([rows.isConverted, rows.own.length]).toEqual([true, 1]);
+        const saved = logOut(world);
+        const expected = readOld(OLD_SETTINGS);
+        expect(readOld(readAccount(world).profiles[OWN_PROFILE])).toEqual(expected);
+        expect(readOld(saved)).toEqual(expected);
     });
 });
 

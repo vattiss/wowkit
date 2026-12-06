@@ -37,7 +37,8 @@ describe("exporting a profile", () => {
         const settings = data.settings as Record<string, unknown>;
         expect(data.kind).toBe("GlowingBarsProfile");
         expect(settings.messageSize).toBe(150);
-        expect(settings.shouldUseDebuffs).toBe(true);
+        // The Debuffs tab's old beta switch goes too, for an older build
+        expect([settings.isMissingDebuffEnabled, settings.shouldUseDebuffs]).toEqual([true, true]);
         expect(data.addedSpells).toEqual(ADDED);
         expect(settings.isDisabled).toBe(undefined);
         expect(settings.tableTab).toBe(undefined);
@@ -162,7 +163,8 @@ describe("what is wrong in a string", () => {
         const profile = readProfiles(world)["cffff0000Redr (imported)"]!;
         expect(profile.messageSize).toBe(100);
         expect(profile.procRules).toEqual([]);
-        expect(profile.shouldUseDebuffs).toBe(true);
+        // An older build's debuff switch, on: the debuffs stay on, the switch kept for an older build
+        expect([profile.isMissingDebuffEnabled, profile.shouldUseDebuffs]).toEqual([true, true]);
         expect(profile.madeUp).toBe(undefined);
         expect(profile.isDisabled).toBe(undefined);
         expect(profile.importedAddedSpells).toEqual(ADDED);
@@ -175,10 +177,10 @@ describe("the summary before an import", () => {
         const world = openShare({ messageSize: 150, shouldUseDebuffs: true, addedSpells: ADDED });
         world.setOption("importString", text);
         world.setOption("importInto", undefined);
-        // The same message size and debuffs, the same spell: the slider, the looks and the proc rules differ
+        // The same message size and debuffs, the same spell: the slider, the looks, the proc rules and their rows differ
         const question = readQuestion(world);
         expect(question).toContain(`${OWN_PROFILE} profile?`);
-        expect(question).toContain("3 of its settings differ from yours; it adds 0 spells.");
+        expect(question).toContain("4 of its settings differ from yours; it adds 0 spells.");
         expect(readProfiles(world)[OWN_PROFILE]?.messageSize).toBe(150);
     });
 

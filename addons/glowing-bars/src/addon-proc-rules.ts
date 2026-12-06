@@ -4,63 +4,82 @@ import type { CooldownViewerService } from "@wowkit/wow";
 import type { Texts } from "./addon";
 import type { Game } from "./game-services";
 import { ProcRulesService } from "./glows/proc-rules.service";
-import { HealthRulesService } from "./glows/health-rules.service";
-import { StackRulesService } from "./glows/stack-rules.service";
+import { HiddenRulesService } from "./glows/hidden-rules.service";
 import { DebuffGatesService } from "./reminders/debuff-gates.service";
 import type { DebuffReminderService } from "./reminders/debuff-reminder.service";
 import { LowHealthRowsService } from "./glows/low-health-rows.service";
 import type { GlowCuesService } from "./glows/glow-cues.service";
-import { ProcRulesEditsService } from "./glows/proc-rules-edits.service";
 import type { StanceProcsService } from "./glows/stance-procs.service";
 import type { BuffStateService } from "./character/buff-state.service";
-import { ProcRulesAddRow } from "./options/proc-rules-add-row";
-import { ProcRulesTab } from "./options/proc-rules-tab";
-import { ProcRuleRows } from "./options/proc-rule-rows";
-import type { StyleWindowService } from "./options/style-window.service";
+import type { CooldownTrackerService } from "./glows/cooldown-tracker.service";
+import { ProcsSwitch } from "./options/procs-switch";
+import { TabSwitches } from "./options/tab-switches";
 import type { BetaTabs } from "./options/style-table.service";
-import { DebuffsSwitch } from "./options/debuffs-switch";
+import { ProcRowsGear } from "./options/proc-rows-gear";
+import { ProcRowWindow } from "./options/proc-row-window";
+import { ProcRowsEdits } from "./glows/proc-rows-edits";
+import { ProcAdd } from "./options/proc-add";
+import { ProcsNotices } from "./options/procs-notices";
+import { ProcGlowTooltipService } from "./options/proc-glow-tooltip.service";
+import { ProcRulesLogService } from "./options/proc-rules-log.service";
+import type { StyleEditsService } from "./options/style-edits.service";
 
-/** The engine of the proc rules (beta), the looks of their groups' rows while it is on, and the changes of the table. */
+/** The engine of the proc rules (beta), and the looks of their named rows while it is on. */
 export function makeProcRules(
     addon: Addon,
     game: Game,
     texts: Texts,
     stanceProcs: StanceProcsService,
     buffState: BuffStateService,
-): { procRules: ProcRulesService; procEdits: ProcRulesEditsService } {
+    tracker: CooldownTrackerService,
+): ProcRulesService {
     const { spells, player, units, spellDetails, cooldownViewer, auras } = game;
     const procRules = addon.register(
-        new ProcRulesService(texts.settings, spells, player, units, spellDetails, stanceProcs, cooldownViewer, auras, buffState),
+        new ProcRulesService(texts.settings, spells, player, units, spellDetails, stanceProcs, cooldownViewer, auras, buffState, tracker),
     );
-    texts.styles.useProcGroups((spellId) => (procRules.isOn() ? procRules.findLitGroup(spellId) : undefined));
-    const procEdits = addon.register(new ProcRulesEditsService(texts.settings, player));
-    return { procRules, procEdits };
-}
-
-/** The tabs of the beta features: the Proc rules tab, with the row that adds a rule, and the switch over the Debuffs tab. */
-export function makeProcRulesTab(game: Game, texts: Texts, procEdits: ProcRulesEditsService, windows: StyleWindowService): BetaTabs {
-    const { locale, settings, messages } = texts;
-    const addRow = new ProcRulesAddRow(locale, game.spells, procEdits, messages, game.cooldownViewer, settings);
-    const rows = new ProcRuleRows(locale, game.spells, settings, procEdits, game.cooldownViewer);
-    const procRules = new ProcRulesTab(locale, game.spells, settings, procEdits, windows, addRow, rows);
-    return { procRules, debuffs: new DebuffsSwitch(locale, settings) };
+    texts.styles.useProcLooks((lookRow) => (procRules.isOn() ? procRules.findLookSpell(lookRow) : undefined));
+    return procRules;
 }
 
 /**
- * The player's rules on the health: lit faded by the game, as Templar's Bulwark; the rules on a buff's stacks, let through by
- * the game in a fight; the parts of the glows of the low health.
+ * The parts of the beta features in the table: the switch over the Procs tab, the gear of a proc row and its window, the
+ * add row's proc rows; and why a proc glows (its tooltip, the Log).
+ */
+export function makeProcRulesTab(
+    addon: Addon,
+    game: Game,
+    texts: Texts,
+    procRules: ProcRulesService,
+    styleEdits: StyleEditsService,
+): BetaTabs {
+    const { locale, settings, messages, styles } = texts;
+    const edits = new ProcRowsEdits(settings, procRules, styles, game.spells);
+    const noteGame = { locale, spells: game.spells, viewer: game.cooldownViewer, settings };
+    const editorGame = { locale, spells: game.spells, player: game.player, viewer: game.cooldownViewer, cooldowns: game.cooldowns };
+    const window = new ProcRowWindow(locale, edits, messages, noteGame, editorGame);
+    const rulesGear = new ProcRowsGear(locale, game.spells, procRules, window);
+    styleEdits.useProcAdd(new ProcAdd(locale, game.spells, procRules, edits, window));
+    addon.register(new ProcGlowTooltipService(game.tooltips, procRules, game.spells, locale));
+    addon.register(new ProcRulesLogService(procRules, game.player, game.spells, messages, locale));
+    const notices = new ProcsNotices(locale, settings, procRules, edits, game.spells, game.player);
+    const switches = new TabSwitches(new ProcsSwitch(locale, settings, procRules), notices);
+    return { switches, rulesGear };
+}
+
+/**
+ * The rule sets only the game can light in a fight (the health, the mana, a buff's stacks), let through by it; the parts of
+ * the glows of the low health.
  */
 export function makeHealthRules(
     addon: Addon,
     procRules: ProcRulesService,
     glowCues: GlowCuesService,
-    glowParts: Readonly<ConstructorParameters<typeof HealthRulesService> extends [unknown, unknown, ...infer Rest] ? Rest : never>,
+    glowParts: Readonly<ConstructorParameters<typeof HiddenRulesService> extends [unknown, unknown, unknown, ...infer Rest] ? Rest : never>,
     viewer: CooldownViewerService,
     debuffs: DebuffReminderService,
 ): void {
-    addon.register(new HealthRulesService(procRules, glowCues, ...glowParts));
+    addon.register(new HiddenRulesService(procRules, glowCues, viewer, ...glowParts));
     const [player, spells, actionBars, glow, , , styles, settings, , idle, barKeys] = glowParts;
-    addon.register(new StackRulesService(procRules, glowCues, player, spells, actionBars, glow, viewer, styles, settings, idle, barKeys));
     // The debuffs short of their stacks in a fight, let through by the game alike
     addon.register(new DebuffGatesService(debuffs, player, spells, actionBars, glow, viewer, styles, settings, idle, barKeys));
     // The look and switch of a defensive at low health, moved to its own row once

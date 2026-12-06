@@ -20,6 +20,18 @@ export const ManaGems = {
     Ruby: 8008,
 };
 
+/**
+ * The Healthstones a warlock makes, by rank: the plain one, then those of the two ranks of Improved Healthstone (each its
+ * own item, of the same name). Checked on Wowhead Forever (2026-12-06).
+ */
+export const Healthstones = {
+    Minor: [5512, 19004, 19005],
+    Lesser: [5511, 19006, 19007],
+    Plain: [5509, 19008, 19009],
+    Greater: [5510, 19010, 19011],
+    Major: [9421, 19012, 19013],
+};
+
 /** Items whose use is a spell with a cooldown of its own, read off the item: the Hearthstone. */
 export const UseItems = {
     Hearthstone: 6948,
@@ -33,5 +45,7 @@ export const USE_SPELL_ITEMS: { [spellId: number]: number | undefined } = {
 /** Every table above, by name: what the check goes through. A new table is added here too. */
 export const ITEMS = {
     Reagents,
+    ManaGems,
+    Healthstones,
     UseItems,
 };

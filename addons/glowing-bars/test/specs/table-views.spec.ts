@@ -138,7 +138,7 @@ describe("the views of the table", () => {
         const row = findLabel(world, "Recklessness")!.parent;
         const controls = world.frames.filter((frame) => frame.parent === row);
         expect(controls.length > 5).toBe(true);
-        expect(controls.filter((control) => control.scripts.OnEnter !== undefined).length).toBe(0);
+        expect(controls.filter((control) => control.isShown && control.scripts.OnEnter !== undefined).length).toBe(0);
     });
 
     it("keeps applying what was set in a column that is hidden", () => {

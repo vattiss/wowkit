@@ -39,7 +39,17 @@ export function installItems(state: ClientState, sounds: number[]): void {
             return list;
         },
         // Every equipped item is a one-handed mace: item class 2 is a weapon
-        GetItemInfoInstant: (item) => $multi(item as number, "Weapon", "Mace", "INVTYPE_WEAPON", 0, 2, 4),
+        // By name only of the items the game has seen (their names known)
+        GetItemInfoInstant: (item) =>
+            $multi(
+                type(item) === "string" ? (state.itemIds[item as string] as number) : (item as number),
+                "Weapon",
+                "Mace",
+                "INVTYPE_WEAPON",
+                0,
+                2,
+                4,
+            ),
         // By ID; by name only of what is in the bags, as the game does. The name it gives is not needed by the addon, only the ID
         GetItemSpell: (item) => {
             if (type(item) !== "string") return $multi(undefined, state.itemUseSpells[item as number]);

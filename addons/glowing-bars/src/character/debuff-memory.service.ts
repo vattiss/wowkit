@@ -105,7 +105,7 @@ export class DebuffMemoryService {
     @OnEvent("player.spell-cast")
     noteCast(cast: PlayerSpellCast): void {
         const spellId = cast.spellId;
-        if (spellId === undefined || !this.settings.get("shouldUseDebuffs") || !this.player.hasEnemyTarget()) return;
+        if (spellId === undefined || !this.settings.get("isMissingDebuffEnabled") || !this.player.hasEnemyTarget()) return;
         const name = this.spells.getSpellName(spellId) ?? cast.spellName;
         if (name === undefined || name === "") return;
         const isListed = listDebuffs(this.player.getClassToken(), this.addedSpells).some(

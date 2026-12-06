@@ -29,19 +29,18 @@ const WHERE_HELP: [label: TextKey, help: TextKey][] = [
     ["HELP_WHERE_STOCK", "HELP_WHERE_STOCK_HOW"],
 ];
 
-/** The proc rules (beta): what each part of a rule does, and what the engine can and cannot tell. */
+/** The proc rules (beta): how a row's rule sets light it, its window, and what each condition can tell in a fight. */
 const RULES_HELP: [label: TextKey, help: TextKey][] = [
-    ["HELP_RULES_PRIORITY", "HELP_RULES_PRIORITY_HOW"],
-    ["HELP_RULES_RESULT", "HELP_RULES_RESULT_HOW"],
-    ["HELP_RULES_GROUP", "HELP_RULES_GROUP_HOW"],
-    ["HELP_RULES_BUILT_IN", "HELP_RULES_BUILT_IN_HOW"],
-    ["HELP_RULES_CDM", "HELP_RULES_CDM_HOW"],
+    ["HELP_RULES_GLOWING_WHEN", "HELP_RULES_GLOWING_WHEN_HOW"],
+    ["HELP_RULES_WINDOW", "HELP_RULES_WINDOW_HOW"],
+    ["HELP_RULES_ADD", "HELP_RULES_ADD_HOW"],
     ["HELP_RULES_FIGHT", "HELP_RULES_FIGHT_HOW"],
     ["HELP_RULES_RANGE", "HELP_RULES_RANGE_HOW"],
     ["HELP_RULES_ROLE", "HELP_RULES_ROLE_HOW"],
-    ["HELP_RULES_TREE", "HELP_RULES_TREE_HOW"],
+    ["HELP_RULES_COLUMNS", "HELP_RULES_COLUMNS_HOW"],
     ["HELP_RULES_HEALTH", "HELP_RULES_HEALTH_HOW"],
-    ["HELP_RULES_STACKS", "HELP_RULES_STACKS_HOW"],
+    ["HELP_RULES_COOLDOWN", "HELP_RULES_COOLDOWN_HOW"],
+    ["HELP_RULES_ITEMS", "HELP_RULES_ITEMS_HOW"],
 ];
 
 /** The columns explained, in the order of the table: their header's words and the help on them. */

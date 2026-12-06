@@ -49,6 +49,21 @@ function createChatFrame(frames: FrameRegistry, chat: string[]): FakeFrame {
     return frame;
 }
 
+/** The game's tooltip: it knows which frame it was last shown for. */
+function createGameTooltip(frames: FrameRegistry): FakeFrame {
+    const tooltip = frames.create("GameTooltip", "GameTooltip");
+    let owner: unknown;
+    const methods = tooltip as unknown as {
+        SetOwner: (this: void, self: unknown, frame: unknown) => void;
+        IsOwned: (this: void, self: unknown, frame: unknown) => boolean;
+    };
+    methods.SetOwner = (_self, frame) => {
+        owner = frame;
+    };
+    methods.IsOwned = (_self, frame) => owner === frame;
+    return tooltip;
+}
+
 export function installUi(frames: FrameRegistry, chat: string[]): void {
     defineValues({
         CreateFrame: (frameType: string, name?: string, parent?: FakeFrame, template?: string) =>
@@ -59,7 +74,7 @@ export function installUi(frames: FrameRegistry, chat: string[]): void {
         UIParent: frames.create("Frame", "UIParent"),
         RaidWarningFrame: frames.create("Frame", "RaidWarningFrame"),
         DEFAULT_CHAT_FRAME: createChatFrame(frames, chat),
-        GameTooltip: frames.create("GameTooltip", "GameTooltip"),
+        GameTooltip: createGameTooltip(frames),
         // The game's words for a realm's ruleset
         GDAPI_REALMTYPE_NORMAL: "Normal",
         GDAPI_REALMTYPE_PVP: "PvP",
