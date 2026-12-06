@@ -1,8 +1,12 @@
 // The proc rows as saved (the reworked proc rules): what a character keeps of them, and what is left of a damaged or
-// hand-edited save. A row needs a spell; its ID stays its own; a rule set needs a condition the addon knows.
-import { createWorld, describe, expect, it, playAs, MAGE } from "@wowkit/test-kit";
+// hand-edited save. A row needs a spell; its ID stays its own; a rule set needs a condition the addon knows. A built-in
+// row the player changed by the old rules keeps the change, its spell's switch too, and what the row asks more today.
+import { createWorld, describe, expect, it, playAs, MAGE, PALADIN, WARRIOR } from "@wowkit/test-kit";
 
 const FIRE_BLAST = 2136;
+const UNSEALED_WRATH = 1311703;
+const EXECUTE = 5308;
+const DEFENSIVE_STANCE = 71;
 const HEATING_UP = 48107;
 const HEATING_UP_NAME = "Heating Up";
 const SHADOW_BOLT_ROW = "WARLOCK.shadowBolt";
@@ -130,5 +134,29 @@ describe("the proc rows made from the old rules", () => {
     it("are not made again once saved: the old rules stay for older builds", () => {
         const rows = loadRows({ own: [] }, { procRules: [OLD_RULE] });
         expect(rows.own).toEqual([]);
+    });
+});
+
+describe("the built-in rows made from the old rules the player changed", () => {
+    /** The built-in rows a character of this class changed, once its old settings were converted. */
+    function loadChanged(classInfo: typeof PALADIN, saved: Record<string, unknown>): Record<string, unknown> {
+        const world = createWorld((state) => playAs(state, classInfo), saved);
+        world.advance(1);
+        return (world.getSavedSettings() as { procRows: { changed: Record<string, unknown> } }).procRows.changed;
+    }
+
+    it("keep a row switched off by its spell's switch: Unsealed Wrath's stacks, off on the Procs tab", () => {
+        const changed = loadChanged(PALADIN, { enabledSpells: { [`${UNSEALED_WRATH}`]: false } });
+        const conditions = [{ type: "buffStacks", value: UNSEALED_WRATH, stacks: 3 }];
+        expect(changed["PALADIN.unsealedWrath"]).toEqual([{ conditions, isOff: true }]);
+    });
+
+    it("keep what the built-in row asks more than the old rule did: Execute switched off, in Defensive Stance", () => {
+        const changed = loadChanged(WARRIOR, { disabledProcRules: { [`${EXECUTE}:targetHealth:20`]: true } });
+        const conditions = [
+            { type: "targetHealth", value: 20 },
+            { type: "myStance", value: DEFENSIVE_STANCE },
+        ];
+        expect(changed["WARRIOR.executeDefensive"]).toEqual([{ conditions, isOff: true }]);
     });
 });

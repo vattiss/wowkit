@@ -83,14 +83,18 @@ function isSameCondition(a: ProcCondition, b: ProcCondition): boolean {
     return a.type === b.type && a.value === b.value && a.stacks === b.stacks && (a.isNot === true) === (b.isNot === true);
 }
 
+/** Are the conditions the same, in order? */
+export function isSameConditions(a: ProcCondition[], b: ProcCondition[]): boolean {
+    return a.length === b.length && a.every((condition, at) => isSameCondition(condition, b[at]!));
+}
+
 /** Are the lists the same: each rule set's conditions in order, its switch and its Log? */
 export function isSameRuleSets(a: ProcRuleSet[], b: ProcRuleSet[]): boolean {
     if (a.length !== b.length) return false;
     return a.every((setA, index) => {
         const setB = b[index]!;
         if ((setA.isOff === true) !== (setB.isOff === true) || (setA.isLogged === true) !== (setB.isLogged === true)) return false;
-        if (setA.conditions.length !== setB.conditions.length) return false;
-        return setA.conditions.every((condition, at) => isSameCondition(condition, setB.conditions[at]!));
+        return isSameConditions(setA.conditions, setB.conditions);
     });
 }
 

@@ -5,7 +5,16 @@
 // old engine took an unknown No glow for "does not hold", NOT keeps it unknown and the rule set dark (on purpose).
 import { findGlowOnlyGroup, HIDDEN_TYPES, type BuiltInProcRule, type ProcRule } from "./proc-rules.interface";
 import { hasGates } from "./proc-rows-evaluate";
-import { buildOwnRowId, createProcRows, isSameRuleSets, type ProcCondition, type ProcRow, type SavedProcRows } from "./proc-rows.interface";
+import {
+    buildOwnRowId,
+    createProcRows,
+    isSameConditions,
+    isSameRuleSets,
+    type ProcCondition,
+    type ProcRow,
+    type ProcRuleSet,
+    type SavedProcRows,
+} from "./proc-rows.interface";
 
 /**
  * How the conversion names a spell (every rank one, by its name) and tells a group's row, or the spell's own, switched off on
@@ -133,6 +142,19 @@ function mapRows(rules: ProcRule[], context: ConvertContext): LuaMap<string, Pro
 }
 
 /**
+ * A built-in row's rule sets as the player had them: one made of an old built-in rule (switched off, perhaps) takes the
+ * conditions the built-in row has at its place, which may ask more than the old rule did (Execute's Defensive Stance).
+ */
+function takeBuiltInConditions(ruleSets: ProcRuleSet[], unchanged: ProcRow | undefined, builtIn: ProcRow): ProcRuleSet[] {
+    if (unchanged === undefined || unchanged.ruleSets.length !== builtIn.ruleSets.length) return ruleSets;
+    return ruleSets.map((ruleSet) => {
+        const index = unchanged.ruleSets.findIndex((each) => isSameConditions(each.conditions, ruleSet.conditions));
+        const conditions = builtIn.ruleSets[index]?.conditions;
+        return conditions !== undefined ? { ...ruleSet, conditions: conditions.map((condition) => ({ ...condition })) } : ruleSet;
+    });
+}
+
+/**
  * The old rules as the proc rows are saved. A row of a built-in rule's group (or of no group) of a spell is that built-in
  * row, kept by its ID only where the player changed it (it differs from the row of the addon's old rules): the player's
  * rules of the same group join it. Every other row is the player's own. A No glow rule of a group switched off on the Procs
@@ -141,13 +163,19 @@ function mapRows(rules: ProcRule[], context: ConvertContext): LuaMap<string, Pro
  */
 export function convertOldSettings(old: OldProcSettings, builtInRows: ProcRow[], context: ConvertContext): SavedProcRows {
     const saved = createProcRows();
-    const defaults = mapRows(old.defaultRules, context);
+    // The addon's rules as it made them: nothing switched off on the Procs tab, so the player's switches count as a change
+    const defaults = mapRows(old.defaultRules, { ...context, isGroupOff: () => false, isSpellOff: () => false });
     for (const [key, row] of mapRows(old.rules, context)) {
         const spellKey = context.findSpellKey(row.spellId);
         const builtIn = builtInRows.find((each) => each.name === row.name && context.findSpellKey(each.spellId) === spellKey);
+        if (builtIn === undefined) {
+            saved.own.push({ ...row, id: buildOwnRowId(saved.own.length + 1) });
+            continue;
+        }
         const unchanged = defaults.get(key);
-        if (builtIn === undefined) saved.own.push({ ...row, id: buildOwnRowId(saved.own.length + 1) });
-        else if (unchanged === undefined || !isSameRuleSets(row.ruleSets, unchanged.ruleSets)) saved.changed[builtIn.id] = row.ruleSets;
+        if (unchanged !== undefined && isSameRuleSets(row.ruleSets, unchanged.ruleSets)) continue;
+        const ruleSets = takeBuiltInConditions(row.ruleSets, unchanged, builtIn);
+        if (!isSameRuleSets(ruleSets, builtIn.ruleSets)) saved.changed[builtIn.id] = ruleSets;
     }
     const hasRow = (spellKey: string) => [...builtInRows, ...saved.own].some((row) => context.findSpellKey(row.spellId) === spellKey);
     for (const spellId of old.addedProcs) {
