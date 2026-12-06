@@ -182,6 +182,9 @@ One row at a time, itself a small table:
   in-combat conditions: can't work in combat".
 - A click on a rule set opens the editor; each has a bin, far from Enabled, and a deletion can be undone.
 - **Defaults** on a built-in row that was changed (see Built-in rows).
+- A row of the player's is deleted by the X of its Actions column on the Procs tab, as an added spell is, once asked
+  (decided 2026-12-06: no Delete row button in the window). The Note takes Turn on's place where it has none, and two
+  lines.
 - There is no live "now" view: the options close in a fight, where it would matter. The Log does that job.
 
 ## The editor

@@ -74,7 +74,7 @@ export class StyleRowWidgets {
         this.choices.fillChoices(widgets.choices, row);
         setFadeOnly(this.listFadeOnlyControls(widgets), row.isFadeOnly === true, this.locale.getText("TIP_FADE_ONLY"));
         widgets.reset.SetShown(isOverridden);
-        widgets.remove.SetShown(row.isAdded === true);
+        widgets.remove.SetShown(row.isAdded === true || this.rulesGear.isOwnRow(row));
         this.edits.fillEnabled(widgets.enabled, widgets.frame, row, [widgets.icon, widgets.name]);
         this.edits.fillIdBox(widgets.spellIdBox, row);
         this.edits.fillBelowBox(widgets.belowBox, row);
@@ -113,7 +113,11 @@ export class StyleRowWidgets {
         this.connectMessage(widgets);
         this.connectSound(widgets);
         this.connectReset(widgets);
-        this.edits.connectRemove(widgets.remove, () => widgets.row);
+        this.edits.connectRemove(
+            widgets.remove,
+            () => widgets.row,
+            (row) => this.rulesGear.deleteOwnRow(row, widgets.frame),
+        );
         this.edits.connectEnabled(widgets.enabled, () => widgets.row);
         return widgets;
     }

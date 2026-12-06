@@ -73,9 +73,9 @@ export function click(button: FakeFrame, isChecked?: boolean): void {
     button.scripts.OnClick!(button);
 }
 
-/** Says yes to the window's question with this button. */
-export function answer(world: World, text: string): void {
-    const box = world.frames.find((frame) => frame.name === "GlowingBarsProcRowQuestion")!;
+/** Says yes to the window's question (or the one of this name) with this button. */
+export function answer(world: World, text: string, name = "GlowingBarsProcRowQuestion"): void {
+    const box = world.frames.find((frame) => frame.name === name)!;
     click(world.frames.find((frame) => frame.parent === box && frame.text === text)!);
 }
 

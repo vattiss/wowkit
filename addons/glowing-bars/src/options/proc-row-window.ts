@@ -1,7 +1,8 @@
 // The rules window of a proc row, opened by its gear on the Procs tab: the row's name (a row of the player's), and its rule
 // sets as a small table: what each says, its Enabled, its Log and a Note, and a bin far from Enabled (a deletion can be
 // undone while the window shows the row). A click on a rule set opens the editor on it; Add a rule set opens it on a starting
-// point. A built-in row the player changed goes back to the addon's with Defaults; a row of the player's can be deleted.
+// point. A built-in row the player changed goes back to the addon's with Defaults; a row of the player's is deleted by the
+// X of the table's Actions column (see deleteRow).
 import {
     connectChoiceMenu,
     connectEscape,
@@ -24,7 +25,7 @@ import type { EditorGame } from "./proc-condition-line";
 import { describeRowSpell } from "../glows/proc-look-row";
 
 const WINDOW_NAME = "GlowingBarsProcRow";
-const WIDTH = 620;
+const WIDTH = 720;
 /** Its first level, above the table's; a click in the table brings that forward, so each opening brings it to the front (showInFront). */
 const WINDOW_LEVEL = 500;
 /** Where the rule sets start, under the name and the headers; the buttons take the bottom. */
@@ -44,7 +45,6 @@ interface WindowParts {
     starts: Button[];
     undo: Button;
     defaults: Button;
-    deleteRow: Button;
 }
 
 export class ProcRowWindow {
@@ -53,6 +53,8 @@ export class ProcRowWindow {
     private readonly actions: LineActions;
     private readonly editor: ProcRuleEditor;
     private question: DefaultsQuestion | undefined;
+    /** The question before a row is deleted, over the table. */
+    private rowQuestion: DefaultsQuestion | undefined;
     private rowId: string | undefined;
     /** The rule set deleted last, to put back with Undo while its row shows. */
     private deleted: { rowId: string; index: number; ruleSet: ProcRuleSet } | undefined;
@@ -119,7 +121,6 @@ export class ProcRowWindow {
         });
         parts.undo.SetShown(this.deleted?.rowId === row.id);
         parts.defaults.SetShown(!isOwn && this.edits.isChanged(row.id));
-        parts.deleteRow.SetShown(isOwn);
         const lines = isEmpty ? 1 + math.ceil(STARTING_POINTS.length / START_COLUMNS) : row.ruleSets.length;
         parts.window.SetHeight(LINES_TOP + lines * LINE_HEIGHT + BOTTOM_HEIGHT);
     }
@@ -185,7 +186,7 @@ export class ProcRowWindow {
         return this.parts;
     }
 
-    private createButtons(window: Frame): { undo: Button; defaults: Button; deleteRow: Button } {
+    private createButtons(window: Frame): { undo: Button; defaults: Button } {
         const add = this.createButton(window, "BTN_ADD_RULE_SET", 16, () => undefined);
         add.SetWidth(BUTTON_WIDTH + 30);
         connectChoiceMenu(add, () =>
@@ -208,12 +209,9 @@ export class ProcRowWindow {
         const defaults = this.createButton(window, "BTN_DEFAULTS", 258, () =>
             this.confirmFirst(window, "Q_ROW_DEFAULTS", "BTN_DEFAULTS", (rowId) => this.edits.restoreDefaults(rowId)),
         );
-        const deleteRow = this.createButton(window, "BTN_DELETE_ROW", 364, () =>
-            this.confirmFirst(window, "Q_DELETE_ROW", "BTN_DELETE_ROW", (rowId) => this.edits.deleteRow(rowId)),
-        );
         const close = this.createButton(window, "BTN_CLOSE", WIDTH - 116, () => window.Hide());
         close.Show();
-        return { undo, defaults, deleteRow };
+        return { undo, defaults };
     }
 
     /** A starting point of an empty row: it opens the editor on a new rule set of its conditions. */
@@ -226,6 +224,19 @@ export class ProcRowWindow {
         start.SetText(this.locale.getText(point.text));
         start.SetScript("OnClick", () => this.openEditor(undefined, point.conditions));
         return start;
+    }
+
+    /** Deletes a row of the player's once asked, the question over this window (the table); its rules window closes. */
+    deleteRow(rowId: string, over: Frame): void {
+        this.rowQuestion ??= new DefaultsQuestion(over, `${WINDOW_NAME}Delete`, {
+            question: "",
+            reset: this.locale.getText("BTN_DELETE_ROW"),
+            cancel: this.locale.getText("BTN_CANCEL"),
+        });
+        this.rowQuestion.confirm(this.locale.getText("Q_DELETE_ROW"), this.locale.getText("BTN_DELETE_ROW"), () => {
+            if (this.rowId === rowId) this.parts?.window.Hide();
+            this.edits.deleteRow(rowId);
+        });
     }
 
     /** Asks first, then does it to the row shown. */

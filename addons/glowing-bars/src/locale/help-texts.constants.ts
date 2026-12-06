@@ -93,7 +93,7 @@ export const HELP_TEXTS = {
     HELP_TEXT_NAME: "the name alone.",
     HELP_TEXT_CUSTOM: "your own words.",
     HELP_ACTION_RESET: "undoes your changes on the row; a spell with a default of its own gets it back.",
-    HELP_ACTION_REMOVE: "removes a spell or item you added.",
+    HELP_ACTION_REMOVE: "removes a spell, item or proc row you added.",
     HELP_LABEL_CIRCLING: "Circling",
     HELP_LABEL_BREATHING: "Breathing",
     HELP_LABEL_NONE: "None",

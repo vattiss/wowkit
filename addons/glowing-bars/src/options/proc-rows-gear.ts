@@ -8,6 +8,7 @@ import type { ProcRulesService } from "../glows/proc-rules.service";
 import { OWN_LOOK_ROWS } from "../glows/proc-rows.constants";
 import type { EngineRow } from "../glows/proc-rows-engine";
 import { isOwnRowId } from "../glows/proc-rows.interface";
+import { findWindow } from "./find-window";
 import { describeRuleSet } from "./proc-rule-words";
 import { ALERT_ICON, findCenteredX, GEAR_DIM_ALPHA, GEAR_SIZE, GEAR_TEXTURE, type Column } from "./style-table.constants";
 import type { StyleRow } from "./style-rows.service";
@@ -64,6 +65,18 @@ export class ProcRowsGear {
             if (procRow !== undefined) this.window.open(procRow.id);
         });
         return gear;
+    }
+
+    /** Is it a row of the player's own: the X of the Actions column deletes it. */
+    isOwnRow(row: StyleRow): boolean {
+        const procRow = this.findProcRow(row);
+        return procRow !== undefined && isOwnRowId(procRow.id);
+    }
+
+    /** The X of a row of the player's own: deletes it once asked, over the table its frame is in. */
+    deleteOwnRow(row: StyleRow, frame: Frame): void {
+        const procRow = this.findProcRow(row);
+        if (procRow !== undefined && isOwnRowId(procRow.id)) this.window.deleteRow(procRow.id, findWindow(frame));
     }
 
     /** Shown on a row of the Procs tab that is a proc row, in the Rules column. */

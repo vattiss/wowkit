@@ -285,7 +285,7 @@ export const TEXTS = {
     COL_WHEN: "When",
     COL_ACTIONS: "Actions",
     TIP_ACTIONS:
-        "Reset: undoes your changes on this row. X: removes a spell or item you added. Each one only shows on the rows where it can be used.",
+        "Reset: undoes your changes on this row. X: removes a spell, item or proc row you added. Each one only shows on the rows where it can be used.",
     BTN_ADVANCED: "Advanced",
     TEXT_BUFF: "Missing buff",
     TEXT_WEAPON: "Weapon buff",

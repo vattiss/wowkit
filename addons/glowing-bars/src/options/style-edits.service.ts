@@ -70,13 +70,14 @@ export class StyleEditsService {
         });
     }
 
-    /** The X button of a spell the player added: it takes the spell out. */
-    connectRemove(button: Button, getRow: (this: void) => StyleRow | undefined): void {
+    /** The X button of a spell the player added: it takes the spell out; on a proc row of the player's, deleteProcRow. */
+    connectRemove(button: Button, getRow: (this: void) => StyleRow | undefined, deleteProcRow: (this: void, row: StyleRow) => void): void {
         button.SetSize(22, 22);
         button.SetPoint("LEFT", button.GetParent() as Frame, "LEFT", COLUMN.actions.x + 50, 0);
         button.SetText("X");
         button.SetScript("OnClick", () => {
             const row = getRow();
+            if (row !== undefined && row.isAdded !== true) return deleteProcRow(row);
             const id = row?.itemId ?? row?.spellId;
             if (id !== undefined) this.addedSpells.removeAdded(id, row?.reminderType as AddableType);
         });

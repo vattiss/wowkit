@@ -1,6 +1,7 @@
 // The switch at the top of the Procs tab (beta): on, the proc rows light the procs (their rules in the Rules column); off, the
 // built-in engine does, as before. While it is on and the player has old rules, a button makes the rows from them again.
 import { DefaultsQuestion } from "@wowkit/ui";
+import { findWindow } from "./find-window";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import type { ProcRulesService } from "../glows/proc-rules.service";
@@ -8,17 +9,6 @@ import type { ProcRulesService } from "../glows/proc-rules.service";
 /** The height of the switch and its words, with the gap under them. */
 const SWITCH_HEIGHT = 56;
 const RESTORE_WIDTH = 160;
-
-/** The window the frame is in: the question covers it, over its strata. */
-function findWindow(frame: Frame): Frame {
-    let window = frame;
-    let parent = frame.GetParent() as Frame | undefined;
-    while (parent !== undefined && parent !== UIParent) {
-        window = parent;
-        parent = parent.GetParent() as Frame | undefined;
-    }
-    return window;
-}
 
 export class ProcsSwitch {
     private holder: Frame | undefined;

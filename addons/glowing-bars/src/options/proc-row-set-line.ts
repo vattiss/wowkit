@@ -8,7 +8,7 @@ import { ALERT_ICON } from "./style-table.constants";
 
 export const LINE_HEIGHT = 26;
 /** Where each column of a line starts. */
-export const AT = { words: 20, enabled: 334, log: 390, note: 436, bin: 574 };
+export const AT = { words: 20, enabled: 334, log: 390, note: 436, bin: 674 };
 const BIN_TEXTURE = "Interface\\Buttons\\UI-GroupLoot-Pass-Up";
 const TURN_ON_WIDTH = 64;
 
@@ -32,15 +32,24 @@ export interface SetLine {
     turnOn: Button;
 }
 
+/** The note's width: up to the bin, less Turn on's place where it shows. */
+function findNoteWidth(hasTurnOn: boolean): number {
+    return AT.bin - AT.note - 26 - (hasTurnOn ? TURN_ON_WIDTH + 6 : 0);
+}
+
 export function fillSetLine(line: SetLine, words: string, ruleSet: ProcRuleSet, note: RuleSetNote | undefined, actions: LineActions): void {
     line.words.SetText(words);
     line.enabled.SetChecked(ruleSet.isOff !== true);
     line.log.SetChecked(ruleSet.isLogged === true);
+    // The note takes Turn on's place where it has none, and two lines; one longer still says it all when pointed at
+    const hasTurnOn = note?.hasTurnOn === true;
+    line.note.SetWidth(findNoteWidth(hasTurnOn));
     line.note.SetText(note?.text ?? "");
     line.icon.SetShown(note?.isWarning === true);
-    line.noteHover.SetShown(note?.tip !== undefined);
-    line.noteHover.SetScript("OnEnter", () => actions.showTip(line.noteHover, note?.tip ?? ""));
-    line.turnOn.SetShown(note?.hasTurnOn === true);
+    const tip = note?.tip ?? (line.note.IsTruncated() ? note?.text : undefined);
+    line.noteHover.SetShown(tip !== undefined);
+    line.noteHover.SetScript("OnEnter", () => actions.showTip(line.noteHover, tip ?? ""));
+    line.turnOn.SetShown(hasTurnOn);
     line.frame.Show();
 }
 
@@ -66,8 +75,11 @@ export function createSetLine(window: Frame, index: number, top: number, locale:
     icon.SetTexture(ALERT_ICON);
     const note = frame.CreateFontString(undefined, "OVERLAY", "GameFontNormalSmall");
     note.SetPoint("LEFT", frame, "LEFT", AT.note + 18, 0);
-    note.SetWidth(AT.bin - AT.note - TURN_ON_WIDTH - 28);
+    note.SetWidth(findNoteWidth(false));
+    note.SetHeight(LINE_HEIGHT);
     note.SetJustifyH("LEFT");
+    note.SetWordWrap(true);
+    note.SetMaxLines(2);
     const noteHover = CreateFrame("Frame", undefined, frame);
     noteHover.SetAllPoints(note);
     noteHover.EnableMouse(true);

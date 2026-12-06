@@ -1,7 +1,8 @@
 // The rules window of a proc row, opened by its gear on the Procs tab: a rule set switched off and logged, deleted and put
-// back, a built-in row back to the addon's, a row of the player's renamed (its look with it) and deleted, and the notes.
+// back, a built-in row back to the addon's, a row of the player's renamed (its look with it) and deleted
+// (by the X of its Actions column), and the notes.
 import { describe, expect, it, learnSpell, type FakeFrame } from "@wowkit/test-kit";
-import { findGear, toggleTable } from "./table.helpers";
+import { findGear, findLabelOnTab, toggleTable } from "./table.helpers";
 import {
     answer,
     click,
@@ -27,6 +28,17 @@ const UNDO = "Undo";
 /** Takes the keyboard, as a click into the box does. */
 function focus(box: FakeFrame): void {
     (box as FakeFrame & { SetFocus(): void }).SetFocus();
+}
+
+/** The X in the Actions column of the table's row of this label, while shown. */
+function findRowX(world: ReturnType<typeof openProcs>, label: string): FakeFrame | undefined {
+    const row = findLabelOnTab(world, label)?.parent;
+    return world.frames.find((frame) => frame.parent === row && frame.frameType === "Button" && frame.text === "X" && frame.isShown);
+}
+
+/** The width the note of a rule set's line is given. */
+function readNoteWidth(line: { frame: FakeFrame }): number {
+    return line.frame.fontStrings[1]!.width;
 }
 
 function enterName(world: ReturnType<typeof openProcs>, window: ReturnType<typeof openWindow>, name: string): void {
@@ -124,14 +136,17 @@ describe("the rules window of a row of the player's", () => {
         toggleTable();
     });
 
-    it("deletes the row once asked", () => {
+    it("has no Delete row: the X of the row's Actions column deletes it once asked, and the window closes", () => {
         const world = openProcs();
         const window = openWindow(world, MINE);
-        click(findButton(world, window, DELETE_ROW)!);
+        expect(findButton(world, window, DELETE_ROW)).toBeUndefined();
+        expect(findRowX(world, HAMMER.name)).toBeUndefined();
+        click(findRowX(world, MINE)!);
         expect(readRows(world).own.length).toBe(1);
-        answer(world, DELETE_ROW);
+        answer(world, DELETE_ROW, "GlowingBarsProcRowDelete");
         expect(readRows(world).own).toEqual([]);
         expect(window.isShown).toBe(false);
+        expect(findLabelOnTab(world, MINE)).toBeUndefined();
         toggleTable();
     });
 });
@@ -159,7 +174,10 @@ describe("the notes of the rules window", () => {
                 ],
             },
         ]);
-        const notes = listLines(world, openWindow(world, MINE)).map((line) => line.note);
+        const lines = listLines(world, openWindow(world, MINE));
+        const notes = lines.map((line) => line.note);
+        // Two lines of this width hold the longest
+        expect(readNoteWidth(lines[3]!)).toBeGreaterThan(199);
         expect(notes).toEqual([
             "",
             "In combat: fade only",
@@ -180,10 +198,12 @@ describe("the notes of the rules window", () => {
         });
         const window = openWindow(world, MINE);
         expect(listLines(world, window)[0]!.note).toBe("CDM: |cffff8020by hand|r");
+        const besideTurnOn = readNoteWidth(listLines(world, window)[0]!);
         click(listLines(world, window)[0]!.turnOn);
         expect(world.getSavedSettings()!.cooldownManagerAccess).toBe("full");
         expect(listLines(world, window)[0]!.note).toBe("CDM: |cffffd100/reload|r");
         expect(listLines(world, window)[0]!.turnOn.isShown).toBe(false);
+        expect(readNoteWidth(listLines(world, window)[0]!)).toBeGreaterThan(besideTurnOn);
         toggleTable();
     });
 });
