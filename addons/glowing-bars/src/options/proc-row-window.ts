@@ -207,7 +207,11 @@ export class ProcRowWindow {
             this.refresh();
         });
         const defaults = this.createButton(window, "BTN_DEFAULTS", 258, () =>
-            this.confirmFirst(window, "Q_ROW_DEFAULTS", "BTN_DEFAULTS", (rowId) => this.edits.restoreDefaults(rowId)),
+            this.confirmFirst(window, "Q_ROW_DEFAULTS", "BTN_DEFAULTS", (rowId) => {
+                // The addon's list may have the deleted rule set again: no Undo to add it twice
+                if (this.deleted?.rowId === rowId) this.deleted = undefined;
+                this.edits.restoreDefaults(rowId);
+            }),
         );
         const close = this.createButton(window, "BTN_CLOSE", WIDTH - 116, () => window.Hide());
         close.Show();

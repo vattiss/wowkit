@@ -68,6 +68,17 @@ describe("the rules window of a built-in row", () => {
         toggleTable();
     });
 
+    it("offers no Undo after Defaults, which brought the deleted rule set back already", () => {
+        const world = openProcs();
+        const window = openWindow(world, HAMMER.name);
+        click(listLines(world, window)[0]!.bin);
+        click(findButton(world, window, DEFAULTS)!);
+        answer(world, DEFAULTS);
+        expect(findButton(world, window, UNDO)).toBeUndefined();
+        expect(readRows(world).changed).toEqual({});
+        toggleTable();
+    });
+
     it("keeps nothing for a row switched back as the addon made it", () => {
         const world = openProcs();
         const window = openWindow(world, HAMMER.name);
