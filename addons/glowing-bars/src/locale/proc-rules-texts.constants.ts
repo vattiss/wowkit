@@ -54,6 +54,7 @@ export const PROC_RULES_TEXTS = {
     MSG_ROW_NAME_TAKEN: "This spell has a row of that name already.",
     NOTE_CDM: "CDM: %s",
     NOTE_FADE_ONLY: "In combat: fade only",
+    NOTE_NEEDS_SPELL: "An item's row can't ask this.",
     NOTE_TOO_MANY_IN_COMBAT: "More than 3 in-combat conditions: can't work in combat",
     TIP_RULES_EDIT: "Click to change it.",
     BTN_ADD_RULE_SET: "+ Add a rule set",

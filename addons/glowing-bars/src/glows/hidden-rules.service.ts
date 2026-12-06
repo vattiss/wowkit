@@ -210,7 +210,8 @@ export class HiddenRulesService {
         const owner = this.notice.findFadedTextOwner();
         if (owner !== undefined && owner !== TEXT_OWNER) return false;
         const side = percent.isNot === true ? "above" : "below";
-        const at = (percent.value ?? 0) + (percent.isNot === true ? 0 : CURVE_RAMP);
+        // Its gate opens above the percent, from the next whole one (see readPercentGate): the message is full there too
+        const at = (percent.value ?? 0) + (percent.isNot === true ? 1 : CURVE_RAMP);
         const alpha = !style.isMessageOn
             ? undefined
             : percent.type === "myMana"

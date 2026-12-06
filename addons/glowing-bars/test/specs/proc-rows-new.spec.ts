@@ -127,6 +127,15 @@ describe("a new built-in row (Evocation at low mana)", () => {
         toggleTable();
     });
 
+    it("glows by its own switch, once taken: the Evocation cooldown's switched off doesn't darken it", () => {
+        const newRows = { [EVOCATION_ROW]: "done", [FIRE_BLAST_ROW]: "done" };
+        const world = openMage({
+            procRows: { own: [], changed: {}, deleted: {}, isConverted: true, newRows },
+            enabledSpells: { [String(EVOCATION.id)]: false },
+        });
+        expect(world.glowAlphasOn(1)).toEqual([1]);
+    });
+
     it("stays off for good once dismissed", () => {
         const world = openMage();
         openProcs(world);

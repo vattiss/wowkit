@@ -116,6 +116,16 @@ describe("the built-in rows on items", () => {
         toggleTable();
     });
 
+    it("glow by their own switches, the items' Low stock switched off", () => {
+        const newRows = { [RUBY_ROW]: "done", [AGATE_ROW]: "done", [HEALTHSTONE_ROW]: "done" };
+        const lowStock = { [String(1000000000 + MANA_RUBY)]: false, [String(1000000000 + HEALTHSTONE)]: false };
+        const procRows = { own: [], changed: {}, deleted: {}, isConverted: true, newRows };
+        const world = createWorld(setUpMage(), { shouldUseProcRules: true, procRows, enabledSpells: lowStock });
+        world.advance(1);
+        expect(world.glowAlphasOn(1)).toEqual([1]);
+        expect(world.glowAlphasOn(2)).toEqual([1]);
+    });
+
     it("are on the Procs tab only while their item is in the bags", () => {
         const world = openMage({ hasHealthstone: false });
         openProcs(world);

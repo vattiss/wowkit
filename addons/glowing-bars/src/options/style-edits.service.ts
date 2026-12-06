@@ -189,11 +189,12 @@ export class StyleEditsService {
         return row.reminderType === except.reminderType && row.listId === except.listId && row.spellId === except.spellId;
     }
 
-    /** The add row offers these types (the ones of the tab shown, in the order of ADDABLE_TYPES); the first is picked anew. */
+    /** The add row's proc rows (the proc rules, beta). */
     useProcAdd(procAdd: ProcAdd): void {
         this.procAdd = procAdd;
     }
 
+    /** The add row offers these types (the ones of the tab shown, in the order of ADDABLE_TYPES); the first is picked anew. */
     useAddTypes(types: AddableType[]): void {
         this.addTypes = ADDABLE_TYPES.filter((reminderType) => types.includes(reminderType));
         if (!this.addTypes.includes(this.chosenType)) this.chosenType = this.addTypes[0] ?? ADDABLE_TYPES[0]!;

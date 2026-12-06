@@ -45,6 +45,15 @@ describe("the tooltip of a proc lit by the proc rules", () => {
         expect(createPaladin(rows).tooltipLines("spell", HOLY_LIGHT.id)).toEqual([]);
         expect(createPaladin(rows, false).tooltipLines("spell", HAMMER.id)).toEqual([]);
     });
+
+    it("says nothing while the spell is on its cooldown, its glow down", () => {
+        const world = createPaladin([{ id: "own.1", spellId: HOLY_LIGHT.id, ruleSets: [{ conditions: [{ type: "usable" }] }] }]);
+        expect(world.tooltipLines("spell", HOLY_LIGHT.id)).toEqual(["Glowing because: Holy Light: Usable"]);
+        world.state.cooldowns[HOLY_LIGHT.id] = { start: GetTime(), duration: 30 };
+        world.advance(1);
+        expect(world.glowAlphasOn(1)).toEqual([]);
+        expect(world.tooltipLines("spell", HOLY_LIGHT.id)).toEqual([]);
+    });
 });
 
 describe("the Log of a rule set", () => {

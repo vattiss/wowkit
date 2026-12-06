@@ -7,7 +7,8 @@ import type { TextKey } from "../locale/texts.constants";
 import { MAX_GATES } from "../glows/hidden-gates";
 import type { ProcRowsEdits } from "../glows/proc-rows-edits";
 import type { ProcCondition } from "../glows/proc-rows.interface";
-import { isComplete, isGated, listBuffIds, listCooldownIds } from "./proc-condition-choices";
+import { ITEM_CONDITION_TYPES } from "../glows/proc-rules.interface";
+import { createCondition, isComplete, isGated, listBuffIds, listCooldownIds } from "./proc-condition-choices";
 import { ConditionLine, CONDITION_HEIGHT, type EditorGame, type LineOwner } from "./proc-condition-line";
 
 const EDITOR_NAME = "GlowingBarsRuleSet";
@@ -48,11 +49,12 @@ export class ProcRuleEditor implements LineOwner {
         private readonly window: EditorWindow,
     ) {}
 
-    /** Opens on the rule set at this place of the row (none: a new one, of these conditions). */
+    /** Is the rule set of a row on an item? */
     isForItem(): boolean {
         return this.rowId !== undefined && this.edits.findRow(this.rowId)?.itemId !== undefined;
     }
 
+    /** Opens on the rule set at this place of the row (none: a new one, of these conditions). */
     open(rowId: string, title: string, index: number | undefined, conditions: ProcCondition[]): void {
         const parts = this.parts ?? this.createParts();
         this.rowId = rowId;
@@ -107,7 +109,8 @@ export class ProcRuleEditor implements LineOwner {
         for (let i = this.conditions.length; i < this.lines.length; i++) this.lines[i]!.hide();
         const linesHeight = this.conditions.length * CONDITION_HEIGHT;
         parts.and.SetPoint("TOPLEFT", parts.editor, "TOPLEFT", LINES_LEFT, -(LINES_TOP + linesHeight + 4));
-        parts.save.SetEnabled(this.conditions.length > 0 && this.conditions.every((condition) => isComplete(condition)));
+        const isSavable = (condition: ProcCondition) => isComplete(condition) && !this.isSpellOnly(condition);
+        parts.save.SetEnabled(this.conditions.length > 0 && this.conditions.every((condition) => isSavable(condition)));
         parts.remove.SetShown(this.index !== undefined);
         parts.editor.SetHeight(LINES_TOP + linesHeight + BOTTOM_HEIGHT);
     }
@@ -115,8 +118,14 @@ export class ProcRuleEditor implements LineOwner {
     /** What to know of the condition, the n-th the game decides: a choice to make, too many gates, fade only, or nothing. */
     private findMeaning(condition: ProcCondition, gates: number): { text?: TextKey; isWarning: boolean } {
         if (!isComplete(condition)) return { text: "COND_INCOMPLETE", isWarning: true };
+        if (this.isSpellOnly(condition)) return { text: "NOTE_NEEDS_SPELL", isWarning: true };
         if (!isGated(condition.type)) return { isWarning: false };
         return gates > MAX_GATES ? { text: "NOTE_TOO_MANY_IN_COMBAT", isWarning: true } : { text: "NOTE_FADE_ONLY", isWarning: false };
+    }
+
+    /** Does the condition ask something of a spell, on an item's row (where it lights nothing)? */
+    private isSpellOnly(condition: ProcCondition): boolean {
+        return this.isForItem() && !ITEM_CONDITION_TYPES.includes(condition.type);
     }
 
     private createLine(editor: Frame, index: number): ConditionLine {
@@ -126,6 +135,8 @@ export class ProcRuleEditor implements LineOwner {
     }
 
     private save(): void {
+        // A box being typed in hands over its number as it lets go: a click on Save does not take it away
+        for (const line of this.lines) line.takeTyped();
         if (this.rowId !== undefined) this.edits.saveRuleSet(this.rowId, this.index, this.conditions);
         this.hide();
         this.window.showSaved();
@@ -146,7 +157,8 @@ export class ProcRuleEditor implements LineOwner {
         allOf.SetPoint("TOPLEFT", editor, "TOPLEFT", LINES_LEFT, -46);
         allOf.SetText(this.game.locale.getText("EDITOR_ALL_OF"));
         const and = this.createButton(editor, "BTN_AND", () => {
-            this.conditions.push({ type: "usable" });
+            // An item's row starts from what an item may ask
+            this.conditions.push(createCondition(this.isForItem() ? "myHealth" : "usable", undefined));
             this.refresh();
         });
         const remove = this.createButton(editor, "BTN_DELETE", () => {

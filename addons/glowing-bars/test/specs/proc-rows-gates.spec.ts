@@ -57,6 +57,14 @@ describe("a proc row's rule set the game lights", () => {
         expect(createPaladin(notLow, { ...LOW, health: 50 }).glowAlphasOn(1)).toEqual([1]);
     });
 
+    it("opens and shuts at whole percents: 35.5% is still below 36%, and NOT opens there only from 36%", () => {
+        expect(createPaladin([MY_HEALTH], { ...LOW, health: 35.5 }).glowAlphasOn(1)).toEqual([1]);
+        expect(createPaladin([MY_HEALTH], { ...LOW, health: 36 }).glowAlphasOn(1)).toEqual([0]);
+        const notLow = [{ ...MY_HEALTH, isNot: true }];
+        expect(createPaladin(notLow, { ...LOW, health: 35.5 }).glowAlphasOn(1)).toEqual([0]);
+        expect(createPaladin(notLow, { ...LOW, health: 36 }).glowAlphasOn(1)).toEqual([1]);
+    });
+
     it("lights with two such conditions only while both hold", () => {
         const both = [MY_HEALTH, MY_MANA];
         expect(createPaladin(both, LOW).glowAlphasOn(1)).toEqual([1]);

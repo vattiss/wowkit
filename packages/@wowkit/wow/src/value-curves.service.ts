@@ -48,15 +48,17 @@ export class ValueCurvesService {
             : undefined;
     }
 
-    /** The straight line from 0 to 100 over the client's 0 to 1. */
+    /**
+     * The percent in whole numbers, 0 to 100 over the client's 0 to 1: steps, so that a gate's bar of one percent (see
+     * glow-gate.utils) is full or empty, never part of the way (35.5% is 35).
+     */
     private getPercentCurve(): LuaCurveObject | undefined {
         const cached = this.curves.get(PERCENT_KEY);
         if (cached !== undefined) return cached === false ? undefined : cached;
         const made = attempt(() => {
             const curve = C_CurveUtil.CreateCurve();
-            curve.SetType(Enum.LuaCurveType.Linear);
-            curve.AddPoint(0, 0);
-            curve.AddPoint(1, 100);
+            curve.SetType(Enum.LuaCurveType.Step);
+            for (let percent = 0; percent <= 100; percent++) curve.AddPoint(percent / 100, percent);
             return curve;
         });
         this.curves.set(PERCENT_KEY, made ?? false);

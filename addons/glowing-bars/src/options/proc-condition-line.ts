@@ -129,6 +129,12 @@ export class ConditionLine {
         this.frame.Hide();
     }
 
+    /** The ID or number being typed is taken now, as the box lets go of it. */
+    takeTyped(): void {
+        if (this.idBox.HasFocus()) this.idBox.ClearFocus();
+        if (this.number.HasFocus()) this.number.ClearFocus();
+    }
+
     /** The spells the value's list offers: the buffs, or the spells with a cooldown. */
     private listSpells(conditionType: ProcConditionType): number[] {
         return conditionType === "spellReady" ? this.owner.listCooldownIds() : this.owner.listBuffIds();

@@ -415,6 +415,15 @@ between: a public beta has either the old proc rules whole or the new ones whole
    rules section rewritten for the rows (Glowing when, the window, adding a row, what a fight hides, Talent and When,
    items); README has a Proc rules bullet; release-notes/4.10.0.md written (the version bump stays for the release).
    The issues (#103, #104, #110) are answered by the lead at the release, from the drafts in the step 5 report.
+6. The review of the whole branch (2026-12-06), its 7 findings fixed: a spell whose rows are all named (one only the
+   game lights in a fight too) no longer takes its plain switch, the cooldown's or the item's Low stock one (Evocation,
+   the gems and Healthstones were dark with it off); a converted spell keeps its glows, as its rows come in off where
+   that switch was off and none was read out of a fight. The editor's + And on an item's row starts with My health, and
+   a rule set asking a spell on it won't save ("An item's row can't ask this."). Save takes a number still being typed.
+   The percent gates open and shut at whole percents (the curve in steps: 35.5% is 35), the NOT message full from the
+   next whole one. The editor closes when a rule set is deleted, put back, or the row reset or deleted; a name being
+   typed goes to its row when another one's window opens. "Glowing because" only while the glow is up (not on the
+   spell's cooldown). The settings migration tests leave the offered item rows' switches out.
 
 **Later (4.11+):** "Pick the best of 2–4" (only readable glows hold others back; members opt in; never items,
 defensives or missing buffs; a short hold before switching), target casting (if readable), sharing one row as a

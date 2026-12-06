@@ -32,7 +32,6 @@ const ROWS_TOP = 96;
 /** The least room the tabs leave at the window's sides. */
 const TABS_SIDE = 22;
 
-/** The headers that explain their column as the mouse comes over them. */
 /** What the Below column holds on a tab: limits, how long before a buff runs out, or the proc rows' rules. */
 export type LastColumn = "below" | "before" | "rules";
 
@@ -49,6 +48,7 @@ export function findLastColumn(typeRows: { reminderType: ReminderType }[], hasRu
     return hasRules ? "rules" : undefined;
 }
 
+/** The headers that explain their column as the mouse comes over them. */
 const HEADER_TIPS: { [name in keyof typeof COLUMN]?: TextKey } = {
     name: "TIP_SPELL_ITEM",
     type: "TIP_TYPE",

@@ -4,12 +4,17 @@
 // becomes "AND not …" in the rule sets of the spell's Glow rules of a larger number, whichever row they are in. Where the
 // old engine took an unknown No glow for "does not hold", NOT keeps it unknown and the rule set dark (on purpose).
 import { findGlowOnlyGroup, HIDDEN_TYPES, type BuiltInProcRule, type ProcRule } from "./proc-rules.interface";
+import { hasGates } from "./proc-rows-evaluate";
 import { buildOwnRowId, createProcRows, isSameRuleSets, type ProcCondition, type ProcRow, type SavedProcRows } from "./proc-rows.interface";
 
-/** How the conversion names a spell (every rank one, by its name) and tells a group's row switched off on the Procs tab. */
+/**
+ * How the conversion names a spell (every rank one, by its name) and tells a group's row, or the spell's own, switched off on
+ * the Procs tab.
+ */
 export interface ConvertContext {
     findSpellKey: (this: void, spellId: number) => string;
     isGroupOff: (this: void, spellId: number, group: string) => boolean;
+    isSpellOff: (this: void, spellId: number) => boolean;
 }
 
 function convertRule(rule: ProcRule, isNot = false): ProcCondition {
@@ -73,7 +78,18 @@ function convertSpell(rules: ProcRule[], context: ConvertContext): ProcRow[] {
         for (const blocker of blockers) if (blocker.priority < rule.priority) conditions.push(convertRule(blocker, true));
         row.ruleSets.push({ conditions, isOff: rule.isOff === true ? true : undefined });
     }
+    if (rules.length > 0 && context.isSpellOff(rules[0]!.spellId)) setOffBySpellSwitch(rows);
     return rows;
+}
+
+/**
+ * The spell's own switch, off, darkened all its rows while none was of no name or read out of a fight. No longer theirs (see
+ * hasOnlyGroupRows), they come in off then.
+ */
+function setOffBySpellSwitch(rows: ProcRow[]): void {
+    const isReadOrPlain = (row: ProcRow) => row.name === undefined || row.ruleSets.some((each) => each.isOff !== true && !hasGates(each));
+    if (rows.some((row) => isReadOrPlain(row))) return;
+    for (const row of rows) for (const ruleSet of row.ruleSets) ruleSet.isOff = true;
 }
 
 /** The types of a No glow rule whose answer the game can hide: unknown, it now keeps the spell dark. */

@@ -1,11 +1,12 @@
 // The rules window of a proc row, opened by its gear on the Procs tab: a rule set switched off and logged, deleted and put
 // back, a built-in row back to the addon's, a row of the player's renamed (its look with it) and deleted, and the notes.
-import { describe, expect, it, learnSpell } from "@wowkit/test-kit";
+import { describe, expect, it, learnSpell, type FakeFrame } from "@wowkit/test-kit";
 import { findGear, toggleTable } from "./table.helpers";
 import {
     answer,
     click,
     findButton,
+    findEditor,
     HAMMER,
     HAMMER_ROW,
     HOLY_STRIKE,
@@ -22,6 +23,11 @@ import {
 const DEFAULTS = "Defaults";
 const DELETE_ROW = "Delete row";
 const UNDO = "Undo";
+
+/** Takes the keyboard, as a click into the box does. */
+function focus(box: FakeFrame): void {
+    (box as FakeFrame & { SetFocus(): void }).SetFocus();
+}
 
 function enterName(world: ReturnType<typeof openProcs>, window: ReturnType<typeof openWindow>, name: string): void {
     typeInto(
@@ -67,6 +73,35 @@ describe("the rules window of a row of the player's", () => {
         click(findButton(world, window, UNDO)!);
         expect(readRows(world).own[0]!.ruleSets).toEqual([USABLE, INSTANT]);
         expect(findButton(world, window, UNDO)).toBeUndefined();
+        toggleTable();
+    });
+
+    it("closes the editor when a rule set is deleted or put back, the places of the others changing", () => {
+        const free = { conditions: [{ type: "free" }] };
+        const world = openProcs([{ id: "own.1", spellId: HOLY_STRIKE.id, name: "mine", ruleSets: [USABLE, INSTANT, free] }]);
+        const window = openWindow(world, MINE);
+        listLines(world, window)[2]!.frame.scripts.OnMouseUp!(listLines(world, window)[2]!.frame);
+        click(listLines(world, window)[0]!.bin);
+        expect(findEditor(world).isShown).toBe(false);
+        listLines(world, window)[1]!.frame.scripts.OnMouseUp!(listLines(world, window)[1]!.frame);
+        click(findButton(world, window, UNDO)!);
+        expect(findEditor(world).isShown).toBe(false);
+        expect(readRows(world).own[0]!.ruleSets).toEqual([USABLE, INSTANT, free]);
+        toggleTable();
+    });
+
+    it("gives a name being typed to its row when another row's window is opened", () => {
+        const world = openProcs([
+            { id: "own.1", spellId: HOLY_STRIKE.id, name: "mine", ruleSets: [USABLE] },
+            { id: "own.2", spellId: HOLY_STRIKE.id, name: "other", ruleSets: [INSTANT] },
+        ]);
+        const window = openWindow(world, MINE);
+        const box = world.frames.find((frame) => frame.parent === window && frame.frameType === "EditBox")!;
+        focus(box);
+        box.text = "yours";
+        openWindow(world, "Holy Strike (other)");
+        expect(readRows(world).own.map((row) => row.name)).toEqual(["yours", "other"]);
+        expect(box.text).toBe("other");
         toggleTable();
     });
 

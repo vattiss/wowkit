@@ -189,7 +189,7 @@ export class GlowCuesService {
         for (const row of rows) {
             const lookRow = findLookRow(row, id, this.lookGame);
             if (lookRow === undefined || procs.includes(lookRow)) continue;
-            this.procRules.markLookSpell(lookRow, id);
+            this.procRules.markLookSpell(lookRow, id, row.id);
             procs.push(lookRow);
         }
     }

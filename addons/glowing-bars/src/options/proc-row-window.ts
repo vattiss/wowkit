@@ -78,6 +78,8 @@ export class ProcRowWindow {
 
     open(rowId: string): void {
         const parts = this.parts ?? this.createParts();
+        // A name being typed goes to the row it was typed for
+        if (parts.nameBox.HasFocus()) parts.nameBox.ClearFocus();
         if (this.rowId !== rowId) this.deleted = undefined;
         this.rowId = rowId;
         // Looked at: the spell is no longer marked "Check this spell"
@@ -135,17 +137,20 @@ export class ProcRowWindow {
     }
 
     private deleteRuleSet(index: number): void {
+        // The editor holds a rule set by its place, which this changes
+        this.editor.hide();
         const rowId = this.rowId;
         const ruleSet = rowId !== undefined ? this.edits.deleteRuleSet(rowId, index) : undefined;
         if (rowId !== undefined && ruleSet !== undefined) this.deleted = { rowId, index, ruleSet };
         this.refresh();
     }
 
-    /** The editor on the rule set at this place (none: a new one of these conditions). */
+    /** Is the row shown one on an item? */
     private isItemRow(): boolean {
         return this.rowId !== undefined && this.edits.findRow(this.rowId)?.itemId !== undefined;
     }
 
+    /** The editor on the rule set at this place (none: a new one of these conditions). */
     private openEditor(index: number | undefined, conditions?: ProcRuleSet["conditions"]): void {
         const row = this.rowId !== undefined ? this.edits.findRow(this.rowId) : undefined;
         if (row === undefined) return;
@@ -193,6 +198,7 @@ export class ProcRowWindow {
         );
         add.Show();
         const undo = this.createButton(window, "BTN_UNDO", 152, () => {
+            this.editor.hide();
             const deleted = this.deleted;
             this.deleted = undefined;
             if (deleted !== undefined) this.edits.insertRuleSet(deleted.rowId, deleted.index, deleted.ruleSet);
@@ -228,7 +234,10 @@ export class ProcRowWindow {
             reset: this.locale.getText(yes),
             cancel: this.locale.getText("BTN_CANCEL"),
         });
-        this.question.confirm(this.locale.getText(question), this.locale.getText(yes), () => this.changeRow(onYes));
+        this.question.confirm(this.locale.getText(question), this.locale.getText(yes), () => {
+            this.editor.hide();
+            this.changeRow(onYes);
+        });
     }
 
     /** Takes the name as the box lets go; one another row of the spell has is refused, and the chat says why. */

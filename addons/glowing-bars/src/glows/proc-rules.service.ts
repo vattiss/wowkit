@@ -45,6 +45,8 @@ export class ProcRulesService {
     private readonly litRows = new LuaMap<string, number>();
     /** The rows a rule set only the game can light in a fight may glow by now (the place of that rule set), see HiddenRulesService. */
     private readonly hiddenLit = new LuaMap<string, number>();
+    /** The rows whose glow went up at the last look (lit, ready, switched on). */
+    private readonly shownRows = new LuaSet<string>();
     /** The rows with a rule set only the game can light in a fight, worked out with the others. */
     private hiddenRows: EngineRow[] = [];
     private readonly checks: ProcConditionChecks;
@@ -177,9 +179,14 @@ export class ProcRulesService {
         return this.listRows().find((row) => row.id === rowId);
     }
 
-    /** Are the rows of its groups all the spell's rules have (it has rules, each of a group)? Its own row is then hidden. */
+    /**
+     * Are named rows all the rows the spell has (one only the game lights in a fight too)? Its own row is then hidden, and
+     * its plain switch (a cooldown's, an item's Low stock) is not theirs.
+     */
     hasOnlyGroupRows(spellId: number): boolean {
-        return this.listSpellIds().includes(spellId) && !this.hasPlainRow(spellId);
+        this.ensureRows();
+        const rows = this.tableRowsByName.get(this.findSpellKey(spellId));
+        return rows !== undefined && rows.length > 0 && !this.hasPlainRow(spellId);
     }
 
     /** Does the spell's own row show on the Procs tab: always without the rules, with them while it has a rule of no group (or no rule)? */
@@ -190,6 +197,7 @@ export class ProcRulesService {
     forgetLit(): void {
         for (const [lookRow] of this.lookSpells) this.lookSpells.delete(lookRow);
         for (const [rowId] of this.litRows) this.litRows.delete(rowId);
+        for (const rowId of this.shownRows) this.shownRows.delete(rowId);
     }
 
     /**
@@ -206,9 +214,10 @@ export class ProcRulesService {
         return this.checks.isUsable(spellId);
     }
 
-    /** A lit row's look row glows on this spell (its rank on the bars) until the next look. */
-    markLookSpell(lookRow: number, spellId: number): void {
+    /** A lit row's look row glows on this spell (its rank on the bars) until the next look: the row's glow is up. */
+    markLookSpell(lookRow: number, spellId: number, rowId: string): void {
         this.lookSpells.set(lookRow, spellId);
+        this.shownRows.add(rowId);
     }
 
     /** The spell a look row lit at the last look glows on; undefined for one not lit. */
@@ -260,10 +269,13 @@ export class ProcRulesService {
         return this.litRows.has(rowId);
     }
 
-    /** The rule set that lights the row now: one the addon read, else one the game may light in a fight (its glow up). */
+    /**
+     * The rule set that lights the row now: one the addon read (its glow up: not while the spell is on its cooldown, or the
+     * row switched off), else one the game may light in a fight (its glow up).
+     */
     findLitRuleSet(rowId: string): { index: number; isHidden: boolean } | undefined {
         const read = this.litRows.get(rowId);
-        if (read !== undefined) return { index: read, isHidden: false };
+        if (read !== undefined && this.shownRows.has(rowId)) return { index: read, isHidden: false };
         const hidden = this.hiddenLit.get(rowId);
         return hidden !== undefined ? { index: hidden, isHidden: true } : undefined;
     }
@@ -357,6 +369,7 @@ export class ProcRulesService {
         return {
             findSpellKey: (id: number) => this.findSpellKey(id),
             isGroupOff: (id: number, group: string) => this.isGroupOff(id, group),
+            isSpellOff: (id: number) => this.settings.get("enabledSpells")[string.format("%d", id)] === false,
         };
     }
 
