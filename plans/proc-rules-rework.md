@@ -191,6 +191,9 @@ One row at a time, itself a small table:
 - The add row has no type button on a tab of one type (Procs, Debuffs); with the rules on, the Name box takes its place
   before Add, and the header and tip say it takes a spell or item by its ID, name or link (decided 2026-12-06; the word
   stays Name: it names the row, not one rule set).
+- What goes in shows at once (decided 2026-12-06): beside Add, the icon and name of what the add row would add, read as
+  Add reads it (an item by its ID until the game loads it; grey when there is none); an ID box that would take what is
+  held on the cursor lights gold, as the action bars do; the editor's value button shows a spell's icon before its name.
 - There is no live "now" view: the options close in a fight, where it would matter. The Log does that job.
 
 ## The editor

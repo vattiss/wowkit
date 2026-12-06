@@ -17,7 +17,7 @@ const ID_LETTERS = 7;
 const LINK_LETTERS = 255;
 
 /** What a row is added for: a spell, or an item (its button key, and the item). */
-interface AddTarget {
+export interface AddTarget {
     spellId: number;
     itemId?: number;
 }
@@ -91,7 +91,7 @@ export class ProcAdd {
     }
 
     /** The spell or the item of an ID, a link or a name (a spell the player's, any rank); none the game knows of. */
-    private findTarget(text: string): AddTarget | undefined {
+    findTarget(text: string): AddTarget | undefined {
         const [itemLinked] = string.match(text, ITEM_LINK_PATTERN);
         if (itemLinked !== undefined) return this.findItem(tonumber(itemLinked));
         const [linked] = string.match(text, SPELL_LINK_PATTERN);

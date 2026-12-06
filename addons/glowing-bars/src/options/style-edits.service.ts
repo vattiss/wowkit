@@ -1,7 +1,7 @@
 // The parts of the table of looks that change which spells there are: the Spell ID box of a cooldown or proc row (to fix
 // the ID the addon uses for it), and the row at the end that adds a spell by its ID. Like the table, it may call the game.
 import { connectChoiceMenu } from "@wowkit/ui";
-import { type NoticeService, type Rgb, isSameName } from "@wowkit/wow";
+import { type NoticeService, type Rgb, type SpellsService, isSameName } from "@wowkit/wow";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { EnabledService } from "../settings/enabled.service";
 import type { AddonLocale } from "../locale/locale.interface";
@@ -15,6 +15,7 @@ import type { BelowLimitsService } from "../reminders/below-limits.service";
 import type { AddableType } from "../settings/settings.interface";
 import { formatBefore, hasBefore, parseBefore } from "./before-time";
 import type { ProcAdd } from "./proc-add";
+import { AddRowPreview } from "./add-row-preview";
 import { connectIdDrop, writeAddRowId } from "./id-drop";
 
 /** How faded the spell rows of a type that is switched off are. */
@@ -42,6 +43,7 @@ const ADD_TIPS: { [reminderType in AddableType]: TextKey } = {
 /** The add row's ID box with the gap after it, and its type button. */
 const ID_ROOM = 110;
 const TYPE_WIDTH = 136;
+const ADD_WIDTH = 80;
 
 export class StyleEditsService {
     /** The types the add row offers (the tab's), and the one picked. */
@@ -53,6 +55,8 @@ export class StyleEditsService {
     private procAdd: ProcAdd | undefined;
     /** The header over the add row, drawn this time: it says which ID the type picked takes. */
     private addHeader: FontString | undefined;
+    /** What the add row would add, beside Add. */
+    private readonly preview: AddRowPreview;
 
     constructor(
         private readonly locale: AddonLocale,
@@ -63,7 +67,10 @@ export class StyleEditsService {
         private readonly rows: StyleRowsService,
         private readonly styles: StyleService,
         private readonly limits: BelowLimitsService,
-    ) {}
+        spells: SpellsService,
+    ) {
+        this.preview = new AddRowPreview(locale, spells);
+    }
 
     /** The Enabled box of a row: it switches the type (on a type's row) or the spell; its tooltip says which. */
     connectEnabled(box: CheckButton, getRow: (this: void) => StyleRow | undefined): void {
@@ -238,9 +245,10 @@ export class StyleEditsService {
         typeButton.SetSize(TYPE_WIDTH, 24);
         typeButton.SetPoint("LEFT", frame, "LEFT", COLUMN.name.x + ID_ROOM, 0);
         const addButton = CreateFrame("Button", undefined, frame, "UIPanelButtonTemplate");
-        addButton.SetSize(80, 24);
+        addButton.SetSize(ADD_WIDTH, 24);
         addButton.SetText(this.locale.getText("BTN_ADD"));
         this.procAdd?.attach(frame, box);
+        this.preview.attach(frame, box);
         const parts = { frame, tip, typeButton, addButton };
         this.showChosenType = () => this.fillAddRow(parts);
         connectChoiceMenu(typeButton, () =>
@@ -277,6 +285,7 @@ export class StyleEditsService {
         const addX = nameX + (this.procAdd?.show(this.chosenType, nameX) ?? 0);
         row.addButton.ClearAllPoints();
         row.addButton.SetPoint("LEFT", row.frame, "LEFT", addX, 0);
+        this.preview.show(this.chosenType, isProcRow ? this.procAdd : undefined, addX + ADD_WIDTH + 8);
         const tip = `${this.locale.getText(ADD_TIPS[this.chosenType])} ${this.locale.getText("TIP_ADD_IDS")}`;
         row.tip.SetText(isProcRow ? this.locale.getText("TIP_ADD_PROC_ROW") : tip);
         const header = isProcRow ? "HDR_ADD_PROC_ROW" : this.chosenType === "lowStock" ? "HDR_TABLE_ADD_ITEM" : "HDR_TABLE_ADD_SPELL";

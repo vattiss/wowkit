@@ -2,9 +2,16 @@
 // window is in front: the one brought there last (Raise).
 import type { FakeFrame, FrameRegistry } from "./frames";
 
-/** An edit box takes the keyboard (SetFocus) and gives it up (ClearFocus), telling its scripts as the game does. */
+/**
+ * An edit box takes the keyboard (SetFocus) and gives it up (ClearFocus), and its text set (SetText) is told too (OnTextChanged,
+ * not typed by the player): its scripts are told as the game does.
+ */
 export function addFocus(registry: FrameRegistry, box: FakeFrame): void {
     const parts = box as FakeFrame & { SetFocus(): void; ClearFocus(): void; HasFocus(): boolean };
+    parts.SetText = (text) => {
+        box.text = text;
+        box.scripts.OnTextChanged?.(box, false);
+    };
     parts.SetFocus = () => {
         if (registry.focused === box) return;
         const before = registry.focused as (FakeFrame & { ClearFocus(): void }) | undefined;

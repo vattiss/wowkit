@@ -256,7 +256,7 @@ function makeTable(addon: Addon, addonName: string, game: Game, texts: Texts, bu
     addon.register(new ReagentRowsService(texts.settings, styles, reminders.reagents));
     const tableNotice = addon.register(new NoticeService(`${addonName}-table`));
     const edits = addon.register(
-        new StyleEditsService(locale, reminders.addedSpells, tableNotice, switches, rows, styles, reminders.limits),
+        new StyleEditsService(locale, reminders.addedSpells, tableNotice, switches, rows, styles, reminders.limits, game.spells),
     );
     const procRulesTab = makeProcRulesTab(addon, game, texts, reminders.procRules, edits);
     return addon.register(new StyleTableService(locale, styles, rows, messages, choices, windows, edits, procRulesTab));

@@ -43,6 +43,8 @@ const NOTE_COLOR = [0.6, 0.6, 0.6] as const;
 const MOST_STACKS = 99;
 const MOST_PERCENT = 100;
 const MOST_COMBO_POINTS = 5;
+/** A spell's icon in front of its name on the value's button. */
+const ICON_NAME_FORMAT = "|T%d:14:14|t %s";
 
 export class ConditionLine {
     private readonly frame: Frame;
@@ -101,17 +103,23 @@ export class ConditionLine {
 
     /** The value's box: a list, or the ID typed in for a buff or a spell not on it. */
     private fillValue(condition: ProcCondition): void {
-        const { locale, spells } = this.owner.game;
-        const isBuff = isBuffType(condition.type);
         const isListed = condition.value === undefined || this.listSpells(condition.type).includes(condition.value);
         const isOther = isSpellPicked(condition.type) && (this.isOtherId || !isListed);
         this.value.SetShown(CHOSEN_TYPES.includes(condition.type) && !isOther);
-        const value =
-            condition.value !== undefined ? describeValue(isBuff ? "buff" : condition.type, condition.value, locale, spells) : undefined;
-        this.value.SetText(value ?? locale.getText("COND_CHOOSE"));
+        this.value.SetText(this.describeChosen(condition));
         this.idBox.SetShown(isOther);
         if (isOther && !this.idBox.HasFocus())
             this.idBox.SetText(condition.value !== undefined ? string.format("%d", condition.value) : "");
+    }
+
+    /** What the value's button says: its choice (a spell's with its icon in front), or that it is to be chosen. */
+    private describeChosen({ type: conditionType, value }: ProcCondition): string {
+        const { locale, spells } = this.owner.game;
+        if (value === undefined) return locale.getText("COND_CHOOSE");
+        const text = describeValue(isBuffType(conditionType) ? "buff" : conditionType, value, locale, spells);
+        const isSpell = isSpellPicked(conditionType) || conditionType === "myStance";
+        const iconId = isSpell ? spells.getSpellInfo(value)?.iconID : undefined;
+        return iconId !== undefined ? string.format(ICON_NAME_FORMAT, iconId, text) : text;
     }
 
     /** The compare and its number: after the buff for its stacks, in the value's place for a percent or combo points. */

@@ -1,4 +1,5 @@
-// English only: the words of the table of looks: its tabs, the choices of its When column, and the types of reminder.
+// English only: the words of the table of looks: its tabs, the choices of its When column, the types of reminder, and what
+// its add row would add.
 export const TABLE_TEXTS = {
     TAB_TABLE_BUFFS: "Buffs",
     TAB_TABLE_DEBUFFS: "Debuffs",
@@ -51,4 +52,8 @@ export const TABLE_TEXTS = {
     TYPE_OLD_RANK: "Old rank",
     TYPE_LOW_REAGENT: "Low reagent",
     TYPE_LOW_STOCK: "Low stock",
+    PREVIEW_NO_SPELL: "No spell with this ID",
+    PREVIEW_NO_ITEM: "No item with this ID",
+    PREVIEW_NOT_FOUND: "Not found",
+    PREVIEW_ITEM: "Item %d",
 };
