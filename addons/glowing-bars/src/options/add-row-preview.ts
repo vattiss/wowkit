@@ -26,6 +26,8 @@ export class AddRowPreview {
     /** How the box is read: the type picked, and the proc rows' way while the row adds one. */
     private reminderType = "";
     private procAdd: ProcAdd | undefined;
+    /** The item asked of the game (once): its data coming in shows it; any other item's is not this one's. */
+    private loadingItem: number | undefined;
 
     constructor(
         private readonly locale: AddonLocale,
@@ -48,7 +50,9 @@ export class AddRowPreview {
         box.HookScript("OnTextChanged", () => this.refresh());
         // An item's name and icon come in later the first time
         frame.RegisterEvent("GET_ITEM_INFO_RECEIVED");
-        frame.SetScript("OnEvent", () => this.refresh());
+        frame.SetScript("OnEvent", (_frame, _event, itemId) => {
+            if (itemId === this.loadingItem) this.refresh();
+        });
     }
 
     /** It shows at x, read for the type picked (by the proc rows' way, when given). */
@@ -97,7 +101,10 @@ export class AddRowPreview {
     /** An item's name and icon; by its ID, asked of the game, until it has them. */
     private readItem(itemId: number): PreviewLook {
         const { name, iconId } = readItemLook(itemId);
-        if (name === undefined) pcall(C_Item.RequestLoadItemDataByID, itemId);
+        if (name === undefined && itemId !== this.loadingItem) {
+            this.loadingItem = itemId;
+            pcall(C_Item.RequestLoadItemDataByID, itemId);
+        }
         return { text: name ?? string.format(this.locale.getText("PREVIEW_ITEM"), itemId), iconId: iconId ?? UNKNOWN_ICON };
     }
 

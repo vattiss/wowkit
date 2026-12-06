@@ -63,8 +63,13 @@ describe("what the table's add row would add, beside Add", () => {
         const box = findAddBox(world, "Consumables", "Low stock");
         world.dropOnto(box, RUBY_HELD);
         expect(readPreview(box)).toEqual({ text: `Item ${MANA_RUBY}`, icon: UNKNOWN_ICON });
-        expect(world.state.itemLoadRequests).toContain(MANA_RUBY);
+        // Asked once, and another item's data coming in is not its own
+        world.fire("GET_ITEM_INFO_RECEIVED", MANA_RUBY, false);
+        typeIn(box, `${MANA_RUBY}`);
+        expect(world.state.itemLoadRequests.filter((itemId) => itemId === MANA_RUBY)).toEqual([MANA_RUBY]);
         world.state.itemNames[MANA_RUBY] = RUBY_NAME;
+        world.fire("GET_ITEM_INFO_RECEIVED", MANA_RUBY + 1, true);
+        expect(readPreview(box).text).toBe(`Item ${MANA_RUBY}`);
         world.fire("GET_ITEM_INFO_RECEIVED", MANA_RUBY, true);
         expect(readPreview(box).text).toBe(RUBY_NAME);
         toggleTable();
