@@ -106,4 +106,18 @@ describe("the rule editor's Other (ID) box", () => {
         expect(readRows(world).own[0]!.ruleSets[2]).toEqual({ conditions: [{ type: "buff", value: SHIELD }] });
         toggleTable();
     });
+
+    it("stays, empty, when it lets go as the spellbook is clicked, for the spell to be dragged onto it", () => {
+        const world = openProcs();
+        const window = openWindow(world, MINE);
+        world.pickFromMenu(findButton(world, window, "+ Add a rule set")!, "When a buff is on me");
+        world.pickFromMenu(listEditorLines(world)[0]!.value, "Other (ID)...");
+        const idBox = listEditorLines(world)[0]!.idBox;
+        (idBox as FakeFrame & { ClearFocus(): void }).ClearFocus();
+        expect([idBox.isShown, listEditorLines(world)[0]!.value.isShown]).toEqual([true, false]);
+        world.dropOnto(idBox, { type: "spell", spellId: SMITE });
+        click(findButton(world, findEditor(world), "Save")!);
+        expect(readRows(world).own[0]!.ruleSets[2]).toEqual({ conditions: [{ type: "buff", value: SMITE }] });
+        toggleTable();
+    });
 });

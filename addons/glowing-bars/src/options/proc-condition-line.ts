@@ -255,10 +255,12 @@ export class ConditionLine {
         ];
     }
 
-    /** A buff's or a spell's ID typed in; an empty box goes back to the list. */
+    /**
+     * A buff's or a spell's ID typed in. An empty box stays as it lets go (a click into the spellbook, to drag a spell onto
+     * it); another type goes back to the list.
+     */
     private takeId(text: string): void {
         const id = tonumber(text);
-        if (text === "") this.isOtherId = false;
         this.change({ value: id !== undefined && id > 0 ? math.floor(id) : undefined });
     }
 
