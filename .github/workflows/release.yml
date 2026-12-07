@@ -54,6 +54,14 @@ jobs:
           echo "addon=$addon" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      # A beta goes out from development, a stable version (a hotfix too) from main: the tagged commit must be on that branch
+      - name: Check the branch
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          case "$VERSION" in *-*) branch=development ;; *) branch=main ;; esac
+          git merge-base --is-ancestor "$GITHUB_SHA" "origin/$branch" || { echo "$VERSION is released from $branch: push the commit there first"; exit 1; }
+
       - name: Test
         run: pnpm test
 

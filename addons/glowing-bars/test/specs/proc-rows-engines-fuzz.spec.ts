@@ -34,6 +34,8 @@ const DEMON = 3;
 const BEAST = 1;
 const LIGHTNING_BOLT = 403;
 const ELEMENTAL_FOCUS = 16246;
+/** The shaman is an elemental: Elemental Focus is that tree's, and its rows of Clearcasting glow for it alone. */
+const ELEMENTAL_POINTS = [31, 5, 0];
 
 /** A spell on a button, as the game knows it. */
 function describeSpell(id: number, name: string, castTimeMs = 0): SpellDefinition {
@@ -80,6 +82,7 @@ function createCharacter(classCase: ClassCase, shouldUseProcRules: boolean): Wor
                 state.spellCosts[spell.id] = COST;
             });
             for (const [id, name] of classCase.buffs) state.spells[id] = { id, name, rank: 1, icon: 1, isHelpful: true };
+            if (classCase.playable === SHAMAN) state.talentPoints = ELEMENTAL_POINTS;
         },
         { shouldUseProcRules },
     );

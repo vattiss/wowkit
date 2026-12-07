@@ -7,6 +7,7 @@ import { OnEvent } from "@wowkit/core";
 import { ProcGroupRows } from "./proc-group-rows";
 import { type Rgb, type SpellsService, isSameName } from "@wowkit/wow";
 import { SPELL_STYLE_DEFAULTS, STYLE_DEFAULTS } from "./settings.constants";
+import { GROUP_STYLE_DEFAULTS } from "./style-defaults.constants";
 import type { AddonSettingsService, MessageTextChoice, ReminderType, Style, StyleOverride } from "./settings.interface";
 import { TYPES } from "../tick/glow-types";
 
@@ -199,12 +200,35 @@ export class StyleService {
     private getSpellDefault(reminderType: ReminderType, rowSpellId: number | undefined): StyleOverride {
         const defaults = SPELL_STYLE_DEFAULTS[reminderType];
         if (defaults === undefined || rowSpellId === undefined) return {};
-        const spellId = this.groupRows.findGroup(rowSpellId)?.spellId ?? rowSpellId;
+        const groupRow = this.groupRows.findGroup(rowSpellId);
+        const groupDefault = groupRow !== undefined ? this.findGroupDefault(groupRow.spellId, groupRow.group) : undefined;
+        if (groupDefault !== undefined) return groupDefault;
+        const spellId = groupRow?.spellId ?? rowSpellId;
         for (const [id, look] of pairs(defaults)) {
             const name = this.spells.getSpellName(spellId);
             if (id === spellId || isSameName(this.spells.getSpellName(id as number), name)) return look ?? {};
         }
         return {};
+    }
+
+    /** The default look of a group's row of its own (Lightning Bolt's Clearcasting), for every rank of its spell (by name). */
+    private findGroupDefault(spellId: number, group: string): StyleOverride | undefined {
+        const name = this.spells.getSpellName(spellId);
+        const isOfSpell = (id: number) => id === spellId || isSameName(this.spells.getSpellName(id), name);
+        return GROUP_STYLE_DEFAULTS.find((entry) => entry.group === group && isOfSpell(entry.spellId))?.look;
+    }
+
+    /** The rows with a default look of their own, by their key in the saved looks: the spells', and of a proc the groups'. */
+    private listOwnDefaults(reminderType: ReminderType): [key: string, look: StyleOverride][] {
+        const found: [string, StyleOverride][] = [];
+        for (const [id, look] of pairs(SPELL_STYLE_DEFAULTS[reminderType] ?? {})) {
+            if (look !== undefined) found.push([this.getStyleKey(reminderType, id as number), look]);
+        }
+        if (reminderType !== "proc") return found;
+        for (const { spellId, group, look } of GROUP_STYLE_DEFAULTS) {
+            found.push([this.getStyleKey(reminderType, this.findGroupRowId(spellId, group)), look]);
+        }
+        return found;
     }
 
     /** The look a spell has without what the player changed for it: the type's as the player set it, else its own default. */
@@ -287,10 +311,7 @@ export class StyleService {
 
     /** Has a spell of the type a default of its own for this part, other than this value? */
     private hasOtherOwnDefault(reminderType: ReminderType, part: keyof Style, value: unknown): boolean {
-        for (const [, look] of pairs(SPELL_STYLE_DEFAULTS[reminderType] ?? {})) {
-            if (look?.[part] !== undefined && !this.isSameValue(look[part], value)) return true;
-        }
-        return false;
+        return this.listOwnDefaults(reminderType).some(([, look]) => look[part] !== undefined && !this.isSameValue(look[part], value));
     }
 
     /**
@@ -300,10 +321,9 @@ export class StyleService {
     private releaseOwnDefaults(reminderType: ReminderType, parts: (keyof Style)[]): void {
         const spellStyles = this.settings.get("spellStyles");
         let changed: typeof spellStyles | undefined;
-        for (const [id, look] of pairs(SPELL_STYLE_DEFAULTS[reminderType] ?? {})) {
-            const key = this.getStyleKey(reminderType, id as number);
+        for (const [key, look] of this.listOwnDefaults(reminderType)) {
             const override = (changed ?? spellStyles)[key];
-            if (override === undefined || look === undefined) continue;
+            if (override === undefined) continue;
             const kept: StyleOverride = { ...override };
             for (const part of parts) if (look[part] !== undefined && this.isSameValue(kept[part], look[part])) delete kept[part];
             changed = this.copyWithout(changed ?? spellStyles, key);

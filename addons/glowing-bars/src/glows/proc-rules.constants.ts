@@ -48,6 +48,9 @@ export const BUILT_IN_GROUPS = {
     unsealedWrathStacks: "3 stacks",
 };
 
+/** Lightning Bolt's groups of Elemental Focus's Clearcasting: their rows glow for an elemental by default (see GROUP_STYLE_DEFAULTS). */
+export const CLEARCASTING_GROUPS = [BUILT_IN_GROUPS.clearcasting, BUILT_IN_GROUPS.clearcastingBackup];
+
 /** A rule that lights its spell, asked first, with no group. */
 function describeGlow(spellId: number, kind: ProcConditionType, value?: number): BuiltInProcRule {
     return { spellId, kind, value, result: "glow", priority: 1 };
@@ -76,7 +79,8 @@ const ARCANE_MISSILES: BuiltInProcRule[] = [describeGlow(Mage.ArcaneMissiles, "b
 
 /**
  * Lightning Bolt: instant with 5 stacks of Maelstrom Weapon only (its icon shows at any number, so no buff tells), and cheap
- * with Elemental Focus's Clearcasting, by its buff; where the Cooldown Manager has no say, by its being free.
+ * with Elemental Focus's Clearcasting, by its buff; where the Cooldown Manager has no say, by its being free. The rows of
+ * Clearcasting are an elemental's by their Talent, which the player may change: an enhancement shaman may take the talent too.
  */
 const LIGHTNING_BOLT: BuiltInProcRule[] = [
     describeGlow(Shaman.LightningBolt, "instant"),

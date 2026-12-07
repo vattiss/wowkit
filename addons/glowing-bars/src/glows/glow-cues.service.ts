@@ -216,7 +216,9 @@ export class GlowCuesService {
         const creatureTypes = TARGET_TYPE_CUES.find(([listId]) => isSameName(this.spells.getSpellLabel(listId), name))?.[1];
         if (creatureTypes !== undefined && !this.isTargetOfType(id, creatureTypes)) return false;
         const spellProc = this.listSpellProcs().find((proc) => isSameName(this.spells.getSpellLabel(proc.id), name));
-        if (spellProc !== undefined) return this.isAnyBuffUp(spellProc.auras) || this.isSignShowing(id, spellProc);
+        if (spellProc !== undefined) {
+            return (this.isInAuraTree(spellProc) && this.isAnyBuffUp(spellProc.auras)) || this.isSignShowing(id, spellProc);
+        }
         return this.spellDetails.readUsability(id).isUsable === true || this.stanceProcs.isOpen(id);
     }
 
@@ -229,6 +231,13 @@ export class GlowCuesService {
         const typeId = this.units.getCreatureTypeId("target");
         if (typeId !== undefined) return creatureTypes.includes(typeId);
         return this.spellDetails.isInRange(id, "target") === true;
+    }
+
+    /** Do the proc's buffs count for this player: no tree asked, or the main talent tree is that one (or the game does not tell)? */
+    private isInAuraTree(spellProc: SpellProcCue): boolean {
+        if (spellProc.auraTree === undefined) return true;
+        const tree = this.player.findMainTalentTree();
+        return tree === undefined || tree === spellProc.auraTree;
     }
 
     /** Is the spell free or instant now, by its proc (a proc with no such sign: no)? */
