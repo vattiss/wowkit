@@ -93,6 +93,8 @@ export interface BuiltInProcRule extends ProcRule {
      * of the player's is: a long buff a fight must not seem to end (Righteous Fury).
      */
     isBuffRemembered?: boolean;
+    /** Holds only while this talent tree has the most points (a tree the game does not tell counts as any). */
+    talentTree?: number;
     /** A rule of the player's, as the engine lists it (its buff may also be told by the addon's memory of a cast). */
     isOwn?: boolean;
     /** The switch of its group's row, as the engine lists it (see buildGroupSwitchKey); none for a rule of no group. */

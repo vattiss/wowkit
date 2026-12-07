@@ -109,7 +109,12 @@ export interface SpellProcCue {
     sign?: "free" | "instant";
     /** The proc's buffs: by their aura, or in a fight by their icons in the Cooldown Manager. */
     auras: number[];
+    /** The buffs light it only while this talent tree has the most points (a tree the game does not tell counts as any). */
+    auraTree?: number;
 }
+
+/** A shaman's Elemental talent tree: the trees count from the left, 1 to 3. */
+export const ELEMENTAL_TREE = 1;
 
 /**
  * Procs told by their buffs (`auras`: the aura, or in a fight, when the game hides it, the icon in the Cooldown Manager), or
@@ -121,8 +126,8 @@ export const SPELL_PROC_CUES: { [classToken: string]: SpellProcCue[] | undefined
     MAGE: [{ id: Mage.ArcaneMissiles, auras: [Mage.MissileBarrage] }],
     WARLOCK: [{ id: Warlock.ShadowBolt, sign: "instant", auras: [Warlock.ShadowTrance] }],
     // Instant with 5 stacks of Maelstrom Weapon only (its icon shows at any number of stacks, so no buff tells), and cheap with
-    // Elemental Focus's Clearcasting, told by its buff
-    SHAMAN: [{ id: Shaman.LightningBolt, sign: "instant", auras: [Shaman.ElementalFocusClearcasting] }],
+    // Elemental Focus's Clearcasting, told by its buff, for an elemental only (an enhancement shaman may take the talent too)
+    SHAMAN: [{ id: Shaman.LightningBolt, sign: "instant", auras: [Shaman.ElementalFocusClearcasting], auraTree: ELEMENTAL_TREE }],
 };
 
 /**
