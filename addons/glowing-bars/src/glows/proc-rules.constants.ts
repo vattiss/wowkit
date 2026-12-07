@@ -1,7 +1,6 @@
 // The addon's own proc rules, one class at a time: what the built-in procs did, as rules (see proc-rules.interface.ts). The
 // player can switch each off, and add rules of their own beside them.
 import { Hunter, Mage, Paladin, Rogue, Shaman, Warlock, Warrior } from "@wowkit/wow-data";
-import { ELEMENTAL_TREE } from "./glow-cues.constants";
 import type { BuiltInProcRule, ProcConditionKind } from "./proc-rules.interface";
 
 /** The creature types of the game, by their IDs (UnitCreatureType's second answer): the same in every client language. */
@@ -37,6 +36,8 @@ const CDM = "CDM";
 const BACKUP = "backup";
 /** The groups of a proc's rules on a spell with another proc too (Lightning Bolt), named by its buff. */
 const CLEARCASTING = "Clearcasting";
+/** Lightning Bolt's groups of Elemental Focus's Clearcasting: their rows glow for an elemental by default (see GROUP_STYLE_DEFAULTS). */
+export const CLEARCASTING_GROUPS = [CLEARCASTING, `${CLEARCASTING} ${BACKUP}`];
 
 /** A rule that lights its spell, asked first, with no group. */
 function describeGlow(spellId: number, kind: ProcConditionKind, value?: number): BuiltInProcRule {
@@ -66,20 +67,13 @@ const ARCANE_MISSILES: BuiltInProcRule[] = [describeGlow(Mage.ArcaneMissiles, "b
 
 /**
  * Lightning Bolt: instant with 5 stacks of Maelstrom Weapon only (its icon shows at any number, so no buff tells), and cheap
- * with Elemental Focus's Clearcasting, by its buff; where the Cooldown Manager has no say, by its being free. Clearcasting
- * is an elemental's only: an enhancement shaman may take the talent too.
+ * with Elemental Focus's Clearcasting, by its buff; where the Cooldown Manager has no say, by its being free. The rows of
+ * Clearcasting are an elemental's by their Talent, which the player may change: an enhancement shaman may take the talent too.
  */
 const LIGHTNING_BOLT: BuiltInProcRule[] = [
     describeGlow(Shaman.LightningBolt, "instant"),
-    { ...describeGlow(Shaman.LightningBolt, "buff", Shaman.ElementalFocusClearcasting), group: CLEARCASTING, talentTree: ELEMENTAL_TREE },
-    {
-        spellId: Shaman.LightningBolt,
-        kind: "free",
-        result: "glow",
-        priority: 2,
-        group: `${CLEARCASTING} ${BACKUP}`,
-        talentTree: ELEMENTAL_TREE,
-    },
+    { ...describeGlow(Shaman.LightningBolt, "buff", Shaman.ElementalFocusClearcasting), group: CLEARCASTING_GROUPS[0] },
+    { spellId: Shaman.LightningBolt, kind: "free", result: "glow", priority: 2, group: CLEARCASTING_GROUPS[1] },
 ];
 
 /** The two rules on the health the addon lights by services of their own (and rows of their own on the Procs tab). */

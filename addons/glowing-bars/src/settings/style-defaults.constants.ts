@@ -1,5 +1,7 @@
-// The looks of the reminders until the player changes them: of each type, and of the few spells that want another.
-import { Paladin, Warrior } from "@wowkit/wow-data";
+// The looks of the reminders until the player changes them: of each type, and of the few spells and proc rows that want another.
+import { Paladin, Shaman, Warrior } from "@wowkit/wow-data";
+import { ELEMENTAL_TREE } from "../glows/glow-cues.constants";
+import { CLEARCASTING_GROUPS } from "../glows/proc-rules.constants";
 import { TOTEM_ELEMENTS } from "../reminders/totems.constants";
 import type { ReminderType, Style, StyleOverride } from "./settings.interface";
 
@@ -35,6 +37,16 @@ export const SPELL_STYLE_DEFAULTS: { [key in ReminderType]?: { [spellId: number]
     // Each element in its colour: the glow itself tells which one went
     totemGone: Object.fromEntries(TOTEM_ELEMENTS.map((element) => [element.rowId, { color: element.color }])),
 };
+
+/**
+ * The default looks of some rows of the proc rules' groups, by their spell and group. Elemental Focus's Clearcasting glows
+ * for an elemental: an enhancement shaman may take the talent too, and sets the row's Talent to have it.
+ */
+export const GROUP_STYLE_DEFAULTS: { spellId: number; group: string; look: StyleOverride }[] = CLEARCASTING_GROUPS.map((group) => ({
+    spellId: Shaman.LightningBolt,
+    group,
+    look: { talentTree: ELEMENTAL_TREE },
+}));
 
 /** The look of each type of reminder until the player changes it. The old ranks and the low reagents are a quiet hint. */
 export const STYLE_DEFAULTS: { [key in ReminderType]: Style } = {

@@ -160,19 +160,11 @@ export class ProcRulesService {
             }
             // A group switched off on the Procs tab: its rules hold for nothing
             if (rule.switchKey !== undefined && this.settings.get("enabledSpells")[rule.switchKey] === false) continue;
-            if (!this.isInRuleTree(rule)) continue;
             if (this.checks[rule.kind]?.(spellId, rule) !== true) continue;
             if (rule.result === "noGlow") isKeptDark = true;
             else lit ??= rule;
         }
         return lit;
-    }
-
-    /** Is the player in the rule's talent tree: none asked, or the main tree is that one (or the game does not tell)? */
-    private isInRuleTree(rule: BuiltInProcRule): boolean {
-        if (rule.talentTree === undefined) return true;
-        const tree = this.player.findMainTalentTree();
-        return tree === undefined || tree === rule.talentTree;
     }
 
     /**
