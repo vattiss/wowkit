@@ -63,6 +63,23 @@ A version like `2.9.0-beta.1` is released the same way from `development`, witho
 Beta. Its GitHub release is marked as a pre-release. Its notes are the ones of the version it leads to,
 `release-notes/2.9.0.md`: testers see them once in What's new, and not again when `2.9.0` comes out.
 
+## A hotfix
+
+`main` is the last stable release, `development` what comes next: a fix that cannot wait for it goes out from `main`
+as a patch version (`2.8.1`), while `development` stays where it is.
+
+1. Branch off `main` (`hotfix/2.8.1`), fix and test there, set the version and write `release-notes/2.8.1.md`.
+2. Merge it into `main` (a fast-forward), push `main`, then tag and push the tag as above.
+3. Merge `main` into `development` at once. In `package.json` `development` keeps its own version, and
+   `src/changelog/release-notes.generated.ts` is built again; the patch's notes come along, so the next version's What's
+   new lists them too. A stable release is then still `git push origin
+   development:main`, a fast-forward: without this merge Git refuses it, rather than dropping the fix.
+4. With a beta out, release the next beta from `development` straight after: the sites offer beta testers the newest
+   upload, and the patch would take them back from the beta to it.
+
+[The release workflow](../.github/workflows/release.yml) stops a beta whose commit is not on `development`, and a stable
+version whose commit is not on `main`: push the branch before the tag.
+
 ## Making a zip on your own machine
 
 ```
