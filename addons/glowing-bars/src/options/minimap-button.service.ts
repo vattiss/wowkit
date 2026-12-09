@@ -1,8 +1,8 @@
 // The button at the edge of the minimap: a left-click opens the table of looks, a right-click the settings, a Shift-click
-// the Welcome tab. It is dragged around the minimap, and a minimap button bag (MinimapButtonBag) takes it in, as a named
-// child of the minimap with a click script.
+// the Welcome tab, and a Ctrl+Shift-click hides it (its switch on the General tab shows it again). It is dragged around the
+// minimap, and a minimap button bag (MinimapButtonBag) takes it in, as a named child of the minimap with a click script.
 import { OnEvent, type OnFirstLogin } from "@wowkit/core";
-import type { OptionsService } from "@wowkit/ui";
+import type { MessagesService, OptionsService } from "@wowkit/ui";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import type { StyleTableService } from "./style-table.service";
@@ -32,6 +32,7 @@ export class MinimapButtonService implements OnFirstLogin {
         private readonly welcome: WelcomeService,
         private readonly settings: AddonSettingsService,
         private readonly locale: AddonLocale,
+        private readonly messages: MessagesService,
     ) {}
 
     onFirstLogin(): void {
@@ -77,9 +78,17 @@ export class MinimapButtonService implements OnFirstLogin {
     }
 
     private openFor(mouseButton: string): void {
-        if (IsShiftKeyDown()) this.options.open(this.welcome.getTab());
+        if (mouseButton === "LeftButton" && IsControlKeyDown() && IsShiftKeyDown()) this.hideButton();
+        else if (IsShiftKeyDown()) this.options.open(this.welcome.getTab());
         else if (mouseButton === "RightButton") this.options.open();
         else this.table.toggle();
+    }
+
+    /** Its switch goes off, which hides it; the chat says where to switch it on again. */
+    private hideButton(): void {
+        GameTooltip.Hide();
+        this.settings.change(SHOWN_KEY, false);
+        this.messages.say(this.locale.getText("MSG_MINIMAP_HIDDEN"));
     }
 
     private showTooltip(): void {

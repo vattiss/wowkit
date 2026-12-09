@@ -65,6 +65,19 @@ describe("the minimap button", () => {
         expect(findWindow(world, "GlowingBarsLooks")?.isShown ?? false).toBe(false);
     });
 
+    it("hides itself on a Ctrl+Shift-click, says where to show it again, and opens nothing", () => {
+        const world = createPlayer();
+        world.state.isShiftDown = true;
+        world.state.isControlDown = true;
+        click(world, "LeftButton");
+        expect(findButton(world).isShown).toBe(false);
+        expect(world.getSavedSettings()?.isMinimapButtonShown).toBe(false);
+        expect(world.chat.some((line) => line.includes("Turn it back on in /gb settings"))).toBe(true);
+        expect(findWindow(world, "GlowingBarsOptions")?.isShown ?? false).toBe(false);
+        world.setOption("isMinimapButtonShown", true);
+        expect(findButton(world).isShown).toBe(true);
+    });
+
     it("is hidden and shown again by its switch on the General tab", () => {
         const world = createPlayer();
         world.setOption("isMinimapButtonShown", false);

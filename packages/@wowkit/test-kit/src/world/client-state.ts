@@ -229,6 +229,8 @@ export interface ClientState {
     cursorPosition?: { x: number; y: number };
     /** The player holds Shift down (IsShiftKeyDown). */
     isShiftDown?: boolean;
+    /** The player holds Ctrl down (IsControlKeyDown). */
+    isControlDown?: boolean;
     /** The spell an item casts when it is used (an elixir's use spell), by item ID. */
     itemUseSpells: { [itemId: number]: number | undefined };
     /** The cooldowns of the items (a trinket's), by item ID: when they started and how long they are. */

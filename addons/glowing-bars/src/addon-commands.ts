@@ -14,6 +14,6 @@ import type { Texts } from "./addon";
 export function makeCommands(addon: Addon, texts: Texts, table: StyleTableService, page: RemindersPage, welcome: WelcomeService): void {
     const options = addon.register(new OptionsService(texts.messages, OPTIONS_WINDOW_NAME, page));
     addon.register(new TableCommand(table, options, texts.messages, texts.locale));
-    addon.register(new MinimapButtonService(table, options, welcome, texts.settings, texts.locale));
+    addon.register(new MinimapButtonService(table, options, welcome, texts.settings, texts.locale, texts.messages));
     addon.register(new WagoApiService(texts.settings, options));
 }

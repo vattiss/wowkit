@@ -14,5 +14,6 @@ export const SETTINGS_TEXTS = {
     OPT_MINIMAP_BUTTON: "Show the minimap button",
     TIP_MINIMAP_BUTTON:
         "A button at the edge of the minimap that opens the table and the settings. Without it, /gb and /gb settings still open them.",
-    MINIMAP_TIP: "Left-click: table\nRight-click: settings\nShift-click: Welcome tab\nDrag: move",
+    MINIMAP_TIP: "Left-click: table\nRight-click: settings\nShift-click: Welcome tab\nCtrl+Shift-click: hide this button\nDrag: move",
+    MSG_MINIMAP_HIDDEN: "Minimap button hidden. Turn it back on in /gb settings, on the General tab.",
 };
