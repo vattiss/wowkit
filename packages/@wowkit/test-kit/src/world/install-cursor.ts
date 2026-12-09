@@ -1,5 +1,5 @@
 // What the player drags (a spell from the spellbook, an item from the bags) and shift-clicks (the chat's InsertLink, which
-// an addon hooks with hooksecurefunc), as the game gives them.
+// an addon hooks with hooksecurefunc), as the game gives them; where the mouse is, and whether Shift is held.
 import { defineGlobals, defineValues, readGlobal } from "./define";
 import type { ClientState } from "./client-state";
 
@@ -29,6 +29,9 @@ export function installCursor(state: ClientState): void {
             state.cursor = undefined;
         },
         hooksecurefunc: hookAfter as unknown as typeof hooksecurefunc,
+        GetCursorPosition: (() =>
+            $multi(state.cursorPosition?.x ?? 0, state.cursorPosition?.y ?? 0)) as unknown as typeof GetCursorPosition,
+        IsShiftKeyDown: () => state.isShiftDown === true,
     });
     // The chat's own handling of a shift-click: an addon only hooks it
     defineValues({ ChatFrameUtil: { InsertLink: (_link: string) => false } });

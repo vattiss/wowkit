@@ -88,6 +88,11 @@ export class StyleTableService {
         this.help = new TableHelp(locale, choices);
     }
 
+    /** The settings window and the table: one open at a time, in one place. */
+    connectSettings(): void {
+        this.windows.connectSettings();
+    }
+
     /** Opens the window, or closes it when it is open. A failure is printed, never thrown. */
     /** Opens or closes the table; in a fight it only closes. */
     toggle(): void {

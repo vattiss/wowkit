@@ -268,6 +268,10 @@ export interface AddonSettings {
     tableTab: TableTab;
     /** The tabs of the table that list the spells not learned yet too (Show unlearned spells); by default none does. */
     shownUnlearned: { [tab in TableTab]?: boolean };
+    /** The button at the edge of the minimap that opens the table and the settings; on by default. */
+    isMinimapButtonShown: boolean;
+    /** Where around the minimap that button is, in degrees counterclockwise from its right (225: bottom left). */
+    minimapButtonAngle: number;
     /** The folders in AddOns with sound files of the player's own (custom1, custom2...), and how many each has. */
     customSoundFolders: CustomSoundFolder[];
     /** The action bars (1 to 8) that glow; only set (false) where the player switched one off. */

@@ -1,4 +1,5 @@
-// The slash command: /gb opens the table of looks (so does any word after it), /gb settings the settings window.
+// The slash command: /gb opens the table of looks (so does any word after it), /gb settings the settings window. The two
+// take turns in one place on the screen.
 import { OnGameEvent, type OnFirstLogin } from "@wowkit/core";
 import type { MessagesService, OptionsService } from "@wowkit/ui";
 import type { AddonLocale } from "../locale/locale.interface";
@@ -18,6 +19,8 @@ export class TableCommand implements OnFirstLogin {
     ) {}
 
     onFirstLogin(): void {
+        // The settings window is made before this command, so it is there by now
+        this.table.connectSettings();
         const globals = _G as unknown as Record<string, unknown>;
         globals[`SLASH_${COMMAND}1`] = "/gb";
         globals[`SLASH_${COMMAND}2`] = "/glowingbars";

@@ -9,6 +9,7 @@ import type { AddonSettingsService, ReminderType, TableTab } from "../settings/s
 import { hasBefore } from "./before-time";
 import { TABLE_TABS } from "./table-tabs.constants";
 import { CustomSoundsSection } from "./custom-sounds-section";
+import { SharedWindowPlace } from "./window-place";
 import {
     COLUMN,
     findColumns,
@@ -16,6 +17,7 @@ import {
     TABLE_WIDTH,
     WINDOW_HEIGHT,
     WINDOW_NAME,
+    OPTIONS_WINDOW_NAME,
     BASIC_WINDOW_WIDTH,
     findWindowWidth,
     type Column,
@@ -72,6 +74,7 @@ const HEADER_TIPS: { [name in keyof typeof COLUMN]?: TextKey } = {
 export class StyleWindowService {
     /** The column headers, and what each one's column is called. */
     private readonly headers: { header: FontString; hover?: Frame; column: keyof typeof COLUMN }[] = [];
+    private readonly place = new SharedWindowPlace();
     private viewButton: Button | undefined;
     private tabBar: TabBar | undefined;
     private scroll: ScrollFrame | undefined;
@@ -211,6 +214,12 @@ export class StyleWindowService {
         this.showView(window);
     }
 
+    /** The settings window takes turns with the table, in one place: once it is made, at the first login. */
+    connectSettings(): void {
+        const settings = (_G as unknown as Record<string, Frame | undefined>)[OPTIONS_WINDOW_NAME];
+        if (settings !== undefined) this.place.addWindow(settings);
+    }
+
     /** The frame, and the frame inside its scroll area that the rows go in. */
     createWindow(): { window: Frame; content: Frame } {
         const window = createFrameWithBorder(WINDOW_NAME);
@@ -223,6 +232,7 @@ export class StyleWindowService {
         window.SetScript("OnDragStart", () => window.StartMoving());
         window.SetScript("OnDragStop", () => window.StopMovingOrSizing());
         connectEscape(window);
+        this.place.addWindow(window);
         const title = window.CreateFontString(undefined, "OVERLAY", "GameFontNormalLarge");
         title.SetPoint("TOP", window, "TOP", 0, -16);
         title.SetText(this.locale.getText("TABLE_TITLE"));

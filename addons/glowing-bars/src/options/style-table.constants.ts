@@ -2,6 +2,8 @@
 import type { Rgb } from "@wowkit/wow";
 
 export const WINDOW_NAME = "GlowingBarsLooks";
+/** The settings window, which takes turns with the table in one place. */
+export const OPTIONS_WINDOW_NAME = "GlowingBarsOptions";
 export const WINDOW_HEIGHT = 556;
 export const ROW_HEIGHT = 36;
 export const ICON_SIZE = 30;

@@ -5,15 +5,7 @@ import { makeGame, type Game } from "./game-services";
 import { makeCooldownManager } from "./addon-manager";
 import { addStageReminders, type StageReminders } from "./addon-stages";
 import { Addon } from "@wowkit/core";
-import {
-    ControlsService,
-    GreetingService,
-    LocaleService,
-    MessagesService,
-    OptionsService,
-    ProfiledSettingsService,
-    WidgetsService,
-} from "@wowkit/ui";
+import { ControlsService, GreetingService, LocaleService, MessagesService, ProfiledSettingsService, WidgetsService } from "@wowkit/ui";
 import { NoticeService, SavedVariablesService, ValueCurvesService } from "@wowkit/wow";
 import { AuraWatchService } from "./character/aura-watch.service";
 import { BlockedActionService } from "./character/blocked-action.service";
@@ -313,6 +305,5 @@ function makeOptions(
             profiles,
         ),
     );
-    const options = addon.register(new OptionsService(messages, "GlowingBarsOptions", page));
-    makeCommands(addon, texts, table, options);
+    makeCommands(addon, texts, table, page, welcome);
 }

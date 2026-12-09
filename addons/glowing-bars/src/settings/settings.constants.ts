@@ -8,12 +8,12 @@ import type {
     AddableType,
     CooldownType,
     StyleOverride,
-    TableTab,
     When,
     MessageTextChoice,
     GlowPlace,
 } from "./settings.interface";
 import { repairRoundGlow } from "./round-glow";
+import { createViewSettings, repairViewSettings } from "./view-settings";
 import { findUpdateMs, UPDATE_RATES } from "./update-rate.constants";
 
 /** The global the TOC saves per character (## SavedVariablesPerCharacter). */
@@ -39,14 +39,6 @@ const CHAT_LINES = {
     shouldNoteOthersOlderRankBuffs: true,
     shouldNoteHiddenBuffs: true,
 } as const;
-
-/** The tabs of the table of looks, which a saved tab has to be one of. */
-const TABLE_TAB_KEYS: TableTab[] = ["buffs", "debuffs", "cooldowns", "procs", "consumables", "oldRanks", "sounds", "help"];
-
-/** The table of looks opens in its Basic view, on its first tab, the spells not learned yet left out (a new table each time). */
-function createTableView(): Pick<AddonSettings, "isTableAdvanced" | "tableTab" | "shownUnlearned"> {
-    return { isTableAdvanced: false, tableTab: "buffs", shownUnlearned: {} };
-}
 
 /** The members missing the player's buffs, in a party and in a raid: watched, told of, and from how many the group version. */
 const PARTY_SETTINGS = {
@@ -150,7 +142,7 @@ export function createDefaultSettings(): AddonSettings {
         fadedBars: {},
         fadedOpacity: 50,
         showTooltipIds: false,
-        ...createTableView(),
+        ...createViewSettings(),
         customSoundFolders: [{ folder: CUSTOM_SOUND_FOLDER, count: 0 }],
         idOverrides: {},
         addedSpells: [],
@@ -336,7 +328,7 @@ export function repairSettings(values: AddonSettings): void {
     // A choice no longer known is the default again
     const defaults = createDefaultSettings();
     repairRoundGlow(values, defaults);
-    if (!TABLE_TAB_KEYS.includes(values.tableTab)) values.tableTab = defaults.tableTab;
+    repairViewSettings(values, defaults);
     if (!FADED_OPACITY_CHOICES.includes(values.fadedOpacity)) values.fadedOpacity = defaults.fadedOpacity;
     // An added spell that is not a number and a type is dropped
     values.addedSpells = (values.addedSpells ?? []).filter(

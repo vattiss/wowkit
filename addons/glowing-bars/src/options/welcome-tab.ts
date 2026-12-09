@@ -7,7 +7,7 @@ import type { CooldownManagerSection } from "./cooldown-manager.section";
 import type { WelcomeService } from "./welcome.service";
 
 /** The addon's icon (its TOC icon), beside the greeting. */
-const LOGO_TEXTURE = "Interface\\AddOns\\GlowingBars\\images\\logo";
+export const LOGO_TEXTURE = "Interface\\AddOns\\GlowingBars\\images\\logo";
 const LOGO_SIZE = 52;
 const GREETING_HEIGHT = 64;
 const REPORT_ROW_HEIGHT = 30;

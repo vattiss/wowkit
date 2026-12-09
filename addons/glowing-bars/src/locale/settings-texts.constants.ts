@@ -11,4 +11,8 @@ export const SETTINGS_TEXTS = {
     OPT_UPDATE_OUT_OF_COMBAT: "Update rate out of combat",
     TIP_UPDATE_RATE: "How often the reminders are updated. Lower is quicker, but uses more CPU.",
     UPDATE_RATE_VALUE: "%.2f s",
+    OPT_MINIMAP_BUTTON: "Show the minimap button",
+    TIP_MINIMAP_BUTTON:
+        "A button at the edge of the minimap that opens the table and the settings. Without it, /gb and /gb settings still open them.",
+    MINIMAP_TIP: "Left-click: table\nRight-click: settings\nShift-click: Welcome tab\nDrag: move",
 };

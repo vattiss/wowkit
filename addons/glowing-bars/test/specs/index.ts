@@ -60,6 +60,8 @@ import "./shadowmeld.spec";
 import "./utility-cooldowns.spec";
 import "./soul-link.spec";
 import "./welcome.spec";
+import "./minimap-button.spec";
+import "./window-place.spec";
 import "./afk-rainbow.spec";
 import "./message-look.spec";
 import "./id-tooltip.spec";

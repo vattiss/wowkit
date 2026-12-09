@@ -103,6 +103,7 @@ export class RemindersPage implements OptionsPage {
             this.locale.getText("OPT_TOOLTIP_IDS"),
             this.locale.getText("TIP_TOOLTIP_IDS"),
         );
+        this.reminderControls.addSwitch(tab, "isMinimapButtonShown", "OPT_MINIMAP_BUTTON", "TIP_MINIMAP_BUTTON");
         this.animationSection.addAnimationSection(tab);
         this.reminderControls.addHeader(tab, "HDR_CHARACTER");
         this.controls.addCheckbox(

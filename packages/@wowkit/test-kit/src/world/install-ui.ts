@@ -64,6 +64,19 @@ function createGameTooltip(frames: FrameRegistry): FakeFrame {
     return tooltip;
 }
 
+/** Where the minimap's middle is on the screen, and how wide it is, as the game draws it by default (top right). */
+export const MINIMAP_CENTER = { x: 1800, y: 950 };
+const MINIMAP_WIDTH = 140;
+
+function createMinimap(frames: FrameRegistry): FakeFrame {
+    const minimap = frames.create("Frame", "Minimap");
+    minimap.width = MINIMAP_WIDTH;
+    minimap.height = MINIMAP_WIDTH;
+    (minimap as unknown as { GetCenter: (this: void) => LuaMultiReturn<[number, number]> }).GetCenter = () =>
+        $multi(MINIMAP_CENTER.x, MINIMAP_CENTER.y);
+    return minimap;
+}
+
 export function installUi(frames: FrameRegistry, chat: string[]): void {
     defineValues({
         CreateFrame: (frameType: string, name?: string, parent?: FakeFrame, template?: string) =>
@@ -72,6 +85,7 @@ export function installUi(frames: FrameRegistry, chat: string[]): void {
         SPELL_FAILED_AURA_BOUNCED: "A more powerful spell is already active",
         // The game's root frames
         UIParent: frames.create("Frame", "UIParent"),
+        Minimap: createMinimap(frames),
         RaidWarningFrame: frames.create("Frame", "RaidWarningFrame"),
         DEFAULT_CHAT_FRAME: createChatFrame(frames, chat),
         GameTooltip: createGameTooltip(frames),

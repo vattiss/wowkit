@@ -182,6 +182,7 @@ interface ChatFrame extends Frame {
 
 declare const UIParent: Frame;
 declare const WorldFrame: Frame;
+declare const Minimap: Frame;
 declare const DEFAULT_CHAT_FRAME: ChatFrame;
 declare const RaidWarningFrame: Frame;
 declare const NORMAL_FONT_COLOR: ColorMixin;

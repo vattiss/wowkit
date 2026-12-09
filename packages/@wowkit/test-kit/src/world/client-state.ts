@@ -225,6 +225,10 @@ export interface ClientState {
     itemIds: { [name: string]: number | undefined };
     /** What the player drags: a spell from the spellbook, or an item from the bags (with its link); none, undefined. */
     cursor?: { type: "spell"; spellId: number } | { type: "item"; itemId: number; link?: string };
+    /** Where the mouse is on the screen (GetCursorPosition), in pixels from the bottom left. */
+    cursorPosition?: { x: number; y: number };
+    /** The player holds Shift down (IsShiftKeyDown). */
+    isShiftDown?: boolean;
     /** The spell an item casts when it is used (an elixir's use spell), by item ID. */
     itemUseSpells: { [itemId: number]: number | undefined };
     /** The cooldowns of the items (a trinket's), by item ID: when they started and how long they are. */
