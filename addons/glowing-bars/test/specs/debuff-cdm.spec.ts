@@ -10,6 +10,7 @@ import {
     it,
     learnSpell,
     playAs,
+    setMasksRefused,
     targetEnemy,
     WARRIOR,
     type FakeFrame,
@@ -104,6 +105,15 @@ describe("a debuff by its icon in the Cooldown Manager", () => {
         expect(isGlowSeen(world, 1)).toBe(false);
         showIcon(world, SUNDER, createSecretNumber(2));
         expect(isGlowSeen(world, 1)).toBe(true);
+    });
+
+    it("stays dark where the glow's art will not take the gate's mask, its one gate made once", () => {
+        const world = createWarrior();
+        setMasksRefused(true);
+        showIcon(world, SUNDER, createSecretNumber(4));
+        world.advance(2);
+        expect(isGlowSeen(world, 1)).toBe(false);
+        expect(world.frames.filter((frame) => frame.frameType === "StatusBar").length).toBe(1);
     });
 
     it("of a debuff with no stacks, is dark while on, a secret number too, and glows once gone", () => {

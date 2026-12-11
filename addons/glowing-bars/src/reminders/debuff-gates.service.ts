@@ -7,6 +7,7 @@ import { Interval } from "@wowkit/core";
 import {
     applyGateMask,
     createGlowGate,
+    setGateThreshold,
     setGateValue,
     tryCall,
     type ActionBarsService,
@@ -82,12 +83,14 @@ export class DebuffGatesService {
     private applyGates(glow: ButtonGlow, stacks: BuffStacks, wanted: number): boolean {
         let isSafe = true;
         glow.applyToFrames((frame) => {
+            // Kept before its mask is tried: a frame the mask fails on keeps its one gate, never one made again each time
             const gate = this.gates.get(frame) ?? createGlowGate(frame, wanted, true);
+            if (gate !== undefined) this.gates.set(frame, gate);
+            if (gate !== undefined && gate.threshold !== wanted) setGateThreshold(gate, wanted);
             if (gate === undefined || !applyGateMask(gate, frame)) {
                 isSafe = false;
                 return;
             }
-            this.gates.set(frame, gate);
             setGateValue(gate, stacks.count);
         });
         return isSafe;

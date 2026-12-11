@@ -5,7 +5,7 @@ import { createClock } from "./clock";
 import { createClientState, type ClientState, type FakeAura } from "./client-state";
 import { clearGlobal, readGlobal, defineValues } from "./define";
 import { createFrameRegistry, type FakeFrame } from "./frames";
-import { isShownThroughMasks } from "./frame-parts";
+import { isShownThroughMasks, setMasksRefused } from "./frame-parts";
 import { installClock } from "./install-clock";
 import { installCurves } from "./install-curves";
 import { insertLink, installCursor } from "./install-cursor";
@@ -133,6 +133,7 @@ export function createWorld(
     if (state.accountSaved !== undefined && config.accountVariables !== "") defineValues({ [config.accountVariables]: state.accountSaved });
     const clock = createClock(options.startAt);
     const frames = createFrameRegistry();
+    setMasksRefused(false);
     lastFrames = frames.all;
     const chat: string[] = [];
     const sounds: number[] = [];
