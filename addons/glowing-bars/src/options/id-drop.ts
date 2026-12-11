@@ -1,6 +1,7 @@
 // A box that takes a spell or an item dragged onto it (from the spellbook, the bags, a bar) or shift-clicked into it while it
 // has the focus (the chat's InsertLink, hooked): it gets the ID its owner wants of it. While something is held on
-// the cursor, the boxes that would take it light up, as the action bars do.
+// the cursor, the boxes that would take it light up, as the action bars do. A button dragged off a bar goes back to its slot
+// once a box has its ID: the game takes it out of the bar as it is picked up.
 import { findItemUseSpell } from "@wowkit/wow";
 
 /** A spell's ID in a link ("|Hspell:6343:0|h[Thunder Clap]|h"), and an item's ("|Hitem:8008::::|h[Mana Ruby]|h"). */
@@ -31,6 +32,34 @@ type Write = (this: void, held: HeldThing) => string | undefined;
 const takers: { box: EditBox; write: Write; light: Texture }[] = [];
 /** Hears the cursor change for all of them: made with the first. */
 let watcher: Frame | undefined;
+/** The action slot what the cursor holds was dragged from, and what it was; none once the cursor is let go. */
+let picked: { slot: number; held: HeldThing } | undefined;
+
+/** Notes the slot of a button dragged off a bar (the bars, Blizzard's or another addon's, pick it up with PickupAction). */
+function trackPickedAction(): void {
+    hooksecurefunc("PickupAction", (slot: number) => {
+        const held = readCursor();
+        picked = held !== undefined ? { slot, held } : undefined;
+    });
+    // Emptied at once (an addon clearing a slot picks it up and lets go): the slot was meant to stay empty
+    hooksecurefunc("ClearCursor", () => {
+        picked = undefined;
+    });
+}
+
+/** Is it the same spell or item? */
+function isSameThing(held: HeldThing | undefined, other: HeldThing): boolean {
+    return held !== undefined && held.spellId === other.spellId && held.itemId === other.itemId;
+}
+
+/** Lets go of what was dropped on a box: a button dragged off a bar goes back to its emptied slot, anything else is let go. */
+function releaseCursor(held: HeldThing): void {
+    const from = picked;
+    picked = undefined;
+    const canPutBack = from !== undefined && isSameThing(held, from.held) && GetActionInfo(from.slot)[0] === undefined;
+    if (canPutBack && !InCombatLockdown()) PlaceAction(from.slot);
+    else ClearCursor();
+}
 
 /** Lights the shown boxes that would take what the cursor holds; none while it holds nothing they take. */
 function showTakerLights(): void {
@@ -52,7 +81,12 @@ function addTakerLight(box: EditBox, write: Write): void {
     if (watcher !== undefined) return;
     watcher = CreateFrame("Frame");
     watcher.RegisterEvent("CURSOR_CHANGED");
-    watcher.SetScript("OnEvent", () => showTakerLights());
+    watcher.SetScript("OnEvent", () => {
+        // Let go, or swapped for another button: what is held now is not the one from that slot
+        if (picked !== undefined && !isSameThing(readCursor(), picked.held)) picked = undefined;
+        showTakerLights();
+    });
+    trackPickedAction();
 }
 
 /** The spell or the item of a link. */
@@ -89,7 +123,7 @@ export function connectIdDrop(box: EditBox, write: Write, onTaken?: (this: void,
         const text = held !== undefined ? write(held) : undefined;
         if (text === undefined) return;
         if (isDropped) {
-            ClearCursor();
+            releaseCursor(held!);
             showTakerLights();
         }
         box.SetText(text);

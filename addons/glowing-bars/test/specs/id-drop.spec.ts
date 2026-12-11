@@ -1,6 +1,7 @@
 // A spell or an item dragged onto an ID box, or shift-clicked into it while it has the focus, goes in as the ID the box
 // wants: the table's add row takes a spell's ID, an item's ID for the low stock, an item's Use spell for a weapon buff, and
 // for a proc row (the proc rules on) an item's ID, taken as the item's; the rule editor's "Other (ID)..." box takes a spell's ID at once.
+// A button dragged off an action bar goes back to its slot once the box has its ID.
 import { createWorld, describe, expect, it, playAs, PRIEST, type FakeFrame, type World } from "@wowkit/test-kit";
 import { findAddRowOf, toggleTable } from "./table.helpers";
 import { click, findButton, findEditor, listEditorLines, MINE, openProcs, openWindow, readRows } from "./proc-row-window.helpers";
@@ -13,11 +14,15 @@ const RUBY_TEXT = `${MANA_RUBY}`;
 const SHIELD_LINK = "|cff71d5ff|Hspell:1297901:0|h[Sacred Shield]|h|r";
 const STONE = 2862;
 const STONE_SPELL = 2828;
+const READY_COOLDOWN = "Ready cooldown";
 
 function openTable(): World {
     const world = createWorld((state) => {
         playAs(state, PRIEST);
         state.itemUseSpells[STONE] = STONE_SPELL;
+        state.bars[1] = SMITE;
+        state.barItems[2] = MANA_RUBY;
+        state.bars[3] = SHIELD;
     });
     world.advance(1);
     toggleTable();
@@ -39,7 +44,7 @@ function focus(box: FakeFrame): void {
 describe("a spell or an item dragged onto the table's add row", () => {
     it("goes in as the ID the type picked takes, the cursor emptied", () => {
         const world = openTable();
-        const cooldown = findAddBox(world, "Cooldowns", "Ready cooldown");
+        const cooldown = findAddBox(world, "Cooldowns", READY_COOLDOWN);
         world.dropOnto(cooldown, { type: "spell", spellId: SMITE });
         expect([cooldown.text, world.state.cursor]).toEqual([`${SMITE}`, undefined]);
         world.dropOnto(cooldown, { type: "item", itemId: MANA_RUBY, link: RUBY_LINK });
@@ -67,6 +72,49 @@ describe("a spell or an item dragged onto the table's add row", () => {
         expect(box.text).toBe(RUBY_TEXT);
         click(add);
         expect((readRows(world).own[0] as { itemId?: number }).itemId).toBe(MANA_RUBY);
+        toggleTable();
+    });
+});
+
+describe("a button dragged off an action bar onto the table's add row", () => {
+    it("goes in as its ID and back to its slot on the bar, the cursor emptied", () => {
+        const world = openTable();
+        const cooldown = findAddBox(world, "Cooldowns", READY_COOLDOWN);
+        world.dragFromBar(1, cooldown);
+        expect([cooldown.text, world.state.bars[1], world.state.cursor]).toEqual([`${SMITE}`, SMITE, undefined]);
+        const stock = findAddBox(world, "Consumables", "Low stock");
+        world.dragFromBar(2, stock);
+        expect([stock.text, world.state.barItems[2], world.state.cursor]).toEqual([`${MANA_RUBY}`, MANA_RUBY, undefined]);
+        toggleTable();
+    });
+
+    it("stays on the cursor when the box does not take it, and a spell let go at once is not put back", () => {
+        const world = openTable();
+        const stock = findAddBox(world, "Consumables", "Low stock");
+        world.dragFromBar(1, stock);
+        expect([stock.text, world.state.cursor]).toEqual(["", { type: "spell", spellId: SMITE }]);
+        expect(world.state.bars[1]).toBeUndefined();
+        ClearCursor();
+        const cooldown = findAddBox(world, "Cooldowns", READY_COOLDOWN);
+        world.dropOnto(cooldown, { type: "spell", spellId: SMITE });
+        expect([cooldown.text, world.state.cursor]).toEqual([`${SMITE}`, undefined]);
+        expect(world.state.bars[1]).toBeUndefined();
+        toggleTable();
+    });
+});
+
+describe("a button dragged off an action bar and swapped with another", () => {
+    it("is not put back in its old slot when the same spell comes from elsewhere", () => {
+        const world = openTable();
+        PickupAction(1);
+        world.fire("CURSOR_CHANGED");
+        PlaceAction(3);
+        world.fire("CURSOR_CHANGED");
+        expect([world.state.bars[3], world.state.cursor]).toEqual([SMITE, { type: "spell", spellId: SHIELD }]);
+        const cooldown = findAddBox(world, "Cooldowns", READY_COOLDOWN);
+        world.dropOnto(cooldown, { type: "spell", spellId: SMITE });
+        expect([cooldown.text, world.state.cursor]).toEqual([`${SMITE}`, undefined]);
+        expect(world.state.bars[1]).toBeUndefined();
         toggleTable();
     });
 });

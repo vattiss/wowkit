@@ -232,3 +232,8 @@ declare function GetCurrentKeyBoardFocus(this: void): Frame | undefined;
 
 /** Whether the client locks protected actions now (in combat): the documentation does not list it. */
 declare function InCombatLockdown(): boolean;
+
+/** Takes what is in an action slot onto the cursor (a button dragged off a bar), out of combat: the documentation does not list it. */
+declare function PickupAction(this: void, slot: number): void;
+/** Puts what the cursor holds into an action slot, and what was there onto the cursor, out of combat: not listed either. */
+declare function PlaceAction(this: void, slot: number): void;

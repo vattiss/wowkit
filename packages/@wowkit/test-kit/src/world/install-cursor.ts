@@ -1,5 +1,6 @@
 // What the player drags (a spell from the spellbook, an item from the bags) and shift-clicks (the chat's InsertLink, which
-// an addon hooks with hooksecurefunc), as the game gives them; where the mouse is, and whether Shift or Ctrl is held.
+// an addon hooks with hooksecurefunc), as the game gives them; a button dragged off an action bar and put back; where the
+// mouse is, and whether Shift or Ctrl is held.
 import { defineGlobals, defineValues, readGlobal } from "./define";
 import type { ClientState } from "./client-state";
 
@@ -14,6 +15,31 @@ function hookAfter(...args: unknown[]): void {
         hook(...called);
         return result;
     };
+}
+
+type Held = NonNullable<ClientState["cursor"]>;
+
+/** Takes what is in the action slot (a spell or an item) out of it. */
+function takeFromSlot(state: ClientState, slot: number): Held | undefined {
+    const spellId = state.bars[slot];
+    const itemId = state.barItems[slot];
+    state.bars[slot] = undefined;
+    state.barItems[slot] = undefined;
+    if (spellId !== undefined) return { type: "spell", spellId };
+    return itemId !== undefined ? { type: "item", itemId } : undefined;
+}
+
+/** Puts it in the action slot. */
+function putInSlot(state: ClientState, slot: number, held: Held | undefined): void {
+    if (held?.type === "spell") state.bars[slot] = held.spellId;
+    else if (held?.type === "item") state.barItems[slot] = held.itemId;
+}
+
+/** What is in the slot goes onto the cursor, what the cursor held into the slot, as the game swaps them. */
+function swapWithSlot(state: ClientState, slot: number): void {
+    const held = state.cursor;
+    state.cursor = takeFromSlot(state, slot);
+    putInSlot(state, slot, held);
 }
 
 export function installCursor(state: ClientState): void {
@@ -33,6 +59,8 @@ export function installCursor(state: ClientState): void {
             $multi(state.cursorPosition?.x ?? 0, state.cursorPosition?.y ?? 0)) as unknown as typeof GetCursorPosition,
         IsShiftKeyDown: () => state.isShiftDown === true,
         IsControlKeyDown: () => state.isControlDown === true,
+        PickupAction: (slot: number) => swapWithSlot(state, slot),
+        PlaceAction: (slot: number) => swapWithSlot(state, slot),
     });
     // The chat's own handling of a shift-click: an addon only hooks it
     defineValues({ ChatFrameUtil: { InsertLink: (_link: string) => false } });

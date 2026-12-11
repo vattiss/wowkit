@@ -123,6 +123,8 @@ declare const ChatFrameUtil:
 
 /** Runs the hook after the table's function each time it is called, the original untouched (FrameXML). */
 declare function hooksecurefunc(table: object, functionName: string, hook: (this: void, ...args: never[]) => void): void;
+/** The same for a global function (PickupAction). */
+declare function hooksecurefunc(functionName: string, hook: (this: void, ...args: never[]) => void): void;
 
 declare function CreateColorFromHexString(hexColor: string): ColorMixin | undefined;
 

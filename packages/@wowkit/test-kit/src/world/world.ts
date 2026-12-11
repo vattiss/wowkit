@@ -74,6 +74,8 @@ export interface World {
     findFrame(matches: (frame: FakeFrame) => boolean): FakeFrame | undefined;
     /** Drags a spell or an item onto the frame and lets go there. */
     dropOnto(frame: FakeFrame, held: NonNullable<ClientState["cursor"]>): void;
+    /** Drags the button in this action slot off its bar (the game takes it out of the slot) onto the frame, and lets go there. */
+    dragFromBar(slot: number, frame: FakeFrame): void;
     /** Shift-clicks a spell or an item (its link), as into the chat. */
     shiftClickLink(link: string): void;
 }
@@ -198,6 +200,10 @@ export function createWorld(
         fire: (event, ...args) => frames.fire(event, ...args),
         dropOnto: (frame, held) => {
             state.cursor = held;
+            frame.scripts.OnReceiveDrag?.(frame);
+        },
+        dragFromBar: (slot, frame) => {
+            PickupAction(slot);
             frame.scripts.OnReceiveDrag?.(frame);
         },
         shiftClickLink: (link) => insertLink(link),
