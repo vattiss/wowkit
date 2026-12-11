@@ -173,6 +173,7 @@ export class StyleTableService {
             tab.key,
         );
         this.hideTabParts();
+        this.edits.clearAddRowOnNewTab(tab.key);
         // The Procs tab (beta) under its switch
         const switchBottom = this.switches.draw(content, tab.key, this.contentLeft, this.tableWidth);
         const y =

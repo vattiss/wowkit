@@ -59,6 +59,10 @@ export class StyleEditsService {
     private addHeader: FontString | undefined;
     /** What the add row would add, beside Add. */
     private readonly preview: AddRowPreview;
+    /** The add row's ID box, once the row is made. */
+    private addBox: EditBox | undefined;
+    /** The table's tab drawn last. */
+    private drawnTab: string | undefined;
     private readonly idBoxes: RowIdBox;
 
     constructor(
@@ -192,6 +196,16 @@ export class StyleEditsService {
         if (header !== undefined) this.showChosenType();
     }
 
+    /** On a tab other than the one drawn last, the add row is emptied: what was put in it and not added belongs to the old tab. */
+    clearAddRowOnNewTab(tab: string): void {
+        if (tab === this.drawnTab) return;
+        this.drawnTab = tab;
+        this.addBox?.SetText("");
+        this.addBox?.ClearFocus();
+        this.procAdd?.clear();
+        this.preview.refresh();
+    }
+
     /** How much room the add row takes, with the tip under it. */
     getAddRowHeight(): number {
         return ROW_HEIGHT + ADD_TIP_HEIGHT;
@@ -208,6 +222,7 @@ export class StyleEditsService {
         tip.SetJustifyH("LEFT");
 
         const box = this.createNumberBox(frame, COLUMN.name.x, 90, 7);
+        this.addBox = box;
         // A spell or an item dragged onto it, or shift-clicked: the ID the type picked takes
         connectIdDrop(
             box,

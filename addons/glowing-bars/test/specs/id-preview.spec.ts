@@ -118,7 +118,7 @@ describe("what the table's add row would add, beside Add", () => {
         toggleTable();
     });
 
-    it("does not take a weapon buff's Use spell, left by an item dropped, as the item on the Procs tab", () => {
+    it("does not carry a weapon buff's Use spell, left by an item dropped, over to the Procs tab", () => {
         const world = openProcs([], {}, (state) => {
             state.itemUseSpells[STONE] = SHARPEN.id;
             learnSpell(state, SHARPEN);
@@ -126,7 +126,8 @@ describe("what the table's add row would add, beside Add", () => {
         const box = findAddBox(world, "Buffs", "Weapon buff");
         world.dropOnto(box, { type: "item", itemId: STONE });
         showTab(world, "Procs");
-        expect([box.text, readPreview(box.parent!).text]).toEqual([`${SHARPEN.id}`, `${SHARPEN.name} (spell)`]);
+        expect(box.text).toBe("");
+        expect(readPreview(box.parent!).text ?? "").toBe("");
         toggleTable();
     });
 });

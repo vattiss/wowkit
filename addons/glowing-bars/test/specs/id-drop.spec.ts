@@ -1,9 +1,10 @@
 // A spell or an item dragged onto an ID box, or shift-clicked into it while it has the focus, goes in as the ID the box
 // wants: the table's add row takes a spell's ID, an item's ID for the low stock, an item's Use spell for a weapon buff, and
 // for a proc row (the proc rules on) an item's ID, taken as the item's; the rule editor's "Other (ID)..." box takes a spell's ID at once.
-// A button dragged off an action bar goes back to its slot once the box has its ID.
+// A button dragged off an action bar goes back to its slot once the box has its ID. What is left in the add row, not added,
+// goes when another tab is shown.
 import { createWorld, describe, expect, it, playAs, PRIEST, type FakeFrame, type World } from "@wowkit/test-kit";
-import { findAddRowOf, toggleTable } from "./table.helpers";
+import { findAddRowOf, showTab, toggleTable } from "./table.helpers";
 import { click, findButton, findEditor, listEditorLines, MINE, openProcs, openWindow, readRows } from "./proc-row-window.helpers";
 
 const SMITE = 585;
@@ -99,6 +100,19 @@ describe("a button dragged off an action bar onto the table's add row", () => {
         world.dropOnto(cooldown, { type: "spell", spellId: SMITE });
         expect([cooldown.text, world.state.cursor]).toEqual([`${SMITE}`, undefined]);
         expect(world.state.bars[1]).toBeUndefined();
+        toggleTable();
+    });
+});
+
+describe("a spell dropped onto the add row and not added", () => {
+    it("goes when another tab is shown", () => {
+        const world = openTable();
+        const cooldown = findAddBox(world, "Cooldowns", READY_COOLDOWN);
+        world.dropOnto(cooldown, { type: "spell", spellId: SMITE });
+        expect(cooldown.text).toBe(`${SMITE}`);
+        showTab(world, "Buffs");
+        showTab(world, "Cooldowns");
+        expect(findAddRowOf(world, "Cooldowns").box.text).toBe("");
         toggleTable();
     });
 });

@@ -89,6 +89,12 @@ export class ProcAdd {
         return NAME_LABEL_WIDTH + NAME_WIDTH + 14;
     }
 
+    /** The Name typed and the item dropped go, with the ID box the table empties (on another tab). */
+    clear(): void {
+        this.nameBox?.SetText("");
+        this.droppedItem = undefined;
+    }
+
     /** What was dropped or shift-clicked into the ID box: the number an item left there is the item's. */
     takeHeld(held: HeldThing): void {
         const text = strtrim(this.idBox?.GetText() ?? "");
