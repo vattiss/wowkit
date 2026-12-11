@@ -48,7 +48,12 @@ export function addRegions(frame: FakeFrame, createTexture: CreateTexture): void
         return $multi(...frame.textures, ...flipbooks, ...frame.fontStrings);
     };
     parts.IsObjectType = (kind) => frame.frameType === kind;
-    parts.CreateMaskTexture = () => createTexture(frame, "MaskTexture");
+    // A mask is one of the frame's regions too, as the game lists them
+    parts.CreateMaskTexture = () => {
+        const mask = createTexture(frame, "MaskTexture");
+        frame.textures.push(mask);
+        return mask;
+    };
 }
 
 /** A status bar: its range, its value, and the fill texture whose edge the value moves. */
@@ -59,9 +64,12 @@ export function addStatusBar(bar: FakeFrame, createTexture: CreateTexture): void
         SetMinMaxValues(min: number, max: number): void;
         SetValue(value: unknown): void;
     };
+    // The fill is one of the bar's regions, as the game lists them; a new one takes the old one's place
     parts.SetStatusBarTexture = (file) => {
+        bar.textures = bar.textures.filter((texture) => texture !== bar.fill);
         bar.fill = createTexture(bar);
         bar.fill.file = file;
+        bar.textures.push(bar.fill);
     };
     parts.GetStatusBarTexture = () => bar.fill;
     parts.SetMinMaxValues = (min, max) => {

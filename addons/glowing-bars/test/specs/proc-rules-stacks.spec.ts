@@ -249,3 +249,73 @@ describe("a rule of the player's on a buff's stacks", () => {
         expect(isGlowSeen(world)).toBe(true);
     });
 });
+
+describe("a rule set on the stacks of two buffs", () => {
+    const SECOND: SpellDefinition = { id: 1311704, name: "Second Buff", rank: 0, icon: 135960, isHelpful: true };
+
+    function createTwoStacks(): World {
+        const conditions = [
+            { type: "buffStacks", value: UNSEALED_WRATH.id, stacks: 3 },
+            { type: "buffStacks", value: SECOND.id, stacks: 5 },
+        ];
+        const world = createWorld(
+            (state) => {
+                playAs(state, PALADIN);
+                learnSpell(state, HOLY_STRIKE);
+                learnSpell(state, UNSEALED_WRATH);
+                learnSpell(state, SECOND);
+                state.bars[1] = HOLY_STRIKE.id;
+            },
+            {
+                ...RULES_ON,
+                procRows: {
+                    own: [{ id: "own.1", spellId: HOLY_STRIKE.id, ruleSets: [{ conditions }] }],
+                    changed: {},
+                    deleted: {},
+                    isConverted: true,
+                },
+            },
+        );
+        world.advance(1);
+        return world;
+    }
+
+    it("glows out of a fight only with both at their stacks", () => {
+        const world = createTwoStacks();
+        world.state.auras.push({ name: UNSEALED_WRATH.name, spellId: UNSEALED_WRATH.id, expirationTime: 1015, stacks: 3 });
+        world.state.auras.push({ name: SECOND.name, spellId: SECOND.id, expirationTime: 1015, stacks: 4 });
+        world.advance(1);
+        expect(isGlowSeen(world)).toBe(false);
+        world.state.auras[1]!.stacks = 5;
+        world.advance(1);
+        expect(isGlowSeen(world)).toBe(true);
+    });
+
+    it("glows in a fight only with both at their secret stacks", () => {
+        const world = createTwoStacks();
+        world.state.isInCombat = true;
+        world.state.areAurasHidden = true;
+        world.state.trackedBuffs.push({ spellId: UNSEALED_WRATH.id, isActive: true, applications: createSecretNumber(3) });
+        world.state.trackedBuffs.push({ spellId: SECOND.id, isActive: true, applications: createSecretNumber(4) });
+        world.fire("PLAYER_REGEN_DISABLED");
+        world.advance(1);
+        expect(isGlowSeen(world)).toBe(false);
+        world.state.trackedBuffs[1]!.applications = createSecretNumber(5);
+        world.advance(1);
+        expect(isGlowSeen(world)).toBe(true);
+    });
+
+    it("masks the glow's own art with each gate, never another gate's bar", () => {
+        const world = createTwoStacks();
+        world.state.isInCombat = true;
+        world.state.areAurasHidden = true;
+        world.state.trackedBuffs.push({ spellId: UNSEALED_WRATH.id, isActive: true, applications: createSecretNumber(2) });
+        world.state.trackedBuffs.push({ spellId: SECOND.id, isActive: true, applications: createSecretNumber(4) });
+        world.fire("PLAYER_REGEN_DISABLED");
+        world.advance(2);
+        const bars = world.frames.filter((frame) => frame.frameType === "StatusBar");
+        expect(bars.length).toBe(2);
+        expect(bars.every((bar) => (bar.fill!.masks ?? []).length === 0)).toBe(true);
+        expect(listGlows(world)[0]!.ProcLoopFlipbook!.masks?.length).toBe(2);
+    });
+});
