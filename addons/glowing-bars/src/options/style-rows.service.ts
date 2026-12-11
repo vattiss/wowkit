@@ -8,7 +8,7 @@ import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { GlowCuesService } from "../glows/glow-cues.service";
 import { listClassDebuffs } from "../reminders/debuffs.constants";
 import { OWN_LOOK_ROWS } from "../glows/proc-rows.constants";
-import { hasGates } from "../glows/proc-rows-evaluate";
+import { isGameLitOnly } from "../glows/proc-rows-evaluate";
 import type { ProcRulesService } from "../glows/proc-rules.service";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
@@ -199,12 +199,12 @@ export class StyleRowsService {
                 ...extra,
             });
         };
-        const addListed = (reminderType: ReminderType, listId: number | undefined, suffix?: string) => {
+        const addListed = (reminderType: ReminderType, listId: number | undefined, extra: Partial<StyleRow> = {}) => {
             if (listId === undefined) return;
             // A proc row on an item: the row goes by the item's key, under its name and icon
             const itemId = findButtonKeyItem(listId);
-            if (itemId !== undefined) add(reminderType, listId, { listId, ...this.describeItem(itemId) });
-            else add(reminderType, this.addedSpells.getEffectiveId(listId), { listId }, suffix);
+            if (itemId !== undefined) add(reminderType, listId, { listId, ...extra, ...this.describeItem(itemId) });
+            else add(reminderType, this.addedSpells.getEffectiveId(listId), { listId, ...extra });
         };
         for (const [reminderType, ids] of this.listListedIds()) for (const id of ids) addListed(reminderType, id);
         for (const reminderType of ["readyCooldown", "utilityCooldown", "proc"] as const) {
@@ -212,7 +212,7 @@ export class StyleRowsService {
             // rows of its groups do the rest
             const isRuled = reminderType === "proc" && this.procRules.isOn();
             const ids = isRuled ? this.procRules.listPlainSpellIds() : this.glowCues.listBuiltInIds(reminderType);
-            for (const id of ids) addListed(reminderType, id);
+            for (const id of ids) addListed(reminderType, id, this.findPlainExtra(reminderType, id));
         }
         // A defensive at low health: the game lights it by itself, so no sound or glow time can follow it
         for (const id of this.glowCues.listLowHealthIds()) rows.push(this.createLowHealthRow(id));
@@ -281,6 +281,17 @@ export class StyleRowsService {
     }
 
     /**
+     * With the rules on, a proc's own row on the Procs tab is fade only where the game alone lights its rows of no name in a
+     * fight, as a group's row is.
+     */
+    private findPlainExtra(reminderType: ReminderType, spellId: number): Partial<StyleRow> {
+        if (reminderType !== "proc" || !this.procRules.isOn()) return {};
+        // Its ranks share the row on the tab: their rows of no name all count
+        const rows = this.procRules.listRowsOf(spellId).filter((row) => row.name === undefined);
+        return { isFadeOnly: isGameLitOnly(rows) };
+    }
+
+    /**
      * While the proc rules are on, a row for each named proc row ("Revenge (dodge)"): the look of the glows it lights. The
      * built-in rows with a look of their own (Templar's Bulwark at low health) have their rows already. A row only the game
      * can light has nothing that needs to know when the glow starts.
@@ -302,7 +313,8 @@ export class StyleRowsService {
                 sharesIdOf: procRow.spellId,
                 isGroupRow: true,
                 group,
-                isFadeOnly: procRow.ruleSets.length > 0 && procRow.ruleSets.every((ruleSet) => hasGates(ruleSet)),
+                // Its ranks share the row: their rows of this name all count
+                isFadeOnly: isGameLitOnly(this.procRules.listRowsOf(procRow.spellId).filter((row) => row.name === group)),
             });
         }
         return rows;

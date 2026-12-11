@@ -46,3 +46,12 @@ export function isRuleSetLit(ruleSet: ProcRuleSet, check: ConditionCheck): boole
 export function hasGates(ruleSet: ProcRuleSet): boolean {
     return ruleSet.conditions.some((condition) => isGameDecided(condition));
 }
+
+/**
+ * Do only the game's gates light these rows (every rule set switched on has a gate; a row with none on lights nothing)? Their
+ * look then can't sound or time.
+ */
+export function isGameLitOnly(rows: { ruleSets: ProcRuleSet[] }[]): boolean {
+    const onSets = rows.map((row) => row.ruleSets.filter((ruleSet) => ruleSet.isOff !== true)).filter((sets) => sets.length > 0);
+    return onSets.length > 0 && onSets.every((sets) => sets.every((ruleSet) => hasGates(ruleSet)));
+}
