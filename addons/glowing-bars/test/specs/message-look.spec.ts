@@ -10,7 +10,7 @@ import {
     type SpellDefinition,
     type World,
 } from "@wowkit/test-kit";
-import { findLabel, findRow, toggleTable } from "./table.helpers";
+import { findAddRowOf, findLabel, findRow, toggleTable } from "./table.helpers";
 
 const SWITCH_NOW = "SWITCH NOW";
 const SAMPLE_MESSAGE = "Sample message";
@@ -28,6 +28,12 @@ function createWarrior(saved: Record<string, unknown>): World {
     }, saved);
     world.advance(1);
     return world;
+}
+
+/** How far right of the screen's middle the messages stand: the offset of their frame, at its scale. */
+function readNoticeX(): number {
+    const { frame } = (_G as unknown as Record<string, { frame: FakeFrame }>).WowkitNotices!;
+    return (frame.anchorX ?? 0) * frame.scale;
 }
 
 function findGear(world: World, label: string): FakeFrame | undefined {
@@ -194,6 +200,33 @@ describe("a sample message", () => {
         expect(world.notice()).toBe(SAMPLE_MESSAGE);
         world.advance(4);
         expect(world.notice()).toBe("");
+    });
+
+    it("stands right or left of the middle as Horizontal position says, the same at any size", () => {
+        const world = createWarrior({});
+        world.setOption("messageX", 200);
+        expect(readNoticeX()).toBe(200);
+        world.setOption("messageSize", 200);
+        expect(readNoticeX()).toBe(200);
+        world.setOption("messageX", -300);
+        expect(readNoticeX()).toBe(-300);
+    });
+
+    it("is where a line of the table stands too (an unknown ID)", () => {
+        const world = createWarrior({ messageX: 200, messageSize: 200 });
+        toggleTable();
+        const { box, add } = findAddRowOf(world);
+        box.text = "999999";
+        add.scripts.OnClick!(add);
+        expect(world.notice()).toContain("No spell found");
+        expect(readNoticeX()).toBe(200);
+        toggleTable();
+    });
+
+    it("is kept in its slider's range, and a saved value that is not a number is the default", () => {
+        expect(createWarrior({ messageX: 5000 }).getSavedSettings()?.messageX).toBe(1000);
+        expect(createWarrior({ messageX: "left" }).getSavedSettings()?.messageX).toBe(0);
+        expect(createWarrior({ messageTop: -50 }).getSavedSettings()?.messageTop).toBe(0);
     });
 
     it("does not take the place of a message on screen", () => {

@@ -19,6 +19,7 @@ import type { ProfilesWindowService } from "./profiles-window.service";
 import { FAQS } from "./faq.generated";
 import { BASIC_WINDOW_WIDTH, WINDOW_HEIGHT } from "./style-table.constants";
 import { findUpdateMs, UPDATE_RATES, UPDATE_STEP_MS } from "../settings/update-rate.constants";
+import { MESSAGE_SLIDERS } from "../settings/message-place";
 
 /** How the messages come and go. */
 const MESSAGE_SWITCHES = [
@@ -202,7 +203,7 @@ export class RemindersPage implements OptionsPage {
             "messageSize",
             this.locale.getText("OPT_MESSAGE_SIZE"),
             this.locale.getText("TIP_MESSAGE_SIZE"),
-            { min: 50, max: 200, step: 5, defaultValue: 100 },
+            MESSAGE_SLIDERS.messageSize,
             (value) => string.format("%d%%", value),
             () => this.settings.get("messageSize"),
             (value) => this.settings.change("messageSize", value),
@@ -212,10 +213,20 @@ export class RemindersPage implements OptionsPage {
             "messageTop",
             this.locale.getText("OPT_MESSAGE_TOP"),
             this.locale.getText("TIP_MESSAGE_TOP"),
-            { min: 0, max: 1000, step: 10, defaultValue: 180 },
+            MESSAGE_SLIDERS.messageTop,
             (value) => string.format("%d", value),
             () => this.settings.get("messageTop"),
             (value) => this.settings.change("messageTop", value),
+        );
+        this.controls.addSlider(
+            tab,
+            "messageX",
+            this.locale.getText("OPT_MESSAGE_X"),
+            this.locale.getText("TIP_MESSAGE_X"),
+            MESSAGE_SLIDERS.messageX,
+            (value) => string.format("%d", value),
+            () => this.settings.get("messageX"),
+            (value) => this.settings.change("messageX", value),
         );
         for (const [key, label, tip] of MESSAGE_SWITCHES) {
             this.controls.addSwitchCheckbox(tab, key, this.locale.getText(label), this.locale.getText(tip));
@@ -225,7 +236,7 @@ export class RemindersPage implements OptionsPage {
             "messagePulseSpeed",
             this.locale.getText("OPT_MESSAGE_PULSE_SPEED"),
             this.locale.getText("TIP_MESSAGE_PULSE_SPEED"),
-            { min: 50, max: 200, step: 5, defaultValue: 100 },
+            MESSAGE_SLIDERS.messagePulseSpeed,
             (value) => string.format("%d%%", value),
             () => this.settings.get("messagePulseSpeed"),
             (value) => this.settings.change("messagePulseSpeed", value),

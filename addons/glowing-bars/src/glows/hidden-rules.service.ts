@@ -24,6 +24,7 @@ import {
 } from "@wowkit/wow";
 import type { IdleService } from "../character/idle.service";
 import type { AddonLocale } from "../locale/locale.interface";
+import { readMessagePlace } from "../settings/message-place";
 import type { AddonSettingsService, Style } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
 import { findWords } from "../tick/message-words";
@@ -231,8 +232,7 @@ export class HiddenRulesService {
         const choice = this.styles.getMessageTextChoice("proc", rowId);
         const { words } = findWords(choice, style.messageText, this.locale.getText("TEXT_PROC"), describeRowSpell(this.spells, spellId));
         const text = this.styles.applyTextColor(style.messageColor ?? style.color, words);
-        const place = { scale: this.settings.get("messageSize") / 100, top: this.settings.get("messageTop") };
-        this.notice.showFadedText(text, alpha, place, TEXT_OWNER);
+        this.notice.showFadedText(text, alpha, readMessagePlace(this.settings), TEXT_OWNER);
         this.isTextShown = true;
         return true;
     }

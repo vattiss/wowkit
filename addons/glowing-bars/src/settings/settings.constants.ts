@@ -1,3 +1,4 @@
+import { MESSAGE_LOOK, repairMessageSliders } from "./message-place";
 import { isSoundKey } from "@wowkit/ui";
 import { createProcRuleSettings, repairProcRuleSettings } from "./proc-rule-settings";
 import { tryCall, type GlowAnimation } from "@wowkit/wow";
@@ -119,14 +120,7 @@ export function createDefaultSettings(): AddonSettings {
         roundGlowOn: "round",
         isMissingBuffEnabled: true,
         isWeaponBuffEnabled: true,
-        messageSize: 100,
-        messageTop: 180,
-        isMessageZoomInOn: true,
-        isMessageZoomOutOn: true,
-        isMessageFadePulseOn: false,
-        isMessageSizePulseOn: false,
-        messagePulseSpeed: 100,
-        isOneLinePerType: false,
+        ...MESSAGE_LOOK,
         inCombatUpdateMs: UPDATE_RATES.inCombatUpdateMs.defaultValue,
         outOfCombatUpdateMs: UPDATE_RATES.outOfCombatUpdateMs.defaultValue,
         ...PARTY_SETTINGS,
@@ -337,6 +331,7 @@ export function repairSettings(values: AddonSettings): void {
     const defaults = createDefaultSettings();
     repairRoundGlow(values, defaults);
     repairViewSettings(values, defaults);
+    repairMessageSliders(values);
     if (!FADED_OPACITY_CHOICES.includes(values.fadedOpacity)) values.fadedOpacity = defaults.fadedOpacity;
     // An added spell that is not a number and a type is dropped
     values.addedSpells = (values.addedSpells ?? []).filter(

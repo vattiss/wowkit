@@ -246,9 +246,11 @@ function makeTable(addon: Addon, addonName: string, game: Game, texts: Texts, bu
     const windows = addon.register(new StyleWindowService(locale, texts.settings, addedSpells));
     const switches = addon.register(new EnabledService(game.spells, buffs.classBuffs, texts.settings));
     addon.register(new ReagentRowsService(texts.settings, styles, reminders.reagents));
-    const tableNotice = addon.register(new NoticeService(`${addonName}-table`));
+    // The table's own block of the shared messages
+    const notice = addon.register(new NoticeService(`${addonName}-table`));
+    const { limits } = reminders;
     const edits = addon.register(
-        new StyleEditsService(locale, reminders.addedSpells, tableNotice, switches, rows, styles, reminders.limits, game.spells),
+        new StyleEditsService(locale, reminders.addedSpells, notice, switches, rows, styles, limits, game.spells, texts.settings),
     );
     const procRulesTab = makeProcRulesTab(addon, game, texts, reminders.procRules, edits);
     return addon.register(new StyleTableService(locale, styles, rows, messages, choices, windows, edits, procRulesTab));

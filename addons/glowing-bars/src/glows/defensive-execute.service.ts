@@ -18,6 +18,7 @@ import { Warrior } from "@wowkit/wow-data";
 import type { IdleService } from "../character/idle.service";
 import type { AddonLocale } from "../locale/locale.interface";
 import { DEFENSIVE_EXECUTE_ROW } from "../settings/settings.constants";
+import { readMessagePlace } from "../settings/message-place";
 import type { AddonSettingsService, Style } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
 import { findWords } from "../tick/message-words";
@@ -83,7 +84,7 @@ export class DefensiveExecuteService {
         const name = this.spells.getSpellLabel(Warrior.Execute);
         const { words } = findWords(choice, style.messageText, this.locale.getText("TEXT_PROC"), name);
         const text = this.styles.applyTextColor(style.messageColor ?? style.color, words);
-        this.notice.showFadedText(text, alpha, { scale: this.settings.get("messageSize") / 100, top: this.settings.get("messageTop") });
+        this.notice.showFadedText(text, alpha, readMessagePlace(this.settings));
         this.isTextShown = true;
     }
 

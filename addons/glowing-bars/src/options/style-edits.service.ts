@@ -12,7 +12,8 @@ import { TYPE_TEXTS, type StyleRow, type StyleRowsService } from "./style-rows.s
 import type { StyleService } from "../settings/style.service";
 import { findReagentRowEntry } from "../reagents/reagents.service";
 import type { BelowLimitsService } from "../reminders/below-limits.service";
-import type { AddableType } from "../settings/settings.interface";
+import type { AddableType, AddonSettingsService } from "../settings/settings.interface";
+import { readMessagePlace } from "../settings/message-place";
 import { formatBefore, hasBefore, parseBefore } from "./before-time";
 import type { ProcAdd } from "./proc-add";
 import { AddRowPreview } from "./add-row-preview";
@@ -75,6 +76,7 @@ export class StyleEditsService {
         private readonly styles: StyleService,
         private readonly limits: BelowLimitsService,
         spells: SpellsService,
+        private readonly settings: AddonSettingsService,
     ) {
         this.preview = new AddRowPreview(locale, spells);
         this.idBoxes = new RowIdBox(addedSpells, new IdPreview(locale, spells), (row, spellId) => this.changeId(row, spellId));
@@ -356,7 +358,8 @@ export class StyleEditsService {
 
     /** A problem with what was typed: a line at the top of the screen, like the messages of the reminders. */
     private showProblem(text: string, color: Rgb): void {
-        this.notice.showNotice(this.styles.applyTextColor(color, text));
+        const look = { shouldZoomIn: false, shouldZoomOut: false, isFadePulsing: false, isSizePulsing: false };
+        this.notice.showNotice(this.styles.applyTextColor(color, text), { ...readMessagePlace(this.settings), ...look });
     }
 
     private createNumberBox(frame: Frame, x: number, width: number, maxLetters: number): EditBox {

@@ -35,6 +35,8 @@ export interface NoticeLook {
     scale: number;
     /** How far below the top of the screen it is; none: NOTICE_TOP. */
     top?: number;
+    /** How far right of the screen's middle it is (left below 0); none: in the middle. */
+    x?: number;
     shouldZoomIn: boolean;
     shouldZoomOut: boolean;
     isFadePulsing: boolean;
@@ -125,13 +127,13 @@ export class NoticeService {
      * A line whose opacity the client worked out from a value it hides from addons: its own frame, above the shared messages,
      * since fading those would fade every other line too.
      */
-    showFadedText(text: string, alpha: HiddenAlpha, look: { scale: number; top: number }, owner = ""): void {
+    showFadedText(text: string, alpha: HiddenAlpha, look: { scale: number; top: number; x?: number }, owner = ""): void {
         const faded = this.faded ?? this.createFadedText();
         this.fadedOwner = owner;
         faded.text.SetText(text);
         faded.frame.SetScale(look.scale);
         faded.frame.ClearAllPoints();
-        faded.frame.SetPoint("TOP", UIParent, "TOP", 0, -math.max(look.top - FADED_LINE_ROOM, 0) / look.scale);
+        faded.frame.SetPoint("TOP", UIParent, "TOP", (look.x ?? 0) / look.scale, -math.max(look.top - FADED_LINE_ROOM, 0) / look.scale);
         // The client accepts the secret curve result here; addon code never reads it
         faded.frame.SetAlpha(alpha as unknown as number);
         faded.frame.Show();
@@ -194,7 +196,7 @@ export class NoticeService {
         shared.frame.SetScale(scale);
         // A scale counts for the frame's distance from the top too: its place stays where it is
         shared.frame.ClearAllPoints();
-        shared.frame.SetPoint("TOP", UIParent, "TOP", 0, -(look?.top ?? NOTICE_TOP) / scale);
+        shared.frame.SetPoint("TOP", UIParent, "TOP", (look?.x ?? 0) / scale, -(look?.top ?? NOTICE_TOP) / scale);
         if (look?.shouldZoomIn === true) this.startZoom(shared, ZOOM_SMALL, 1, false);
         this.applyPulse(shared, look);
     }

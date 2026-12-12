@@ -123,6 +123,8 @@ export interface AddonSettings {
     messageSize: number;
     /** How far below the top of the screen the messages are, in pixels. */
     messageTop: number;
+    /** How far right of the screen's middle the messages are, in pixels (left below 0). */
+    messageX: number;
     /** Do the messages grow into place as they appear? */
     isMessageZoomInOn: boolean;
     /** Do the messages shrink away as they disappear? */

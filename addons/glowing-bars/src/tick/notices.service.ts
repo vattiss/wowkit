@@ -7,6 +7,7 @@
 import { OnEvent } from "@wowkit/core";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
+import { readMessagePlace } from "../settings/message-place";
 import type { AddonSettingsService, ReminderType, Style } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
 import { NOTICE_SECONDS, type ActionBarsService, type ClockService, type NoticeService, type Rgb, type SpellsService } from "@wowkit/wow";
@@ -37,6 +38,7 @@ interface Line extends Words {
 const LOOK_SETTINGS = [
     "messageSize",
     "messageTop",
+    "messageX",
     "isMessageZoomInOn",
     "isMessageZoomOutOn",
     "isMessageFadePulseOn",
@@ -46,7 +48,7 @@ const LOOK_SETTINGS = [
 ];
 
 /** The sliders of how a message looks: dragged, the message does not zoom again at every step. */
-const SLIDER_SETTINGS = ["messageSize", "messageTop", "messagePulseSpeed"];
+const SLIDER_SETTINGS = ["messageSize", "messageTop", "messageX", "messagePulseSpeed"];
 const SAMPLE_SECONDS = 3;
 /** Of the Zoom out: it is its going that is to be seen. */
 const SAMPLE_SECONDS_SHORT = 1;
@@ -139,8 +141,7 @@ export class NoticesService {
     private showText(text: string, isNew: boolean, seconds: number): void {
         this.lastSeconds = seconds;
         this.notice.showNotice(text, {
-            scale: this.settings.get("messageSize") / 100,
-            top: this.settings.get("messageTop"),
+            ...readMessagePlace(this.settings),
             shouldZoomIn: isNew && this.settings.get("isMessageZoomInOn"),
             shouldZoomOut: this.settings.get("isMessageZoomOutOn"),
             isFadePulsing: this.settings.get("isMessageFadePulseOn"),
