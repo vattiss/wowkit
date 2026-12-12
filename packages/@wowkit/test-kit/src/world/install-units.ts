@@ -155,7 +155,7 @@ export function installUnits(state: ClientState): void {
         UnitAffectingCombat: (unit) =>
             unit === "player" ? state.isInCombat : unit === "target" && state.target?.isAttackingPlayer === true,
         InCombatLockdown: () => state.isInCombat,
-        UnitOnTaxi: () => false,
+        UnitOnTaxi: () => state.isOnTaxi,
         IsMounted: () => state.isMounted,
         IsResting: () => state.isResting,
         IsSwimming: () => false,

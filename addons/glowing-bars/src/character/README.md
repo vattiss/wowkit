@@ -5,7 +5,7 @@ something changed (`RefreshService`).
 
 | Service | What it does |
 |---|---|
-| `idle.service.ts` | When the reminders keep quiet: dead, on a taxi, mounted, eating, or resting in town. The facts come from `PlayerService`. |
+| `idle.service.ts` | When the reminders keep quiet: dead, on a taxi, mounted (each as its switch says), or resting in town. The facts come from `PlayerService`. |
 | `equipment.service.ts` | A different weapon or enchant: what the weapon reminder remembered is old. |
 | `buff-state.service.ts` | Is a buff up on the player or a party member: what the game shows (`AurasService` of `@wowkit/wow`), the icons of the Cooldown Manager while the game hides it, the buff categories, and the memory. |
 | `cooldown-manager.service.ts` | Blizzard's Cooldown Manager, as the player chose: turns it on and hides it, puts what the addon reminds about on display, and offers its icons as places to glow. |

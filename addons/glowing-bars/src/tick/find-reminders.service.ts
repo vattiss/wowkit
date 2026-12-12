@@ -76,7 +76,7 @@ export class FindRemindersService {
         // Looks at the buffs out of combat even when nothing is due, so the aura memory knows them
         this.buffReminder.rememberSelfBuffs();
 
-        // Nothing while dead, mounted or eating, or when the player muted the addon
+        // Nothing while dead, on a flight path or mounted (as their switches say), or when the player muted the addon
         if (this.idle.shouldStayIdle(false) || this.settings.get("isDisabled")) return this.findIdleReminders(undefined);
 
         // The reagents are bought in a town, so their hint stays there; the rest keeps quiet when asked

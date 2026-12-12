@@ -40,6 +40,13 @@ const CHAT_LINES = {
     shouldNoteHiddenBuffs: true,
 } as const;
 
+/** Where the reminders keep quiet: on a mount, on a flight path, dead (each can be switched off). */
+const QUIET_STATES = {
+    shouldStayQuietWhenMounted: true,
+    shouldStayQuietOnTaxi: true,
+    shouldStayQuietWhenDead: true,
+} as const;
+
 /** The members missing the player's buffs, in a party and in a raid: watched, told of, and from how many the group version. */
 const PARTY_SETTINGS = {
     showPartyBuffs: true,
@@ -97,6 +104,7 @@ export function createDefaultSettings(): AddonSettings {
         isDisabled: false,
         ...CHAT_LINES,
         shouldStayQuietInTowns: false,
+        ...QUIET_STATES,
         isAfkRainbowOn: false,
         shouldGlowOnMacros: true,
         shouldGlowOnEveryMacroSpell: false,

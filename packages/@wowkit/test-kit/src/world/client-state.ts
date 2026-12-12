@@ -196,6 +196,8 @@ export interface ClientState {
     isResting: boolean;
     /** On a mount: the reminders keep quiet. */
     isMounted: boolean;
+    /** Flying on a flight path. */
+    isOnTaxi: boolean;
     /** The sound files the game finds. */
     soundFiles: string[];
     /** The sound files the addon played. */
@@ -334,6 +336,7 @@ export function createClientState(): ClientState {
         talentPoints: [0, 0, 0],
         isResting: false,
         isMounted: false,
+        isOnTaxi: false,
         soundFiles: [],
         playedSoundFiles: [],
         enchants: {},

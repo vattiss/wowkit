@@ -116,6 +116,9 @@ export class RemindersPage implements OptionsPage {
             (isChecked) => this.settings.change("isDisabled", isChecked),
         );
         this.reminderControls.addSwitch(tab, "shouldStayQuietInTowns", "OPT_STAY_QUIET_IN_TOWNS", "TIP_STAY_QUIET_IN_TOWNS");
+        this.reminderControls.addSwitch(tab, "shouldStayQuietWhenMounted", "OPT_STAY_QUIET_MOUNTED", "TIP_STAY_QUIET_MOUNTED");
+        this.reminderControls.addSwitch(tab, "shouldStayQuietOnTaxi", "OPT_STAY_QUIET_TAXI", "TIP_STAY_QUIET_TAXI");
+        this.reminderControls.addSwitch(tab, "shouldStayQuietWhenDead", "OPT_STAY_QUIET_DEAD", "TIP_STAY_QUIET_DEAD");
         this.reminderControls.addSwitch(tab, "isAfkRainbowOn", "OPT_AFK_RAINBOW", "TIP_AFK_RAINBOW");
         this.reminderControls.addSwitch(tab, "shouldGlowOnMacros", "OPT_GLOW_ON_MACROS", "TIP_GLOW_ON_MACROS");
         this.reminderControls

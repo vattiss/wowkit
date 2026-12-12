@@ -148,6 +148,10 @@ export interface AddonSettings {
     /** A line in the chat when a buff is cast where the game keeps it secret, and how long it lasts is not known yet? */
     shouldNoteHiddenBuffs: boolean;
     shouldStayQuietInTowns: boolean;
+    /** No glows or messages while mounted, on a flight path, or dead (each its own switch, on by default)? */
+    shouldStayQuietWhenMounted: boolean;
+    shouldStayQuietOnTaxi: boolean;
+    shouldStayQuietWhenDead: boolean;
     /** Has this character seen the welcome window? */
     isWelcomeDone: boolean;
     /** The Welcome tab showed the choice about Blizzard's Cooldown Manager. */

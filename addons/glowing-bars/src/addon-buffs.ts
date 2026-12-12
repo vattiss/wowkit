@@ -13,7 +13,7 @@ import { ClassBuffsService } from "./reminders/class-buffs.service";
 
 /** What the addon knows about the player's buffs. */
 export function makeBuffs(addon: Addon, game: Game, texts: Texts) {
-    const idle = addon.register(new IdleService(game.player));
+    const idle = addon.register(new IdleService(game.player, texts.settings));
     const classBuffs = addon.register(new ClassBuffsService(game.player, game.spells, texts.settings));
     const knowledge = addon.register(new BuffKnowledgeService(classBuffs, game.spells));
     const memory = addon.register(new BuffMemoryService(game.spells, game.clock, knowledge));

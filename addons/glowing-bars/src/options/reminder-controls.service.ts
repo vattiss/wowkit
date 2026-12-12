@@ -10,6 +10,9 @@ import type { AddonSettings, AddonSettingsService } from "../settings/settings.i
 type FeatureKey =
     | "shouldShowGreeting"
     | "shouldStayQuietInTowns"
+    | "shouldStayQuietWhenMounted"
+    | "shouldStayQuietOnTaxi"
+    | "shouldStayQuietWhenDead"
     | "isAfkRainbowOn"
     | "shouldGlowOnMacros"
     | "shouldGlowOnEveryMacroSpell"

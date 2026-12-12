@@ -65,7 +65,7 @@ Your Rotation.
   are offered on the Procs tab. Old rules are converted once (Restore my old rules makes them again), and a proc's
   tooltip says why it glows.
 - **Old ranks**: a spell on your action bars that is a lower rank than the one you know glows, quietly. A spell in a macro doesn't count.
-- Quiet while dead, mounted, on a taxi, or (unless switched off) resting in town.
+- Quiet while dead, mounted or on a flight path, each with its own switch on the General tab (on by default), and, when switched on, resting in town.
 - The glow runs around the button; in the table's Animation column, for each type or spell, it can be a clean line
   running around it instead (Blizzard's art of its rotation helper), breathe (stand still, as Blizzard's glow or its soft frame of a stealable buff,
   slowly fading out and in) or stand still, fading in and out only as it comes and goes. A round button cannot have a

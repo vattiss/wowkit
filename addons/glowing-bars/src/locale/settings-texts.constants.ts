@@ -16,4 +16,10 @@ export const SETTINGS_TEXTS = {
         "A button at the edge of the minimap that opens the table and the settings. Without it, /gb and /gb settings still open them.",
     MINIMAP_TIP: "Left-click: table\nRight-click: settings\nShift-click: Welcome tab\nCtrl+Shift-click: hide this button\nDrag: move",
     MSG_MINIMAP_HIDDEN: "Minimap button hidden. Turn it back on in /gb settings, on the General tab.",
+    OPT_STAY_QUIET_MOUNTED: "Stay quiet while mounted",
+    TIP_STAY_QUIET_MOUNTED: "No glows or messages while mounted. Turn this off to get them there too.",
+    OPT_STAY_QUIET_TAXI: "Stay quiet on a flight path",
+    TIP_STAY_QUIET_TAXI: "No glows or messages while flying on a flight path. Turn this off to get them there too.",
+    OPT_STAY_QUIET_DEAD: "Stay quiet while dead",
+    TIP_STAY_QUIET_DEAD: "No glows or messages while dead or a ghost. Turn this off to get them there too.",
 };
