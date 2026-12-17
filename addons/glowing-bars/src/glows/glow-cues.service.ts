@@ -109,7 +109,7 @@ export class GlowCuesService {
         if (!this.settings.get(cooldownType === "readyCooldown" ? "isReadyCooldownEnabled" : "isUtilityCooldownEnabled")) return ready;
         const isInCombat = this.player.isInCombat();
         for (const id of this.listCues(this.listCueIds(cooldownType), false, clearList(this.cuesFound))) {
-            if (this.checkRunning(id, isInCombat)) continue;
+            if (this.checkRunning(cooldownType, id, isInCombat)) continue;
             if (!this.seenRunning.has(id)) readyBefore.push(id);
             // No cooldown in this form (Faerie Fire out of Bear Form): nothing to wait for
             if (!this.tracker.hasCooldownNow(id)) continue;
@@ -122,11 +122,13 @@ export class GlowCuesService {
     }
 
     /** Is the cooldown running? One running is noted: used in this fight, and seen running since the login. */
-    private checkRunning(spellId: number, isInCombat: boolean): boolean {
-        if (this.tracker.getRemaining(spellId) <= READY_MARGIN) return false;
+    private checkRunning(cooldownType: CooldownType, spellId: number, isInCombat: boolean): boolean {
+        const remaining = this.tracker.getRemaining(spellId);
+        if (remaining <= READY_MARGIN) return false;
         if (isInCombat) this.usedInCombat.add(spellId);
         this.seenRunning.add(spellId);
-        return true;
+        // Only the reminder starts early. Other checks still see the real cooldown.
+        return remaining > this.styles.findBefore(cooldownType, spellId);
     }
 
     /**

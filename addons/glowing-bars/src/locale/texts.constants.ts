@@ -187,7 +187,7 @@ export const TEXTS = {
     TIP_BELOW:
         "Reminds you when you have fewer than this. The number on a row under Defaults is used for every row of that type, unless you set a different number on the row.",
     TIP_BEFORE:
-        "How long before it runs out to start glowing: 15s, 30m, 1h. Empty: once it is gone. A time under Defaults is used for every row of that type, unless a row has its own.",
+        "How early to start the reminder, including its sound: 0.7s, 15s, 30m, 1h. For cooldowns, leave blank for the usual ready time. A time under Defaults applies unless a row has its own.",
     TIP_ENABLED:
         "Turns the reminder on or off. On a row under Defaults, it turns the whole type on or off: while it's off, none of its rows work and they are grayed out.",
     COL_MESSAGE_LOOK: "Text",
