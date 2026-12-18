@@ -51,3 +51,52 @@ describe("a warlock with an empty weapon, no stone and no Soul Shard", () => {
         expect(world.glowsOn(2)).toBe(0);
     });
 });
+
+describe("a warlock's two stones, each with its own Talent (issue #124)", () => {
+    const CREATE_SPELLSTONE = { id: 2362, name: "Create Spellstone", rank: 1, icon: 134131, isHelpful: true };
+    const AFFLICTION = [31, 5, 0];
+    const DESTRUCTION = [0, 5, 31];
+    const BY_TREE = {
+        spellStyles: { "weaponBuff:Create Firestone": { talentTree: 3 }, "weaponBuff:Create Spellstone": { talentTree: 1 } },
+    };
+
+    /** No stone in the bags and an empty weapon: Create Firestone on button 1, Create Spellstone on button 2. */
+    function createWarlock(talentPoints: number[], saved: Record<string, unknown>): World {
+        const world = createWorld((state) => {
+            playAs(state, WARLOCK);
+            learnSpell(state, CREATE_FIRESTONE);
+            learnSpell(state, CREATE_SPELLSTONE);
+            state.bars[1] = CREATE_FIRESTONE.id;
+            state.bars[2] = CREATE_SPELLSTONE.id;
+            state.equippedItems[MAIN_HAND] = 1234;
+            state.talentPoints = talentPoints;
+            state.talentTreeNames = ["Affliction", "Demonology", "Destruction"];
+        }, saved);
+        world.advance(2);
+        return world;
+    }
+
+    const glows = (world: World) => `${world.glowsOn(1)}${world.glowsOn(2)}`;
+
+    it("glows the stone of the tree the player is in", () => {
+        expect(glows(createWarlock(AFFLICTION, BY_TREE))).toBe("01");
+        expect(glows(createWarlock(DESTRUCTION, BY_TREE))).toBe("10");
+    });
+
+    it("passes over the stone last put on when its Talent does not hold", () => {
+        const lastFirestone = { ...BY_TREE, lastBuffs: { "weapon:main": CREATE_FIRESTONE.id } };
+        expect(glows(createWarlock(AFFLICTION, lastFirestone))).toBe("01");
+    });
+
+    it("follows a change of talents", () => {
+        const world = createWarlock(DESTRUCTION, BY_TREE);
+        world.state.talentPoints = AFFLICTION;
+        world.fire("CHARACTER_POINTS_CHANGED");
+        world.advance(2);
+        expect(glows(world)).toBe("01");
+    });
+
+    it("still glows one stone alone where both are for any tree", () => {
+        expect(glows(createWarlock(AFFLICTION, {}))).toBe("10");
+    });
+});

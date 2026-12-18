@@ -3,6 +3,8 @@
 // some of it, else on the spell that makes it (a warlock's), else on the item.
 import { OnEvent } from "@wowkit/core";
 import type { AddonSettingsService } from "../../settings/settings.interface";
+import type { StyleService } from "../../settings/style.service";
+import { isTalentTreeOn } from "../../tick/when-state";
 import { buildSwitchKey } from "../../settings/switch-keys";
 import {
     type ActionBarsService,
@@ -35,6 +37,7 @@ const NO_WEAPON_BUFFS: WeaponBuff[] = [];
 export class WeaponChoiceService {
     private weaponNames: LuaSet<string> | undefined;
     private readonly tokenCache = new LuaMap<WeaponBuff, string[]>();
+    private styles: StyleService | undefined;
 
     constructor(
         private readonly player: PlayerService,
@@ -43,6 +46,11 @@ export class WeaponChoiceService {
         private readonly actionBars: ActionBarsService,
         private readonly bags: BagsService,
     ) {}
+
+    /** The looks of the rows: a weapon buff whose row's Talent does not hold is not picked (see createPickedWeaponBuff). */
+    useLooks(styles: StyleService): void {
+        this.styles = styles;
+    }
 
     @OnEvent("spells.invalidated")
     forgetNames(): void {
@@ -224,12 +232,17 @@ export class WeaponChoiceService {
         return undefined;
     }
 
-    /** A weapon buff switched off in the table is never picked: the next one takes its place. */
-    /** `isBagsCounted`: a buff put on with an item counts when it is in the bags only, on no button. */
+    /**
+     * A weapon buff switched off in the table, or whose row's Talent does not hold (Firestone for Destruction alone), is never
+     * picked: the next one takes its place. `isBagsCounted`: a buff put on with an item counts when it is in the bags only, on no
+     * button.
+     */
     private createPickedWeaponBuff(entry: WeaponBuff | undefined, isBagsCounted = true): PickedWeaponBuff | undefined {
         if (entry !== undefined && this.settings.get("enabledSpells")[buildSwitchKey("weaponBuff", entry.id)] === false) return undefined;
         const spellId = this.findUsableId(entry, isBagsCounted);
-        return entry && spellId !== undefined ? { entry, spellId } : undefined;
+        if (entry === undefined || spellId === undefined) return undefined;
+        const talentTree = this.styles?.getStyle("weaponBuff", spellId).talentTree;
+        return isTalentTreeOn(this.player, talentTree) ? { entry, spellId } : undefined;
     }
 
     private getWeaponNameSet(): LuaSet<string> {

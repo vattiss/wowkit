@@ -155,7 +155,7 @@ function makeReminders(addon: Addon, addonName: string, game: Game, texts: Texts
     const seal = addon.register(new SealReminderService(game.spells, game.actionBars, buffs.state, game.player, settings, addedSpells));
     const tracking = addon.register(new TrackingReminderService(game.spells, game.actionBars, buffs.state, settings, addedSpells));
     // How long before a buff, weapon buff or seal runs out it is asked for: its row's Before
-    for (const reminder of [buff, weapon, added, seal]) reminder.useLooks(texts.styles);
+    for (const reminder of [buff, weapon, added, seal, weaponChoice]) reminder.useLooks(texts.styles);
     return {
         ...{ buff, reagents, party, weaponChoice, weapon, outdatedRanks, glowCues, addedSpells, added, fedBuffs, limits, seal, tracking },
         procRules,
