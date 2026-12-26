@@ -41,6 +41,9 @@ Your Rotation.
   look, switch and limit; a spell you add as `Low reagent` (by its Spell ID) is named the same way.
 - **Low stock**: add any item by its Item ID (arrows, drinks, candles) as `Low stock` in the table. Below 20 (set in the Below column,
   for all items or for each one) a message on the screen says how many are left, and if the item is on a bar, its button glows too, even at none.
+- **Early cooldown reminders**: in `/gb` → Cooldowns, set **Before** on a ready or utility cooldown to start its glow,
+  message and sound early. Enter `0.7s` for seven tenths of a second before it returns. The reminder starts once,
+  without a second alert at zero. Leave it blank for the usual timing, or set a time under Defaults for the type.
 - **Ready cooldowns**: in a fight, an important cooldown of your class (Recklessness, Rapid Fire, Adrenaline Rush,
   Innervate...) or of your race (Blood Fury, Stoneform, Desperate Prayer...) glows when it is ready again after you used
   it, or after it was running as the fight began: for 3 seconds by default (its Glow time in the table: 1, 2, 5, 10 seconds, or until you press it). If you like, the ready

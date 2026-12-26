@@ -19,7 +19,7 @@ import {
     type SpellDefinition,
     type World,
 } from "@wowkit/test-kit";
-import { findLabel, findLabelOnTab, readSaved, showTab, toggleTable } from "./table.helpers";
+import { findLabel, findLabelOnTab, readSaved, setUpWarrior, showTab, toggleTable } from "./table.helpers";
 
 const MAIN_HAND = 16;
 const OFF_HAND = 17;
@@ -204,6 +204,19 @@ describe("the Before in the table's Below column", () => {
         showTab(world, "Buffs");
         return world;
     }
+
+    it("saves a fractional lead for one cooldown on the Cooldowns tab", () => {
+        const world = createWorld(setUpWarrior, {});
+        world.advance(1);
+        toggleTable();
+        showTab(world, "Cooldowns");
+        expect(findLabelOnTab(world, "Before")).toBeDefined();
+        const box = findBox(world, "Recklessness");
+        expect(box.text).toBe("");
+        enter(box, "0.7s");
+        expect(readSaved(world, "spellStyles")["readyCooldown:Recklessness"]?.before).toBe(0.7);
+        toggleTable();
+    });
 
     it("is headed Before on the Buffs tab and Below on the Consumables tab", () => {
         const world = openBuffs();

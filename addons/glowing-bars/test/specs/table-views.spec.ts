@@ -68,11 +68,11 @@ describe("the views of the table", () => {
         expect(basic < advanced * 0.7).toBe(true);
     });
 
-    it("hides the boxes and buttons of the other columns from the rows", () => {
+    it("keeps Before in Basic and adds the ID and glow percent boxes in Advanced", () => {
         const basic = createOpenTable();
-        expect(listShown(basic, "Recklessness", "EditBox").length).toBe(0);
+        expect(listShown(basic, "Recklessness", "EditBox").length).toBe(1);
         const advanced = createOpenTable({ isTableAdvanced: true });
-        expect(listShown(advanced, "Recklessness", "EditBox").length).toBe(2);
+        expect(listShown(advanced, "Recklessness", "EditBox").length).toBe(3);
     });
 
     it("switches with its button, which is saved and says where it leads", () => {
@@ -82,7 +82,7 @@ describe("the views of the table", () => {
         expect(world.getSavedSettings()?.isTableAdvanced).toBe(true);
         expect(button.text).toBe("Basic");
         expect(isHeaderShown(world, "When")).toBe(true);
-        expect(listShown(world, "Recklessness", "EditBox").length).toBe(2);
+        expect(listShown(world, "Recklessness", "EditBox").length).toBe(3);
         button.scripts.OnClick!(button);
         expect(world.getSavedSettings()?.isTableAdvanced).toBe(false);
         expect(button.text).toBe("Advanced");
