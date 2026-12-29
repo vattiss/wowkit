@@ -153,3 +153,60 @@ describe("the message of a missing buff", () => {
         expect(world.notice()).toBe("");
     });
 });
+
+describe("a buff that runs out in a fight (issue #128)", () => {
+    /**
+     * A priest in a fight with 20 seconds left of Inner Fire, the only buff, which the game hides or lists: then also for this
+     * long after its end, with no time left.
+     */
+    function runOut(isHidden: boolean, lingers: number): World {
+        const world = createWorld((state) => {
+            playAs(state, PRIEST);
+            learnSpell(state, INNER_FIRE);
+            state.bars[1] = INNER_FIRE.id;
+        });
+        world.state.auras.push({
+            name: INNER_FIRE.name,
+            spellId: INNER_FIRE.id,
+            expirationTime: GetTime() + 20,
+            duration: 600,
+            sourceUnit: "player",
+        });
+        world.advance(3);
+        world.state.isInCombat = true;
+        world.state.areAurasHidden = isHidden;
+        world.fire("PLAYER_REGEN_DISABLED");
+        world.advance(16);
+        expect(world.glowsOn(1)).toBe(0);
+        world.advance(1 + lingers);
+        world.state.auras.length = 0;
+        world.advance(2);
+        return world;
+    }
+
+    it("glows in the fight while the game hides the buffs", () => {
+        expect(runOut(true, 0).glowsOn(1)).toBe(1);
+    });
+
+    it("glows in the fight when the game lists it a moment longer, with no time left", () => {
+        expect(runOut(false, 1).glowsOn(1)).toBe(1);
+    });
+
+    it("keeps its early glow (Before) as its time runs out, with no break", () => {
+        const world = createWorld(
+            (state) => {
+                playAs(state, PRIEST);
+                learnSpell(state, INNER_FIRE);
+                state.bars[1] = INNER_FIRE.id;
+            },
+            { spellStyles: { "missingBuff:Inner Fire": { before: 5 } } },
+        );
+        const expirationTime = GetTime() + 8;
+        world.state.auras.push({ name: INNER_FIRE.name, spellId: INNER_FIRE.id, expirationTime, duration: 600, sourceUnit: "player" });
+        world.advance(4);
+        for (let step = 0; step < 20; step++) {
+            expect(world.glowsOn(1)).toBe(1);
+            world.advance(0.25);
+        }
+    });
+});
