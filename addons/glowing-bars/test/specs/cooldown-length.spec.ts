@@ -84,6 +84,61 @@ describe("a cooldown in a fight that hides it", () => {
         expect(world.state.playedSoundFiles).toEqual([file]);
     });
 
+    describe("told by its icon in the Cooldown Manager, with a Before", () => {
+        /** The seconds after the cast (or the login) its button glows, and how often its sound played until well after the end. */
+        function measureWithIcon(before: number, isCastSeen: boolean, iconOutAt = 8.5): { glowsAt: number; sounds: number } {
+            const file = "Interface\\AddOns\\Test\\custom1.ogg";
+            const world = createMage(
+                { spellStyles: { "readyCooldown:Fire Blast": { before, sound: "custom:Test:1", when: "inCombat" } } },
+                (state) => {
+                    state.soundFiles = [file];
+                    state.isInCombat = true;
+                    state.areCooldownsHidden = true;
+                    state.trackedBuffs.push({ spellId: FIRE_BLAST.id, isActive: false, isInSpellsTab: true, isOnCooldown: !isCastSeen });
+                },
+            );
+            const icon = world.state.trackedBuffs[0]!;
+            if (isCastSeen) cast(world);
+            icon.isOnCooldown = true;
+            let glowsAt = 0;
+            for (let waited = 0.1; waited < iconOutAt + 3; waited += 0.1) {
+                world.advance(0.1);
+                // The icon goes out a moment after the 8 seconds the addon counts
+                if (waited >= iconOutAt) icon.isOnCooldown = false;
+                if (glowsAt === 0 && world.glowsOn(1) > 0) glowsAt = waited;
+            }
+            return { glowsAt, sounds: world.state.playedSoundFiles.length };
+        }
+
+        it("glows that early, under a second too, and sounds once though the icon runs on a moment", () => {
+            for (const before of [0.5, 0.7, 2]) {
+                const { glowsAt, sounds } = measureWithIcon(before, true);
+                expect(glowsAt >= 8 - before - 0.05 && glowsAt < 8 - before + 0.4).toBe(true);
+                expect(sounds).toBe(1);
+            }
+        });
+
+        it("reminds again at the true end of one that lasts longer than the addon thought", () => {
+            expect(measureWithIcon(0.5, true, 15).sounds).toBe(2);
+        });
+
+        it("waits for the icon where the addon does not know when it ends (a reload in a fight)", () => {
+            for (const before of [0.5, 2]) {
+                const { glowsAt, sounds } = measureWithIcon(before, false);
+                expect(glowsAt >= 8.5).toBe(true);
+                expect(sounds).toBe(1);
+            }
+        });
+    });
+
+    it("reminds at the usual time, after each cast, with a Before longer than the whole cooldown", () => {
+        const world = createMage({ styles: { readyCooldown: { when: "always", before: 10 } } });
+        for (let count = 0; count < 2; count++) {
+            const seconds = measureInFight(world);
+            expect(seconds >= 7.5 && seconds < 8.5).toBe(true);
+        }
+    });
+
     it("keeps the usual timing for a spell without an early reminder", () => {
         const world = createMage({ spellStyles: { "readyCooldown:Other": { before: 2 } } });
         expect(measureInFight(world) >= 7.75).toBe(true);

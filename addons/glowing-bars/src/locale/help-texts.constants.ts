@@ -64,7 +64,7 @@ export const HELP_TEXTS = {
     HELP_TALENT_ANY: "whatever your talents (the default).",
     HELP_TALENT_TREE: "only while that tree has the most of your talent points. With none spent, it does not glow.",
     HELP_BELOW:
-        "Consumables: the reminder comes when you have fewer than this. Buffs, weapon buffs, seals and debuffs (Before): how long before it runs out to start glowing, such as 15s, 30m or 1h.",
+        "Consumables: the reminder comes when you have fewer than this. Buffs, weapon buffs, seals, debuffs and cooldowns (Before): how long before it runs out, or is ready, to start glowing, such as 15s, 30m or 1h.",
     HELP_ENABLED: "Turns the row on or off; under Defaults, the whole type.",
     HELP_ACTIONS: "The buttons at the end of a row:",
     HELP_WHEN_ALWAYS: "whenever it is due.",

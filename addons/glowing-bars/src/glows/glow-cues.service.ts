@@ -121,14 +121,16 @@ export class GlowCuesService {
         return ready;
     }
 
-    /** Is the cooldown running? One running is noted: used in this fight, and seen running since the login. */
+    /**
+     * Is the cooldown running, and not about to end by its row's Before? One running is noted: used in this fight, and seen
+     * running since the login.
+     */
     private checkRunning(cooldownType: CooldownType, spellId: number, isInCombat: boolean): boolean {
-        const remaining = this.tracker.getRemaining(spellId);
-        if (remaining <= READY_MARGIN) return false;
+        if (this.tracker.getRemaining(spellId) <= READY_MARGIN) return false;
         if (isInCombat) this.usedInCombat.add(spellId);
         this.seenRunning.add(spellId);
-        // Only the reminder starts early. Other checks still see the real cooldown.
-        return remaining > this.styles.findBefore(cooldownType, spellId);
+        // Only the reminder starts early (its row's Before). Other checks still see the real cooldown.
+        return !this.tracker.isEndingWithin(spellId, this.styles.findBefore(cooldownType, spellId));
     }
 
     /**

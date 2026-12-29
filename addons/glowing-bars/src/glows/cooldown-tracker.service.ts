@@ -23,6 +23,8 @@ const CAST_MATCH = 1;
 const LOGIN_SETTLE = 10;
 /** What a cooldown the icon says is running has left when nobody knows its end: enough not to be ready. */
 const STILL_RUNNING = 1;
+/** The icon may go out this much after the end the addon counted; one that runs on longer has another end than it thought. */
+const ICON_LAG = 1;
 
 export class CooldownTrackerService {
     /** Spell ID -> when the tracked cooldown ends. */
@@ -76,6 +78,23 @@ export class CooldownTrackerService {
             return 0;
         }
         return endsAt - now;
+    }
+
+    /**
+     * Does the running cooldown end within these seconds, for a reminder that starts early? By its known end alone: what
+     * getRemaining says of one only its icon tells of is no time (STILL_RUNNING). One just past its end while its icon still
+     * runs counts as ending, so a reminder that started stays. One whose end nobody knows does not, nor one that runs on past
+     * the end the addon thought it had: its reminder comes as its icon goes out. Nor does one no longer than
+     * these seconds as a whole (a Before of the type on a short cooldown): it would count as ending from its cast on, and
+     * its reminder never start again.
+     */
+    isEndingWithin(spellId: number, seconds: number): boolean {
+        if (seconds <= 0) return false;
+        const id = this.findListedId(spellId);
+        const endsAt = this.endsAt.get(id);
+        if (endsAt === undefined || endsAt - (this.castAt.get(id) ?? 0) <= seconds) return false;
+        const left = endsAt - this.clock.getCurrentTime();
+        return left <= seconds && left > -ICON_LAG;
     }
 
     /** Is the cooldown of an item the player has (a trinket whose use this spell is)? */

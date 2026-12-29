@@ -70,7 +70,8 @@ export interface Style {
     /** Seconds the message stays; 0: as long as the button glows; none: the usual time (NOTICE_SECONDS). */
     messageShowFor?: number;
     /**
-     * Seconds before a buff, weapon buff, seal or debuff runs out that its reminder comes; 0: once it is gone. Other types have none.
+     * Seconds before a buff, weapon buff, seal or debuff runs out, or a cooldown is ready, that its reminder comes; 0: once it
+     * is gone, or ready. Other types have none.
      */
     before?: number;
     /** Where it glows: the action bars, the Cooldown Manager's icons, or both (none: both, see glow-place). */
