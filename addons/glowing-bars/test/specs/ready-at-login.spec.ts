@@ -37,7 +37,7 @@ describe("a ready cooldown at the login", () => {
 
     it("glows as it comes back when it was running at the login", () => {
         // From the world's start (its clock starts at 1000): GetTime in the setup is still the last world's clock
-        const world = login("always", (state) => (state.cooldowns[RECKLESSNESS.id] = { start: 1000, duration: 3 }));
+        const world = login("always", (state) => (state.cooldowns[RECKLESSNESS.id] = { start: 1003 - 300, duration: 300 }));
         expect(world.glowsOn(1)).toBe(0);
         world.advance(3);
         expect(world.glowsOn(1)).toBe(1);

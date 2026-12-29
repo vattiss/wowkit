@@ -52,6 +52,11 @@ describe("a proc row on an item", () => {
         expect(onCooldown.glowAlphasOn(1)).toEqual([]);
     });
 
+    it("stays lit through a short lockout of the items: it is still ready", () => {
+        const locked = createMage({ setUp: (state) => (state.itemCooldowns[MANA_RUBY] = { start: 1000, duration: 3 }) });
+        expect(locked.glowsOn(1)).toBe(1);
+    });
+
     it("lights it by a buff, which the addon reads, and names the item in its message", () => {
         const buff = { conditions: [{ type: "buff", value: ARCANE_INTELLECT }] };
         const world = createMage({

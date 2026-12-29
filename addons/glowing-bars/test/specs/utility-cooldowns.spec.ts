@@ -24,8 +24,8 @@ function createWithHearthstone(isOnBar: boolean): World {
         if (isOnBar) state.barItems[1] = HEARTHSTONE_ITEM;
     });
     world.advance(1);
-    // Its cooldown is the item's: it runs, then comes back
-    world.state.itemCooldowns[HEARTHSTONE_ITEM] = { start: GetTime(), duration: 2 };
+    // Its cooldown is the item's: the last seconds of it run, then it comes back
+    world.state.itemCooldowns[HEARTHSTONE_ITEM] = { start: GetTime() - 3598, duration: 3600 };
     world.advance(3.5);
     return world;
 }
@@ -46,6 +46,20 @@ describe("Astral Recall, a shaman's utility cooldown", () => {
     });
 });
 
+describe("Astral Recall under a short lockout", () => {
+    it("does not glow as it ends: it did not come back", () => {
+        const world = createWorld((state) => {
+            playAs(state, SHAMAN);
+            learnSpell(state, ASTRAL_RECALL);
+            state.bars[1] = ASTRAL_RECALL.id;
+        });
+        world.advance(1);
+        world.state.cooldowns[ASTRAL_RECALL.id] = { start: GetTime(), duration: 2 };
+        world.advance(2.5);
+        expect(world.glowsOn(1)).toBe(0);
+    });
+});
+
 describe("the Hearthstone, a utility cooldown on a bar", () => {
     it("glows once when ready, and not while on its cooldown", () => {
         expect(createWithHearthstone(true).glowsOn(1)).toBe(1);
@@ -53,6 +67,26 @@ describe("the Hearthstone, a utility cooldown on a bar", () => {
         world.state.itemCooldowns[HEARTHSTONE_ITEM] = { start: GetTime(), duration: 3600 };
         world.advance(1);
         expect(world.glowsOn(1)).toBe(0);
+    });
+
+    it("stays dark through the short lockouts of a wand's shots, and as the fight ends (issue #125)", () => {
+        for (const lockout of [1.6, 2, 4]) {
+            const world = createWithHearthstone(true);
+            world.advance(5);
+            startFight(world);
+            let glows = 0;
+            for (let shot = 0; shot < 3; shot++) {
+                world.state.itemCooldowns[HEARTHSTONE_ITEM] = { start: GetTime(), duration: lockout };
+                for (let waited = 0; waited < lockout + 0.5; waited += 0.25) {
+                    world.advance(0.25);
+                    glows += world.glowsOn(1);
+                }
+            }
+            world.state.isInCombat = false;
+            world.fire("PLAYER_REGEN_ENABLED");
+            world.advance(0.5);
+            expect(glows + world.glowsOn(1)).toBe(0);
+        }
     });
 
     it("has a row in the table on a bar, and none in the bags alone", () => {

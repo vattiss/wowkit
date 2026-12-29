@@ -5,12 +5,26 @@
 // cooldown: the cast of Fade's top rank starts the cooldown asked about by its first. An item's spell of the same name is
 // not in the spellbook, and keeps its own.
 import { OnEvent, OnGameEvent } from "@wowkit/core";
-import type { ClockService, CooldownsService, CooldownViewerService, PlayerSpellCast, SpellsService } from "@wowkit/wow";
+import {
+    type ClockService,
+    type CooldownRead,
+    type CooldownsService,
+    type CooldownViewerService,
+    type PlayerSpellCast,
+    type SpellsService,
+    findButtonKeyItem,
+} from "@wowkit/wow";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import { COOLDOWN_STARTED_BY } from "./glow-cues.constants";
 
 /** A cooldown this short is the global cooldown, which never takes a spell out of the picture. */
 const GLOBAL_COOLDOWN = 1.51;
+/** A short lockout by something else the player does (a wand's shots lock the items for a moment) lasts no longer than this. */
+const LONGEST_LOCKOUT = 5;
+/** A spell with a base cooldown this long never has one of its own as short as a lockout, whatever the talents. */
+const LONG_COOLDOWN = 30;
+/** A cooldown read that is not the spell's own: it is ready. */
+const NOT_RUNNING: CooldownRead = { remain: 0, duration: 0, isHidden: false };
 /** Under this many seconds a cooldown counts as over. */
 export const READY_MARGIN = 0.2;
 /** What a cooldown that waits for another spell's cast has left: it is not ready until then. */
@@ -55,7 +69,7 @@ export class CooldownTrackerService {
     getRemaining(spellId: number): number {
         const id = this.findListedId(spellId);
         if (this.waiting.has(id)) return WAITING;
-        const read = this.cooldowns.readCooldown(id);
+        const read = this.readOwnCooldown(id);
         const now = this.clock.getCurrentTime();
         if (!read.isHidden) {
             if (read.duration > GLOBAL_COOLDOWN && this.isFromOwnCast(id, now, read)) this.noteLength(id, read.duration);
@@ -78,6 +92,18 @@ export class CooldownTrackerService {
             return 0;
         }
         return endsAt - now;
+    }
+
+    /**
+     * The cooldown the client shows, a short lockout by something else left out as the global cooldown is: the Hearthstone did
+     * not just come back as the lockout of a wand's shot ends (issue #125).
+     */
+    private readOwnCooldown(id: number): CooldownRead {
+        const read = this.cooldowns.readCooldown(id);
+        if (read.isHidden || read.duration <= GLOBAL_COOLDOWN || read.duration > LONGEST_LOCKOUT) return read;
+        // An item's key (a proc row on it) is an item too
+        const isItem = findButtonKeyItem(id) !== undefined || this.hasItemCooldown(id);
+        return isItem || this.cooldowns.getBaseCooldown(id) >= LONG_COOLDOWN ? NOT_RUNNING : read;
     }
 
     /**

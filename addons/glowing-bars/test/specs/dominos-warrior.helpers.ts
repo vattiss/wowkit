@@ -117,7 +117,7 @@ export function createFight(startLeft: number[], glowTime: number, isFightStartO
     COOLDOWNS.forEach((known, index) => {
         const left = startLeft[index] ?? 0;
         if (left <= 0) return;
-        world.state.cooldowns[known.id] = { start: GetTime(), duration: left };
+        world.state.cooldowns[known.id] = { start: GetTime() + left - known.cooldownSeconds!, duration: known.cooldownSeconds! };
         fight.endsAt.set(known.id, GetTime() + left);
     });
     applyPage(fight);
