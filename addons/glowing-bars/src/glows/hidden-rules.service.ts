@@ -139,7 +139,9 @@ export class HiddenRulesService {
         const specs = this.readGates(gated);
         if (specs === undefined) return false;
         const key = `${row.id}:${index}:${specs.map((spec) => (spec.isBelow ? "<" : ">")).join("")}`;
-        const ruleGlow = this.takeGlow(key, style);
+        // A buff at its own stacks: its icon is what shows them, so it glows in every window on the screen
+        const isOwnStacks = gated.some((condition) => condition.type === "buffStacks" && condition.value === row.spellId);
+        const ruleGlow = this.takeGlow(key, style, isOwnStacks);
         ruleGlow.spellIds[0] = spellId;
         ruleGlow.glow.show(ruleGlow.spellIds, style.color);
         ruleGlow.glow.setAlpha(style.glowPercent / 100);
@@ -297,15 +299,19 @@ export class HiddenRulesService {
         this.isTextShown = false;
     }
 
-    /** The glow of this rule set in its look's animation and place (its Glow on): one made for another goes out. */
-    private takeGlow(key: string, style: Style): RuleGlow {
-        const glowType = `${style.animation}:${style.glowOn ?? "both"}`;
+    /**
+     * The glow of this rule set in its look's animation and place (its Glow on): one made for another goes out. With
+     * `isOnEveryIcon`, Both takes the icons of the windows not set to glow too.
+     */
+    private takeGlow(key: string, style: Style, isOnEveryIcon: boolean): RuleGlow {
+        const glowType = `${style.animation}:${style.glowOn ?? "both"}${isOnEveryIcon ? ":everyIcon" : ""}`;
         const kept = this.glows.get(key);
         if (kept !== undefined && kept.glowType === glowType) return kept;
         kept?.glow.clear();
         const { isOnBars, extraTargets } = findGlowTargets(style.glowOn);
         const isShown = (button: ActionButton) => isOnBars && this.isBarShown(button);
-        const glow = this.glowService.createButtonGlow(`hiddenRule:${key}:${glowType}`, style.animation, isShown, extraTargets);
+        const icons = extraTargets !== false && isOnEveryIcon ? "allIcons" : extraTargets;
+        const glow = this.glowService.createButtonGlow(`hiddenRule:${key}:${glowType}`, style.animation, isShown, icons);
         const ruleGlow = { glow, glowType, spellIds: [] };
         this.glows.set(key, ruleGlow);
         return ruleGlow;

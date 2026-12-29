@@ -24,8 +24,7 @@ const RULES_ON = { shouldUseProcRules: true, isCooldownManagerSetUp: true };
 const ICONS_SHOWN = { trackedBuffsIcons: "show", trackedBarsIcons: "show" };
 
 /**
- * A paladin with Unsealed Wrath on button 1, its aura up with these stacks out of a fight (none: no aura). Its glow goes on
- * the button too (Glow on Both): by default it goes on its icon alone.
+ * A paladin with Unsealed Wrath on button 1, its aura up with these stacks out of a fight (none: no aura).
  */
 function createPaladin(stacks: number | undefined, saved: Record<string, unknown> = {}): World {
     const world = createWorld(
@@ -36,7 +35,7 @@ function createPaladin(stacks: number | undefined, saved: Record<string, unknown
             if (stacks !== undefined)
                 state.auras.push({ name: UNSEALED_WRATH.name, spellId: UNSEALED_WRATH.id, expirationTime: 1015, stacks });
         },
-        { ...RULES_ON, styles: { proc: { glowOn: "both" } }, ...saved },
+        { ...RULES_ON, ...saved },
     );
     world.advance(1);
     return world;
@@ -178,26 +177,33 @@ describe("the glow on Unsealed Wrath's own icon in the Cooldown Manager", () => 
         return world;
     }
 
-    it("is lit in Tracked Buffs alone by default (its Glow on), though the glow on its icons is not switched on", () => {
+    it("is lit by default beside its button's (Both), though the glow on the icons is not switched on", () => {
         const world = createWithIcon(ICONS_SHOWN);
         expect(countIconGlows(world)).toBe(1);
-        expect(listGlows(world).length).toBe(0);
+        expect(listGlows(world).length).toBe(1);
     });
 
-    it("lights its button too with Glow on Both, and its button alone with Action bars", () => {
-        const both = createWithIcon({ ...ICONS_SHOWN, styles: { proc: { glowOn: "both" } } });
-        expect(listGlows(both).length).toBe(1);
+    it("leaves its button lit while the addon hides the Cooldown Manager, as it does by default", () => {
+        const world = createWithIcon({});
+        expect(countIconGlows(world)).toBe(0);
+        expect(listGlows(world).length).toBe(1);
+    });
+
+    it("is lit alone with Glow on Cooldown Manager, and its button alone with Action bars", () => {
+        const icons = createWithIcon({ ...ICONS_SHOWN, styles: { proc: { glowOn: "icons" } } });
+        expect(countIconGlows(icons)).toBe(1);
+        expect(listGlows(icons).length).toBe(0);
         const bars = createWithIcon({ ...ICONS_SHOWN, styles: { proc: { glowOn: "bars" } } });
         expect(listGlows(bars).length).toBe(1);
         expect(countIconGlows(bars)).toBe(0);
     });
 
-    it("has its Glow on in the Advanced view of the table, Cooldown Manager by default, changed there", () => {
+    it("has its Glow on in the Advanced view of the table, Both by default, changed there", () => {
         const world = createWithIcon({ ...ICONS_SHOWN, isTableAdvanced: true });
         toggleTable();
         showTab(world, "Procs");
         const row = findRow(world, "Unsealed Wrath (3 stacks)");
-        const button = world.frames.find((frame) => frame.parent === row.swatch.parent && frame.text === "CDM" && frame.isShown)!;
+        const button = world.frames.find((frame) => frame.parent === row.swatch.parent && frame.text === "Both" && frame.isShown)!;
         // The list names the places in full, the button short
         world.pickFromMenu(button, "Action bars");
         world.advance(1);
@@ -209,10 +215,6 @@ describe("the glow on Unsealed Wrath's own icon in the Cooldown Manager", () => 
         reloaded.advance(1);
         expect(listGlows(reloaded).length).toBe(1);
         expect(countIconGlows(reloaded)).toBe(0);
-    });
-
-    it("is not lit while the addon keeps Tracked Buffs out of sight", () => {
-        expect(countIconGlows(createWithIcon({}))).toBe(0);
     });
 
     it("is not lit with the Cooldown Manager left alone", () => {

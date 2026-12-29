@@ -195,7 +195,7 @@ export class StyleService {
 
     /**
      * The spell's own default look, where it has one; the same for every rank (by name). A group's row of the proc rules
-     * takes its spell's (Unsealed Wrath's, at its stacks).
+     * takes its spell's.
      */
     private getSpellDefault(reminderType: ReminderType, rowSpellId: number | undefined): StyleOverride {
         const defaults = SPELL_STYLE_DEFAULTS[reminderType];

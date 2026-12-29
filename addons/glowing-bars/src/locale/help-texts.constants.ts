@@ -56,10 +56,11 @@ export const HELP_TEXTS = {
     HELP_GLOW_TIME: "How long it shows once it is due:",
     HELP_ANIMATION: "How the glow moves, and how it looks:",
     HELP_GLOW_ON: "Where it glows:",
-    HELP_GLOW_ON_BOTH: "your action bars, and its icons in the Cooldown Manager windows you set to glow (Bars tab).",
+    HELP_GLOW_ON_BOTH:
+        "your action bars, and its icons in the Cooldown Manager windows you set to glow (Bars tab). A buff glowing at its own stacks lights its icon in any window on the screen.",
     HELP_GLOW_ON_BARS: "your action bars only.",
     HELP_GLOW_ON_ICONS:
-        "its Cooldown Manager icon only, in any window on the screen (Unsealed Wrath's stacks do by default). Nothing glows if the spell has no icon there, or Glowing Bars leaves the Cooldown Manager alone (Cooldown Manager tab).",
+        "its Cooldown Manager icon only, in any window on the screen. Nothing glows if the spell has no icon there, or Glowing Bars leaves the Cooldown Manager alone (Cooldown Manager tab).",
     HELP_TALENT: "Which talent tree it glows in:",
     HELP_TALENT_ANY: "whatever your talents (the default).",
     HELP_TALENT_TREE: "only while that tree has the most of your talent points. With none spent, it does not glow.",
