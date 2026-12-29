@@ -9,9 +9,14 @@ export function setFadeOnly(controls: Button[], isFadeOnly: boolean, tip: string
         control.SetAlpha(isFadeOnly ? FADED_ALPHA : 1);
         // A switched-off control feels the mouse only if it is told to
         control.SetMotionScriptsWhileDisabled(isFadeOnly);
-        control.SetScript("OnEnter", isFadeOnly ? () => showTip(control, tip) : undefined);
-        control.SetScript("OnLeave", isFadeOnly ? () => GameTooltip.Hide() : undefined);
+        setTip(control, isFadeOnly ? tip : undefined);
     }
+}
+
+/** The control's tooltip on this row; undefined: none. */
+export function setTip(control: Frame, tip: string | undefined): void {
+    control.SetScript("OnEnter", tip !== undefined ? () => showTip(control, tip) : undefined);
+    control.SetScript("OnLeave", tip !== undefined ? () => GameTooltip.Hide() : undefined);
 }
 
 function showTip(control: Frame, tip: string): void {

@@ -6,7 +6,7 @@ import type { AddonLocale } from "../locale/locale.interface";
 import type { StyleOverride } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
 import { BRONZE_TEXT, COLUMN, findCenteredX, OVERRIDDEN_COLOR, ROW_HEIGHT, TABLE_WIDTH } from "./style-table.constants";
-import { setFadeOnly } from "./fade-only-controls";
+import { setFadeOnly, setTip } from "./fade-only-controls";
 import { applyRowView, createIcon, createStripe, createText, createSwatch } from "./style-row-layout";
 import type { StyleWindowService } from "./style-window.service";
 import type { ChoiceButtons, StyleChoicesService } from "./style-choices.service";
@@ -70,6 +70,7 @@ export class StyleRowWidgets {
         widgets.swatchColor.SetColorTexture(style.color[0], style.color[1], style.color[2], 1);
         widgets.glowPercent.SetText(string.format("%d", style.glowPercent));
         widgets.message.SetChecked(style.isMessageOn);
+        setTip(widgets.message, row.canMissMessage === true ? this.locale.getText("TIP_MESSAGE_MISSING") : undefined);
         widgets.sound.SetText(findSoundLabel(style.sound, CUSTOM_SOUND_FOLDER));
         this.choices.fillChoices(widgets.choices, row);
         setFadeOnly(this.listFadeOnlyControls(widgets), row.isFadeOnly === true, this.locale.getText("TIP_FADE_ONLY"));

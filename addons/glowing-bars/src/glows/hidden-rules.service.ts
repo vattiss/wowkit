@@ -4,7 +4,7 @@
 // fits. Whenever a number cannot be told, or a gate cannot be made, it stays dark: never a glow by a guess. A row a rule
 // set the addon can read lit already has nothing to add; another row of the spell glows beside it. Each glows in its row's
 // look, where nothing that needs to know when the glow starts (sound, repeat, glow time) can be set; one message at a time,
-// faded as the glow by the percent, where that is its only gate.
+// where the game hides nothing of it, or one percent alone, by which it fades as the glow does.
 import { Interval } from "@wowkit/core";
 import {
     findButtonKeyItem,
@@ -18,6 +18,7 @@ import {
     type ButtonGlow,
     type CooldownViewerService,
     type GlowService,
+    type HiddenAlpha,
     type NoticeService,
     type PlayerService,
     type SpellsService,
@@ -41,6 +42,8 @@ import { isGameDecided, readRuleSet, type ConditionCheck } from "./proc-rows-eva
 
 /** The name this service puts its faded line up by. */
 const TEXT_OWNER = "hiddenRules";
+/** The message as clear as it gets: nothing its glow goes by is hidden now. */
+const FULL_ALPHA = 1 as unknown as HiddenAlpha;
 /** The message's curve ends this far past the percent, where it is full. */
 const CURVE_RAMP = 2;
 /** The classes with no mana: a condition on the mana never holds for them (the game would say 0%). */
@@ -69,6 +72,11 @@ export class HiddenRulesService {
         rowId,
         hasText,
     ) => this.showRuleSet(row, index, rowId, hasText);
+    /** Did the glow hasPlace asks of have a lit frame, and what notes it, made once. */
+    private hasLitFrame = false;
+    private readonly noteLitFrame: (this: void) => void = () => {
+        this.hasLitFrame = true;
+    };
     /** The spell checkSpellCondition asks of, and the check made once for readRuleSet. */
     private checkedSpell = 0;
     private readonly checkSpellCondition: ConditionCheck = (condition) => this.procRules.judgeCondition(this.checkedSpell, condition);
@@ -123,7 +131,6 @@ export class HiddenRulesService {
         const ruleSet = row.ruleSets[index]!;
         const gated = ruleSet.conditions.filter((condition) => isGameDecided(condition));
         if (ruleSet.isOff === true || gated.length === 0 || gated.length > MAX_GATES) return false;
-        const percent = gated.find((condition) => PERCENT_TYPES.includes(condition.type));
         const isOnBars = gated.some((condition) => condition.type !== "buffStacks");
         const spellId = this.findHoldingSpell(row.spellId, ruleSet, gated, isOnBars);
         if (spellId === undefined) return false;
@@ -139,8 +146,29 @@ export class HiddenRulesService {
         if (!applyGates(this.frameGates, ruleGlow.glow, specs)) return false;
         this.litKeys.add(key);
         this.procRules.markHiddenLit(row.id, index);
-        // A message fades by one percent: only where that is all the game decides, else it would show where the glow doesn't
-        return percent !== undefined && gated.length === 1 && !hasText && this.showText(spellId, rowId, style, percent);
+        return !hasText && this.hasPlace(spellId, ruleGlow.glow) && this.showMessage(spellId, rowId, style, gated, specs);
+    }
+
+    /** Is the spell on a bar, or its glow lit on an icon? One on stacks may be on neither: its message would come with no glow. */
+    private hasPlace(spellId: number, glow: ButtonGlow): boolean {
+        if (this.actionBars.isOnBars(spellId)) return true;
+        this.hasLitFrame = false;
+        glow.applyToFrames(this.noteLitFrame);
+        return this.hasLitFrame;
+    }
+
+    /**
+     * The message of a lit rule set: whole where every number it goes by is a plain one, faded where one percent alone is
+     * hidden. By hidden stacks, energy or rage, or by two hidden numbers, there is none: it would show where the glow doesn't.
+     */
+    private showMessage(spellId: number, rowId: number, style: Style, gated: EngineCondition[], specs: GateSpec[]): boolean {
+        let hidden: EngineCondition | undefined;
+        for (let index = 0; index < specs.length; index++) {
+            if (specs[index]!.isOpen) continue;
+            if (hidden !== undefined || !PERCENT_TYPES.includes(gated[index]!.type)) return false;
+            hidden = gated[index];
+        }
+        return this.showText(spellId, rowId, style, hidden);
     }
 
     /** The spell the rule set may light, with its units there and its readable conditions holding; undefined when not. */
@@ -234,19 +262,16 @@ export class HiddenRulesService {
         return this.player.isInCombat() ? undefined : { count: 0, isSecret: false };
     }
 
-    /** Its message, if the player wants one: faded by the percent through a curve, as hidden from the addon as the glow is. */
-    private showText(spellId: number, rowId: number, style: Style, percent: EngineCondition): boolean {
+    /**
+     * Its message, if the player wants one: faded by the percent through a curve, as hidden from the addon as the glow is; whole
+     * with no percent.
+     */
+    private showText(spellId: number, rowId: number, style: Style, percent: EngineCondition | undefined): boolean {
         // A line another service put up (the old engine's glows on the health) is not overwritten
         const owner = this.notice.findFadedTextOwner();
         if (owner !== undefined && owner !== TEXT_OWNER) return false;
-        const side = percent.isNot === true ? "above" : "below";
-        // Its gate opens above the percent, from the next whole one (see readPercentGate): the message is full there too
-        const at = (percent.value ?? 0) + (percent.isNot === true ? 1 : CURVE_RAMP);
-        const alpha = !style.isMessageOn
-            ? undefined
-            : percent.type === "myMana"
-              ? this.curves.getManaAlpha(at, side)
-              : this.curves.getHealthAlpha(percent.type === "targetHealth" ? "target" : "player", at, side);
+        if (!style.isMessageOn) return false;
+        const alpha = percent !== undefined ? this.findPercentAlpha(percent) : FULL_ALPHA;
         if (alpha === undefined) return false;
         const choice = this.styles.getMessageTextChoice("proc", rowId);
         const { words } = findWords(choice, style.messageText, this.locale.getText("TEXT_PROC"), describeRowSpell(this.spells, spellId));
@@ -254,6 +279,15 @@ export class HiddenRulesService {
         this.notice.showFadedText(text, alpha, readMessagePlace(this.settings), TEXT_OWNER);
         this.isTextShown = true;
         return true;
+    }
+
+    /** The fade of a message by a hidden percent; undefined when the client cannot do it. */
+    private findPercentAlpha(percent: EngineCondition): HiddenAlpha | undefined {
+        const side = percent.isNot === true ? "above" : "below";
+        // Its gate opens above the percent, from the next whole one (see readPercentGate): the message is full there too
+        const at = (percent.value ?? 0) + (percent.isNot === true ? 1 : CURVE_RAMP);
+        if (percent.type === "myMana") return this.curves.getManaAlpha(at, side);
+        return this.curves.getHealthAlpha(percent.type === "targetHealth" ? "target" : "player", at, side);
     }
 
     /** Takes its line down: only its own, another service may have put its line up since. */

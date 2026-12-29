@@ -144,6 +144,7 @@ import "./proc-rules-stance.spec";
 import "./proc-rows-alone.spec";
 import "./proc-rows-gear.spec";
 import "./proc-rows-gates.spec";
+import "./proc-rows-message.spec";
 import "./proc-rows-fade-only.spec";
 import "./proc-rules-power.spec";
 import "./tab-switches-apart.spec";

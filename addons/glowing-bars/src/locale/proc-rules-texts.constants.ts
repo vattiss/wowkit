@@ -4,6 +4,9 @@ export const PROC_RULES_TEXTS = {
     OPT_USE_PROC_RULES: "Use advanced proc rules (beta)",
     INFO_USE_PROC_RULES:
         "Procs then glow by their rules (the Rules column) instead of the built-in engine. Off: as before; your looks stay.",
+    TIP_MESSAGE_MISSING:
+        "In a fight the game may hide the stacks, energy or rage this glow goes by. The button still glows then, but the message can't show.",
+    TIP_FADE_ONLY: "The game hides what this glow goes by, so the addon can't tell when it starts: it can't play a sound or time it.",
     BTN_RESTORE_OLD_RULES: "Restore my old rules",
     Q_RESTORE_OLD_RULES: "Make the proc rules again from your old rules? What you changed in them since is lost.",
     COND_USABLE: "Usable",

@@ -2,7 +2,7 @@
 // answers yes, no or unknown (the game hides it, and nothing else tells); NOT turns yes and no round and leaves unknown as
 // it is. The conditions only the game may know in a fight (HIDDEN_TYPES) are not answered here: they are the rule set's
 // gates, which the game opens or keeps shut on the glow itself.
-import { HIDDEN_TYPES } from "./proc-rules.interface";
+import { HIDDEN_TYPES, PERCENT_TYPES } from "./proc-rules.interface";
 import type { ProcCondition, ProcRuleSet } from "./proc-rows.interface";
 
 /** A readable condition's answer: yes, no, or unknown (undefined). */
@@ -45,6 +45,19 @@ export function isRuleSetLit(ruleSet: ProcRuleSet, check: ConditionCheck): boole
 /** Has the rule set a condition only the game decides in a fight (its glow is the game's to show)? */
 export function hasGates(ruleSet: ProcRuleSet): boolean {
     return ruleSet.conditions.some((condition) => isGameDecided(condition));
+}
+
+/**
+ * Can the message of one of these rows stay away while its glow shows? A message fades by one hidden percent (health, mana);
+ * by the stacks, energy or rage the game hides in a fight, or by two numbers, it cannot.
+ */
+export function canMissMessage(rows: { ruleSets: ProcRuleSet[] }[]): boolean {
+    return rows.some((row) =>
+        row.ruleSets.some((ruleSet) => {
+            const gates = ruleSet.conditions.filter((condition) => isGameDecided(condition));
+            return ruleSet.isOff !== true && (gates.length > 1 || gates.some((gate) => !PERCENT_TYPES.includes(gate.type)));
+        }),
+    );
 }
 
 /**

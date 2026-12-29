@@ -8,7 +8,7 @@ import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { GlowCuesService } from "../glows/glow-cues.service";
 import { listClassDebuffs } from "../reminders/debuffs.constants";
 import { OWN_LOOK_ROWS } from "../glows/proc-rows.constants";
-import { isGameLitOnly } from "../glows/proc-rows-evaluate";
+import { canMissMessage, isGameLitOnly } from "../glows/proc-rows-evaluate";
 import type { ProcRulesService } from "../glows/proc-rules.service";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
@@ -43,6 +43,8 @@ export interface StyleRow {
     sharesIdOf?: number;
     /** A glow only the game itself can light: what would have to know when it starts is faded on the row. */
     isFadeOnly?: boolean;
+    /** A proc row whose message may stay away in a fight while it glows: its Message says so. */
+    canMissMessage?: boolean;
     /** The row of a group of the proc rules ("Revenge (dodge)"): a look and a switch of its own; its group. */
     isGroupRow?: boolean;
     group?: string;
@@ -303,7 +305,7 @@ export class StyleRowsService {
         if (reminderType !== "proc" || !this.procRules.isOn()) return {};
         // Its ranks share the row on the tab: their rows of no name all count
         const rows = this.procRules.listRowsOf(spellId).filter((row) => row.name === undefined);
-        return { isFadeOnly: isGameLitOnly(rows) };
+        return { isFadeOnly: isGameLitOnly(rows), canMissMessage: canMissMessage(rows) };
     }
 
     /**
@@ -320,6 +322,8 @@ export class StyleRowsService {
             if (group === undefined || OWN_LOOK_ROWS[procRow.id] !== undefined || !isRowShown(procRow)) continue;
             const rowId = this.styles.findGroupRowId(procRow.spellId, group);
             if (rows.some((row) => row.spellId === rowId)) continue;
+            // Its ranks share the row: their rows of this name all count
+            const sameRows = this.procRules.listRowsOf(procRow.spellId).filter((row) => row.name === group);
             rows.push({
                 reminderType: "proc",
                 spellId: rowId,
@@ -328,8 +332,8 @@ export class StyleRowsService {
                 sharesIdOf: procRow.spellId,
                 isGroupRow: true,
                 group,
-                // Its ranks share the row: their rows of this name all count
-                isFadeOnly: isGameLitOnly(this.procRules.listRowsOf(procRow.spellId).filter((row) => row.name === group)),
+                isFadeOnly: isGameLitOnly(sameRows),
+                canMissMessage: canMissMessage(sameRows),
             });
         }
         return rows;
