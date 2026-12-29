@@ -21,6 +21,7 @@ Using another bar addon? Its buttons are detected automatically. Not sure it see
 *   **Paladin seals**: the seal you used last, in a fight
 *   **Gathering**: Find Minerals, Find Herbs or Find Treasure, when no tracking is on
 *   **Cooldowns that are back**: Recklessness, Rapid Fire, Innervate, racials and more, when they're ready again in a fight
+*   **Early reminders**: set **Before** on a cooldown to start its glow, message and sound early, for example `0.7s` before it returns
 *   **Procs**: Overpower, Revenge, Execute, Riposte, Hammer of Wrath and more, while you can use them
 *   **Old ranks**: a spell on your bars at a lower rank than one you know
 *   **Low reagents and low stock**: the reagents of your group buffs, and any item you add

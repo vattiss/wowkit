@@ -65,6 +65,30 @@ function measureInFight(world: World): number {
 }
 
 describe("a cooldown in a fight that hides it", () => {
+    it("starts a spell's reminder early and plays its sound only once through the actual return", () => {
+        const world = createMage({
+            spellStyles: { "readyCooldown:Fire Blast": { before: 0.7, sound: "custom:Test:1" } },
+            styles: { readyCooldown: { when: "inCombat" } },
+        });
+        const file = "Interface\\AddOns\\Test\\custom1.ogg";
+        world.state.soundFiles = [file];
+        world.state.isInCombat = true;
+        world.state.areCooldownsHidden = true;
+        world.fire("PLAYER_REGEN_DISABLED");
+        cast(world);
+        world.advance(7.2);
+        expect(world.state.playedSoundFiles).toEqual([]);
+        world.advance(0.5);
+        expect(world.state.playedSoundFiles).toEqual([file]);
+        world.advance(1);
+        expect(world.state.playedSoundFiles).toEqual([file]);
+    });
+
+    it("keeps the usual timing for a spell without an early reminder", () => {
+        const world = createMage({ spellStyles: { "readyCooldown:Other": { before: 2 } } });
+        expect(measureInFight(world) >= 7.75).toBe(true);
+    });
+
     it("comes back after the length the game showed for its cast, talents included, not its base length", () => {
         const world = createMage();
         castAtPeace(world);

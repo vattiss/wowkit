@@ -70,14 +70,17 @@ describe("the Below column and the low stock in the table", () => {
         expect(findBoxes(world, ROUGH_ARROW)[2]!.text).toBe("200");
     });
 
-    it("has no box in the Below column on a row of a type with neither a limit nor a Before", () => {
+    it("uses the same column for a time instead of a stock limit on the ready cooldown type", () => {
         // The warrior of the table's tests: a ready cooldown, Recklessness
         const world = createWorld(setUpWarrior);
         world.advance(1);
         useAndRecoverRecklessness(world);
         toggleTable();
         const boxes = findBoxes(world, "Ready cooldown");
-        expect(boxes[boxes.length - 1]!.isShown).toBe(false);
+        const box = boxes[boxes.length - 1]!;
+        expect(box.isShown).toBe(true);
+        enter(box, "0.7s");
+        expect(box.text).toBe("0.7s");
     });
 
     it("is no longer on the Settings page", () => {
