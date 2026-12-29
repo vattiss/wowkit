@@ -146,6 +146,7 @@ export function createDefaultSettings(): AddonSettings {
         fadedBars: {},
         fadedOpacity: 50,
         showTooltipIds: false,
+        showTooltipIdsWithTable: true,
         ...createViewSettings(),
         customSoundFolders: [{ folder: CUSTOM_SOUND_FOLDER, count: 0 }],
         idOverrides: {},

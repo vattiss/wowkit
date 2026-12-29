@@ -32,7 +32,7 @@ body:
     id: spell
     attributes:
       label: Spell or item
-      description: The name, and its ID if you know it (turn on "Show spell and item IDs in tooltips" on the General tab of /gb settings).
+      description: The name, and its ID if you know it (its tooltip shows it while the /gb table is open).
       placeholder: Blessing of Kings, 20217
   - type: textarea
     id: what-happened

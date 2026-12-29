@@ -93,8 +93,8 @@ buff on no bar and the party members who miss one) are there to switch on. They 
 It opens with `/gb` (or `/gb table`, or the Open Table button of the settings), in a Basic view with the main columns (the Advanced button at the top shows them all), and shows only the types your character has spells of. Its tabs split it: Buffs (missing buffs, weapon buffs, seals, trackings, totems gone), Debuffs (beta, under its switch), Cooldowns (ready and utility cooldowns), Procs, Consumables (low reagents and low stock), Old ranks, Sounds, and Help, which starts with what to add under which type (a sharpening stone as a Weapon buff, a trinket as a Ready cooldown...) and explains each column of the view and what it can be set to; the add row also says what belongs to the type picked; it opens on the tab it was on, and the add row offers the types of its tab. The spells of the lists you have not learned yet are left out; each tab where there are some has a Show unlearned spells switch (kept for each character), and the defaults set them all the same. A few spells have a default of their own (Shield Block shows in combat only); a change of their type reaches them too, and a line under the defaults then names them, with the warning icon: Reset on such a row gives it back its own default, and the line goes once none is left. The Below column is filled in only where a row has a limit to set (the Consumables tab); elsewhere it stays empty, so the columns keep their places from tab to tab. Its Enabled column
 switches a whole type or a single spell on and off. There you can also fix the spell ID of a spell of the lists, and add
 spells of your own by their ID, as any type but an old rank (those are found for every spell), a seal of Forever too; a type the game says is
-wrong for the spell is refused or put right. To find a spell's ID, switch on the spell IDs in the tooltips on the General
-tab of the settings: every spell tooltip then shows its ID, and an elixir's, potion's, food's or drink's the spell it casts. Added as a missing buff, such an item glows only on its own button, under its own name in the table, and not when none is left; a food or drink stops glowing once you have its Well Fed buff. Like the other
+wrong for the spell is refused or put right. To find a spell's ID, look at its tooltip while the table is
+open (the General tab of the settings can show the IDs all the time, or never): every spell tooltip then shows its ID, and an elixir's, potion's, food's or drink's the spell it casts. Added as a missing buff, such an item glows only on its own button, under its own name in the table, and not when none is left; a food or drink stops glowing once you have its Well Fed buff. Like the other
 settings, the looks are kept per character.
 
 **Custom sounds**: make a folder in `Interface\AddOns`, next to the addon's folder (the name `GlowingBars_Sounds` is filled in for you), and put your files in it,
@@ -103,7 +103,7 @@ as Sounds 1, Sounds 2 and so on. `Add folder` adds more folders in `AddOns`, who
 
 Settings (per character), in a window of the addon's own (`/gb settings`; *Options > AddOns > Glowing Bars* only has a
 button to it): a Welcome tab (a scan of the bars, and how far the addon may use Blizzard's Cooldown Manager), What's New,
-General (the spell IDs in the tooltips, off by default, and the switches of the character), Reminders (the party buffs, the
+General (the spell IDs in the tooltips, by default only while the table is open, and the switches of the character), Reminders (the party buffs, the
 weapon buff to keep up, when the cooldowns glow), Cooldown Manager, Bars (the action bars that glow and the faded ones),
 Messages and Help. The window and the table don't open in a fight, and close when one starts. Blizzard's own action bars are supported, Forever's
 gamepad bars, and Bartender4's, Dominos's, EllesmereUI's, ElvUI's and DaylightUI's bars (their bar N counts as Action Bar N;

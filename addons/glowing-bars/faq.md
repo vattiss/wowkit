@@ -8,7 +8,7 @@ Glowing Bars adds the spells it needs. To stop it, set Blizzard Cooldown Manager
 
 ### An ID from Wowhead doesn't work.
 
-Forever's IDs can differ. Turn on Show spell and item IDs in tooltips on the General tab and hover your own button. Low stock takes the Item ID, everything else a spell ID.
+Forever's IDs can differ. Open the table (/gb) and hover your own button: its tooltip shows the ID. Low stock takes the Item ID, everything else a spell ID.
 
 ### The Cooldown Manager's windows don't show.
 

@@ -27,7 +27,8 @@ export const HELP_TEXTS = {
     HELP_WHERE_REAGENT_HOW: "Consumables tab, Low reagent, by its Spell ID.",
     HELP_WHERE_STOCK: "Arrows, ammo, or any item to keep count of",
     HELP_WHERE_STOCK_HOW: "Consumables tab, Low stock, by its Item ID.",
-    HELP_WHERE_IDS: "IDs show in tooltips once turned on in Settings / General; an item's tooltip then shows the ID of its Use spell too.",
+    HELP_WHERE_IDS:
+        "Tooltips show the IDs while the table is open (Settings / General); an item's tooltip shows the ID of its Use spell too.",
     HELP_INTRO:
         "What each column does. A type's row under Defaults sets the look of all its spells; a spell's own row changes it for that spell alone.",
     HELP_SPELL_ITEM: "The type, or a spell or item of it. A gold name means you changed that row.",

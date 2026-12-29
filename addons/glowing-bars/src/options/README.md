@@ -21,7 +21,7 @@ settings (`docs/forever-quirks.md`).
 | `bars.section.ts`, `cooldown-windows.constants.ts` | Which bars glow and which are faded until they glow: the eight bars, the Stance Bar and, under their own subtitle, each window of the Cooldown Manager. |
 | `custom-sounds-section.ts` | The Custom sounds section of the table: the folders in AddOns with sounds of the player's own, and how many each has. |
 | `style-table.service.ts`, `style-rows.service.ts`, `style-row-layout.ts`, `style-window.service.ts`, `table-command.ts` | The table of looks: a window with a row for each type of reminder and each spell of the class: color, glow %, message, sound. The rows are plain lists; the window draws them. `/gb` and `/gb table` open it, `/gb settings` the settings; neither opens in a fight, and both close when one starts. |
-| `id-tooltip.service.ts` | The spell IDs in the spell and item tooltips (off by default; a switch on the General tab), to add a spell by its ID in the table. |
+| `id-tooltip.service.ts` | The spell IDs in the spell and item tooltips (by default only while the table is open; two switches on the General tab), to add a spell by its ID in the table. |
 | `reminder-controls.service.ts` | The controls every reminder has, in this addon's words: a switch. Built on the controls of `@wowkit/ui`. |
 
 The window, its tabs and controls, and the registration of its small page are in `@wowkit/ui`; `addon.ts` makes them with

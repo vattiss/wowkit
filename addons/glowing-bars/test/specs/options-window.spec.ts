@@ -13,6 +13,7 @@ describe("the settings window", () => {
         for (const name of [
             "isDisabled",
             "showTooltipIds",
+            "showTooltipIdsWithTable",
             "roundAnimation",
             "cooldownManagerAccess",
             "trackedBuffsIcons",

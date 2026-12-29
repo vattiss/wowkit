@@ -9,6 +9,6 @@ export interface Faq {
 /** The common questions, in the order of faq.md. */
 export const FAQS: Faq[] = [
     { question: "The Cooldown Manager changes after every login.", answer: "Glowing Bars adds the spells it needs. To stop it, set Blizzard Cooldown Manager on the Cooldown Manager tab to Only use what's already there or Don't use it." },
-    { question: "An ID from Wowhead doesn't work.", answer: "Forever's IDs can differ. Turn on Show spell and item IDs in tooltips on the General tab and hover your own button. Low stock takes the Item ID, everything else a spell ID." },
+    { question: "An ID from Wowhead doesn't work.", answer: "Forever's IDs can differ. Open the table (/gb) and hover your own button: its tooltip shows the ID. Low stock takes the Item ID, everything else a spell ID." },
     { question: "The Cooldown Manager's windows don't show.", answer: "On the Cooldown Manager tab, set the window to Show (e.g. Essential Cooldowns Icons), or press Repair Hidden Windows." },
 ];

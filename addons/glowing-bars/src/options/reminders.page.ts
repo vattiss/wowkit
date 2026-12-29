@@ -105,6 +105,15 @@ export class RemindersPage implements OptionsPage {
             this.locale.getText("OPT_TOOLTIP_IDS"),
             this.locale.getText("TIP_TOOLTIP_IDS"),
         );
+        this.controls
+            .addSwitchCheckbox(
+                tab,
+                "showTooltipIdsWithTable",
+                this.locale.getText("OPT_TOOLTIP_IDS_WITH_TABLE"),
+                this.locale.getText("TIP_TOOLTIP_IDS_WITH_TABLE"),
+            )
+            .enableWhen(() => !this.settings.get("showTooltipIds"))
+            .setIndented();
         this.controls.addCheckbox(
             tab,
             "isMinimapButtonShown",

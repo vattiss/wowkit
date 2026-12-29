@@ -279,6 +279,8 @@ export interface AddonSettings {
     fadedOpacity: number;
     /** The spell IDs in the spell and item tooltips, to add a spell by its ID in the table. */
     showTooltipIds: boolean;
+    /** The IDs in the tooltips while the table is open, though they are off otherwise (issue #126). */
+    showTooltipIdsWithTable: boolean;
     /** The table shows every column (Advanced), not only the ones everybody needs (Basic). */
     isTableAdvanced: boolean;
     /** The tab the table of looks opens on: the one it was on. */

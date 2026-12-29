@@ -1,5 +1,7 @@
 // Texts of the settings window's tabs, beside texts.constants.
 export const SETTINGS_TEXTS = {
+    OPT_TOOLTIP_IDS_WITH_TABLE: "Show them while the table is open",
+    TIP_TOOLTIP_IDS_WITH_TABLE: "Shows the IDs in tooltips only while the table (/gb) is open, for adding spells and items. Default: on.",
     OPT_SHOW_WHATS_NEW: "Show what's new after new features",
     TIP_SHOW_WHATS_NEW:
         "After an update with new features, the What's new window opens once, on the first character you log in with. This choice is for your whole account.",
