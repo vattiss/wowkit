@@ -1,49 +1,48 @@
 // A line in the chat when a buff on the player is an older rank than the player knows: it is weaker, and in a fight Blizzard's
-// Cooldown Manager does not follow it. Once for each time it is put on; a buff kept says nothing more. Only the chat, each of
-// the two kinds (the player's own, another player's) with a switch of its own.
-import { hasKnownExpiry, type ClockService } from "@wowkit/wow";
+// Cooldown Manager does not follow it. Once for each spell until the next login or reload, however often it is put on: who
+// casts an older rank on purpose is not told each time. Learning a higher rank, it may come once more. Only the chat, each of
+// the two (the player's own, another player's) with a switch of its own, and none for a spell whose old rank is switched
+// off in the table (or with the Old rank type off): that is where the player looks to be left alone about ranks.
 import type { MessagesService } from "@wowkit/ui";
+import { buildNameKey } from "@wowkit/wow";
 import type { OlderRankBuff } from "../character/buff-state.service";
 import type { AddonLocale } from "../locale/locale.interface";
+import { isRankSwitchedOff } from "../settings/rank-switches";
 import type { AddonSettingsService } from "../settings/settings.interface";
 
-/** A buff whose end moved later by more than this was put on again (cast anew), not merely read a moment later. */
-const RECAST_SECONDS = 5;
-/** The end of a buff without one (an Aspect): it is new only once it was gone. */
-const NO_END = math.huge;
-
 export class OlderRankBuffNotes {
-    /** The older-rank buffs on the player at the last look, by spell ID: when each runs out. */
-    private readonly seen = new LuaMap<number, number>();
+    /** Spell, by its name's key -> the highest rank the player knew when its line was said. */
+    private readonly saidFor = new LuaMap<string, number>();
 
     constructor(
         private readonly messages: MessagesService,
         private readonly locale: AddonLocale,
         private readonly settings: AddonSettingsService,
-        private readonly clock: ClockService,
     ) {}
 
-    /** `buffs`: undefined when the addon did not look (a fight, idle): that says nothing of a buff being gone. */
+    /** `buffs`: undefined when the addon did not look (a fight, idle). */
     sayNew(buffs: OlderRankBuff[] | undefined): void {
-        if (buffs === undefined) return;
-        const now = this.clock.getCurrentTime();
-        const present = new LuaSet<number>();
+        if (buffs === undefined || buffs.length === 0 || !this.settings.get("isOldRankEnabled")) return;
         for (const buff of buffs) {
-            present.add(buff.spellId);
-            const endsAt = hasKnownExpiry(buff.remain) ? now + buff.remain : NO_END;
-            const before = this.seen.get(buff.spellId);
-            this.seen.set(buff.spellId, endsAt);
-            if (before !== undefined && endsAt <= before + RECAST_SECONDS) continue;
+            const key = buildNameKey(buff.name);
+            if ((this.saidFor.get(key) ?? 0) >= buff.best || !this.isSwitchedOn(buff)) continue;
+            this.saidFor.set(key, buff.best);
             this.say(buff);
         }
-        // Gone, or replaced by another rank: put on again, it is new
-        for (const [spellId] of this.seen) if (!present.has(spellId)) this.seen.delete(spellId);
+    }
+
+    /** Are its line and the spell's row on the Old ranks tab on? */
+    private isSwitchedOn(buff: OlderRankBuff): boolean {
+        const isLineOn = this.settings.get(this.isOwn(buff) ? "shouldNoteOwnOlderRankBuffs" : "shouldNoteOthersOlderRankBuffs");
+        return isLineOn && !isRankSwitchedOff(this.settings.get("enabledRanks"), buff.name);
     }
 
     private say(buff: OlderRankBuff): void {
-        const isOwn = buff.caster === "player";
-        if (!this.settings.get(isOwn ? "shouldNoteOwnOlderRankBuffs" : "shouldNoteOthersOlderRankBuffs")) return;
-        const text = this.locale.getText(isOwn ? "CHAT_OLDER_RANK_OWN" : "CHAT_OLDER_RANK_OTHER");
+        const text = this.locale.getText(this.isOwn(buff) ? "CHAT_OLDER_RANK_OWN" : "CHAT_OLDER_RANK_OTHER");
         this.messages.say(string.format(text, buff.name, buff.rank, buff.best));
+    }
+
+    private isOwn(buff: OlderRankBuff): boolean {
+        return buff.caster === "player";
     }
 }

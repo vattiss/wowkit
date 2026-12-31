@@ -89,7 +89,7 @@ export class NoticesService {
         private readonly styles: StyleService,
         private readonly settings: AddonSettingsService,
     ) {
-        this.olderRankNotes = new OlderRankBuffNotes(new MessagesService(notice, locale.getText("TITLE")), locale, settings, clock);
+        this.olderRankNotes = new OlderRankBuffNotes(new MessagesService(notice, locale.getText("TITLE")), locale, settings);
     }
 
     /** Shows the lines that are due, with those that are still up: the notice takes one text. */

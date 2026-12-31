@@ -92,7 +92,7 @@ export class FindRemindersService {
         found.debuffs = this.debuffReminder.findMissingDebuffs();
         found.totemsGone = this.totemGone.findGoneTotems();
         found.outdatedRanks = this.settings.get("isOldRankEnabled") ? this.outdatedRanks.findOutdatedRanks() : none.outdatedRanks;
-        // Its own switches: the chat line does not wait for the Old rank reminder
+        // For the chat line, which has switches of its own beside those of the Old rank reminder (see OlderRankBuffNotes)
         found.olderRankBuffs = this.buffReminder.findOlderRankBuffs();
         found.readyCooldowns = this.glowCues.findReadyCooldowns("readyCooldown");
         found.pagedAwayCooldowns = this.glowCues.listPagedAwayCooldowns("readyCooldown");

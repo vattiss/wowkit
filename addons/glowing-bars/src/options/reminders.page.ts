@@ -207,8 +207,13 @@ export class RemindersPage implements OptionsPage {
             if (hasGroupVersion) this.reminderControls.addGroupMin(tab, "raidGroupFrom", "TIP_RAID_GROUP_MIN", "showRaidBuffs");
             this.reminderControls.addMessageSwitch(tab, "showRaidBuffMessage", "showRaidBuffs");
         }
-        this.reminderControls.addSwitch(tab, "shouldNoteOwnOlderRankBuffs", "OPT_NOTE_OWN_OLDER_RANK", "TIP_NOTE_OWN_OLDER_RANK");
-        this.reminderControls.addSwitch(tab, "shouldNoteOthersOlderRankBuffs", "OPT_NOTE_OTHERS_OLDER_RANK", "TIP_NOTE_OTHERS_OLDER_RANK");
+        this.reminderControls.addRankNoteSwitch(tab, "shouldNoteOwnOlderRankBuffs", "OPT_NOTE_OWN_OLDER_RANK", "TIP_NOTE_OWN_OLDER_RANK");
+        this.reminderControls.addRankNoteSwitch(
+            tab,
+            "shouldNoteOthersOlderRankBuffs",
+            "OPT_NOTE_OTHERS_OLDER_RANK",
+            "TIP_NOTE_OTHERS_OLDER_RANK",
+        );
         this.reminderControls.addSwitch(tab, "shouldNoteHiddenBuffs", "OPT_NOTE_HIDDEN_BUFFS", "TIP_NOTE_HIDDEN_BUFFS");
         this.weaponSection.addWeaponSection(tab);
     }

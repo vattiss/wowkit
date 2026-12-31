@@ -46,6 +46,11 @@ export class ReminderControlsService {
         return this.controls.addSwitchCheckbox(tab, key, this.locale.getText(label), this.locale.getText(tooltip));
     }
 
+    /** A chat line about older ranks, greyed out while the Old rank reminder is off in the table: none comes then. */
+    addRankNoteSwitch(tab: OptionsTab, key: FeatureKey, label: TextKey, tooltip: TextKey): void {
+        this.addSwitch(tab, key, label, tooltip).enableWhen(() => this.settings.get("isOldRankEnabled"));
+    }
+
     /** Whether a message lists who is missing the buff, under the switch of the party or the raid buffs, greyed out while it is off. */
     addMessageSwitch(
         tab: OptionsTab,

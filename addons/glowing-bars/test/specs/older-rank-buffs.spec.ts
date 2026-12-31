@@ -1,7 +1,8 @@
 import { createWorld, describe, DRUID, expect, it, learnSpell, playAs, type SpellDefinition, type World } from "@wowkit/test-kit";
 
-const RANK_1: SpellDefinition = { id: 1126, name: "Mark of the Wild", rank: 1, icon: 136078 };
-const RANK_2: SpellDefinition = { id: 5232, name: "Mark of the Wild", rank: 2, icon: 136078 };
+const MARK = "Mark of the Wild";
+const RANK_1: SpellDefinition = { id: 1126, name: MARK, rank: 1, icon: 136078 };
+const RANK_2: SpellDefinition = { id: 5232, name: MARK, rank: 2, icon: 136078 };
 
 /** A druid who knows rank 2, with rank 1 on them, from `sourceUnit` (none: a player the game does not name). */
 function createDruid(sourceUnit: string | undefined, saved?: Record<string, unknown>): World {
@@ -20,7 +21,7 @@ function countNotes(world: World): number {
 }
 
 describe("a buff on the player at an older rank than the player knows", () => {
-    it("is told once in the chat, and again only when it is put on again", () => {
+    it("is told once in the chat, and not again when it is put on again", () => {
         const world = createDruid("player");
         expect(
             world.chat.filter((line) =>
@@ -32,10 +33,41 @@ describe("a buff on the player at an older rank than the player knows", () => {
         // Cast again at the old rank: a new end
         world.state.auras = [world.makeAura(RANK_1.name, RANK_1.id, 1800, "player")];
         world.advance(2);
+        expect(countNotes(world)).toBe(1);
+        // Nor from another player, nor once it was gone
+        world.state.auras = [];
+        world.advance(2);
+        world.state.auras = [world.makeAura(RANK_1.name, RANK_1.id, 1800, undefined)];
+        world.advance(2);
+        expect(countNotes(world)).toBe(1);
+    });
+
+    it("is told once more when a higher rank is learned", () => {
+        const world = createDruid("player");
+        const rank3: SpellDefinition = { id: 6756, name: MARK, rank: 3, icon: 136078 };
+        learnSpell(world.state, rank3);
+        world.fire("LEARNED_SPELL_IN_SKILL_LINE", rank3.id);
+        world.advance(5);
+        expect(world.chat.filter((line) => line.includes("is Rank 1. Cast Rank 3 instead")).length).toBe(1);
         expect(countNotes(world)).toBe(2);
     });
 
-    it("is told again for a buff without an end once it was gone, and not after a fight it stayed through", () => {
+    it("says nothing with the Old rank reminder off, or with the spell's row on the Old ranks tab off", () => {
+        for (const sourceUnit of ["player", undefined]) {
+            expect(countNotes(createDruid(sourceUnit, { isOldRankEnabled: false }))).toBe(0);
+            expect(countNotes(createDruid(sourceUnit, { enabledRanks: { [RANK_1.name]: false } }))).toBe(0);
+            expect(countNotes(createDruid(sourceUnit, { enabledRanks: { Thorns: false } }))).toBe(1);
+        }
+    });
+
+    it("is told of another player's while the line of the player's own is off", () => {
+        const world = createDruid("player", { shouldNoteOwnOlderRankBuffs: false });
+        world.state.auras = [world.makeAura(RANK_1.name, RANK_1.id, 1800, undefined)];
+        world.advance(2);
+        expect(countNotes(world)).toBe(1);
+    });
+
+    it("is told once for a buff without an end, also after a fight or once it was gone", () => {
         const world = createWorld((state) => {
             playAs(state, DRUID);
             learnSpell(state, RANK_1);
@@ -54,7 +86,7 @@ describe("a buff on the player at an older rank than the player knows", () => {
         world.advance(2);
         world.state.auras.push({ ...world.makeAura(RANK_1.name, RANK_1.id, 0, "player"), expirationTime: 0 });
         world.advance(2);
-        expect(countNotes(world)).toBe(2);
+        expect(countNotes(world)).toBe(1);
     });
 
     it("is told for a buff from another player too, in words of its own", () => {
